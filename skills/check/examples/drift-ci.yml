@@ -6,9 +6,9 @@
 #   vakyn/reference-records.jsonl the reference batch records (100-300, representative, redacted)
 #   vakyn/reference.jsonl         answers stored once with: python3 drift.py save ...
 #   vakyn/drift.py                from the check skill examples
-# and where VAKYN runs: VAKYN Cloud (set the repo variable VAKYN_TEST_BASE_URL to https://api.vakyn.com;
-# every run spends balance, so keep the batch small and the paths narrow) or a test server the runner
-# can reach. The key is kept as the repo secret VAKYN_TEST_API_KEY. Never put the key in this file.
+# It calls VAKYN Cloud (https://api.vakyn.com). Every run spends balance, so keep the batch small and
+# the paths narrow. The key is kept as the repo secret VAKYN_TEST_API_KEY. Never put the key in this file.
+# Confidences can move by about 0.01 between calls; --tolerance treats moves that small as noise.
 
 name: vakyn-drift
 
@@ -21,10 +21,9 @@ on:
 
 jobs:
   drift:
-    runs-on: ubuntu-latest   # or [self-hosted, vakyn-test] next to your own test server
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      VAKYN_BASE_URL: ${{ vars.VAKYN_TEST_BASE_URL }}
       VAKYN_API_KEY: ${{ secrets.VAKYN_TEST_API_KEY }}
     steps:
       - uses: actions/checkout@v4

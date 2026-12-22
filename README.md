@@ -14,12 +14,16 @@ VAKYN is a decision model. You send it a document and typed questions. It answer
 a probability:
 
 ```
-ticket: "I was charged twice this month and need one refunded."
+message: "Since this morning nobody on our team can sign in. We have a client demo at 3pm."
 
-Which team should get it?        choice → billing   1.00
-Does it ask for a refund?        noul   → yes       1.00
-How soon does it need a reply?   score  → today     0.64   (can wait 0.12 · within the hour 0.24)
+Is the customer unable to use the product?   noul   → yes               0.91
+Which team should handle this?               choice → access            0.93
+How soon does this need a reply?             score  → within the hour   0.87   (can wait 0.01 · today 0.12)
 ```
+
+It also reads values out of the document with where it found them (a total, a date, a list),
+estimates numbers the document does not state with an 80% range, and shows the sentences behind
+each answer. One model, VAKYN v2 (`vakyn-2`).
 
 These skills teach your coding agent to build with it.
 
@@ -71,11 +75,8 @@ Not sure where to start? Ask your agent `I want to try VAKYN, what do I do?` and
 
 ## Run it on your own servers
 
-When your data can't leave your network, run the open models with the free
-open-server: your servers, your country, your rules.
-It serves the same API, so switching is one line: the base URL and the key. Ask your agent
-`Set up VAKYN on our own server` (the `get-started` skill picks the model file for your hardware), or
-read [vakyn.com/docs/self-hosting](https://vakyn.com/docs/self-hosting).
+When your data can't leave your network, VAKYN can run on your own servers, set up with us:
+[vakyn.com/contact](https://vakyn.com/contact). The requests and answers stay the same.
 
 ## Try it
 
@@ -120,18 +121,18 @@ Next: run the convert skill on the routing spot, then test it with the check ski
 |---|---|---|
 | **Start** | `get-started` | Gets you going on VAKYN Cloud: console, balance, key saved on your machine, a first call. Checks if VAKYN fits. |
 | **Find** | `research` | Finds the decisions in your app or process and ranks them in `vakyn-research.md`. Changes nothing. |
-| **Build** | `questions` | Picks `noul`, `choice` or `score`, writes options and levels, fixes a bad answer. |
+| **Build** | `questions` | Picks the question type (`noul`, `choice`, `score`, extract or `estimate`), writes options and levels, fixes a bad answer. |
 | | `convert` | Turns a prompt or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and Python or TypeScript code. |
 | | `workflow` | Designs a new decision workflow: route, triage, pick a tool, check a claim, rate with a rubric, pick the best match, spot risk, guard an agent's calls, fill a form, and more. |
 | | `cascade` | A cheap chat model drafts, VAKYN checks the draft against its sources, only failed drafts go to the expensive model. |
 | | `judge` | Grades chat-model or agent outputs against your rubric, aligns it with your experts, runs in CI. |
 | | `batch` | Runs a CSV, Parquet or SQL table through VAKYN: pilot, resume, progress, answer columns, a review file for unsure rows. |
 | | `distill` | Turns an agent that repeats a written procedure into a program of code, VAKYN questions and small agent steps, and moves traffic to it in stages. |
-| | `migrate` | Moves code from other decision APIs to VAKYN Cloud (or your own server) and points framework adapters at it. |
+| | `migrate` | Moves code from other decision APIs to VAKYN Cloud and points framework adapters at it. |
 | **Prove** | `check` | Tests against your chat model on 30 records, reads side-by-side logs, sets thresholds, checks calibration and drift, reviews before go-live. |
 | | `optimize` | Tunes a question's wording from your labeled cases: groups the mistakes, adds one rule per kind, keeps a rewrite only if it scores better, confirms on cases it never saw. |
 | | `share` | Turns a decision into a short playground link (`vakyn.com/p/…`) that someone else opens to see the request, run it and debug it. |
-| **Train** | `train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it and send it to us. |
+| **Train** | `train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it, and it sends it to us with your yes. |
 
 A typical path:
 
@@ -157,7 +158,7 @@ A typical path:
 - **Keep your key out of the chat.** It lives in `VAKYN_API_KEY`.
 
 Generated code calls the API over plain HTTP: Python's standard library, `fetch` in TypeScript, or
-curl. There is nothing to install, and `VAKYN_BASE_URL` points it at VAKYN Cloud or your own server.
+curl. There is nothing to install.
 API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
 ## How we test it
@@ -172,9 +173,7 @@ API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 ## What you need
 
 - Claude Code, Codex, Cursor or OpenCode.
-- A VAKYN Cloud API key ([get one](#get-a-key)). Or your own
-  open-server ([self-hosting docs](https://vakyn.com/docs/self-hosting)) with a model file and a key; the
-  `get-started` skill sets it up.
+- A VAKYN Cloud API key ([get one](#get-a-key)).
 
 <details>
 <summary><strong>Update</strong></summary>
@@ -204,8 +203,8 @@ Want another agent? Open an issue and say which.
 ```bash
 claude --plugin-dir .                     # try the plugin from this folder
 make test                                 # offline: manifests, skills, links, voice, example requests
-VAKYN_API_KEY=... make test-live          # send every example request to VAKYN_BASE_URL (default: a local open-server)
-VAKYN_API_KEY=... make eval TAG=start     # headless Claude Code runs per skill, graded
+VAKYN_API_KEY=... make test-live          # send every example request to VAKYN_BASE_URL (default: VAKYN Cloud)
+VAKYN_API_KEY=... make eval TAG=get-started     # headless Claude Code runs per skill, graded
 make release VERSION=x.y.z                # validate, bump, tag, push
 ```
 

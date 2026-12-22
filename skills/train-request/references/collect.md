@@ -19,7 +19,7 @@ check it.
 The proposal is only as strong as its measurements. Look for, in this order:
 
 1. `optimize` runs: `optimize-run/report.md`, `run.json`, the promotion log. They give accuracy on
-   dev and reserved, before and after wording tuning, with counts, per model.
+   dev and reserved, before and after wording tuning, with counts, and the version measured.
 2. `check` results: smoke-test results files, log summaries, threshold tables, calibration tables,
    drift reports.
 3. Labeled-case files (`*.jsonl` with a `label`): how many per option, who labeled them.
@@ -28,7 +28,7 @@ The proposal is only as strong as its measurements. Look for, in this order:
 From them, per question:
 
 - accuracy (or exact level, or average precision) on reserved or held-out cases, with counts;
-- the model it was measured on (`vakyn-fast` or `vakyn-max`);
+- the version it was measured on, from the answers' `model` field (such as `vakyn-2`);
 - the **losing cells**: the biggest groups of misses after tuning (option pairs such as
   `refund -> billing: 14 of 40 refunds`; `noul` false negatives; `score` too high), and slices
   that fail more (a language, long documents, one document type);
@@ -45,7 +45,8 @@ Ask in one round; leave out what the files already answer:
 - **Target**: the accuracy, or the share sent to a person, that would make it worth switching.
 - **Volume**: decisions per day or month, and peaks.
 - **Speed**: how fast an answer must come back.
-- **Where it runs**: VAKYN Cloud (region) or their own servers (hardware, no connection out).
+- **Where it runs**: VAKYN Cloud (region), or their own servers with no connection out (set up
+  with VAKYN).
 - **Compliance**: personal or health data, GDPR, HIPAA, sector rules.
 - **What they can share**: how many labeled cases, who labeled them, whether they can be shared
   under a DPA, or only made-up look-alikes.

@@ -10,7 +10,7 @@ seconds.
 
 | | Replay | [Drift check](drift.md) |
 |---|---|---|
-| What changed | the decision code, a threshold, a rule, the policy file | the model file, the server, a question's text or options, the state builder |
+| What changed | the decision code, a threshold, a rule, the policy file | the VAKYN version, a question's text or options, the state builder |
 | What runs | the new code over stored answers | VAKYN again, on a stored reference batch |
 | Model calls | none | one request per record |
 | It shows | which cases now get a different outcome, and which rule made the difference | which answers moved, by how much |
@@ -86,14 +86,15 @@ the update I can sign in but every page is blank"), is a product bug. Whether th
 is for the labels to say: [tuning](tuning.md#example-sample-files) shows `routing-v2` is not
 promoted and a version with only the refund edit is.
 
-Recording the 100 tickets took 4 minutes 28 seconds (one request at a time, CPU-only server,
-shared with other jobs). Replaying 20,000 stored decisions took 0.16 seconds on the same machine
-(AMD Ryzen 9 9950X3D), with no server. A replay sends no requests, so on VAKYN Cloud it spends
-nothing; recording the answers in the first place is what costs balance.
+Replaying 20,000 stored decisions took 0.16 seconds on a desktop machine. A replay sends no
+requests, so it spends nothing; recording the answers in the first place is what costs balance.
 
 ## Mistakes to avoid
 
 - **Storing only the pick or the outcome.** A new threshold needs the probabilities.
 - **Replaying across a question change.** Stale answers give confident nonsense; check the hashes.
+- **Comparing a re-asked answer exactly.** The same input gives the same answer, but confidences can
+  move by about 0.01 between calls. A case that sits within 0.01 of a threshold can flip when it is
+  asked again; compare re-asked answers with a small tolerance (drift check), never digit by digit.
 - **Thresholds as literals in code.** Nobody can tell which version decided a case.
 - **Promoting because outcomes changed.** Changed is not better; labels decide.

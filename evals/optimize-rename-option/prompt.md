@@ -12,7 +12,7 @@ that will help the model. Here's the current request; our router in app/route.py
 
 ```json
 {
-  "model": "vakyn-fast",
+  "model": "vakyn-latest",
   "state": {"message": "Someone used my card online."},
   "questions": {
     "intent": {

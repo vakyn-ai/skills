@@ -1,6 +1,6 @@
 """Live check for the optimize loop on public datasets: TweetEval irony (noul) and TREC (choice, bare codes).
 
-Usage: VAKYN_API_KEY=vk_... [VAKYN_BASE_URL=...] [MODEL=vakyn-fast] [N=300] [DATASETS=irony,trec]
+Usage: VAKYN_API_KEY=vk_... [VAKYN_BASE_URL=...] [MODEL=vakyn-latest] [N=300] [DATASETS=irony,trec]
        python3 tests/live_optimize.py
 For each dataset, runs optimize.py start / try / finish with a fixed rewrite written from misses
 (tests/fixtures/<name>.v2.request.json) on the first N rows of the test split, and fails if the
@@ -23,9 +23,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills" / "optimize" / "examples"))
 import optimize  # noqa: E402
 
-BASE = os.environ.get("VAKYN_BASE_URL", "http://127.0.0.1:8080").rstrip("/")
+BASE = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com").rstrip("/")
 KEY = os.environ.get("VAKYN_API_KEY", "")
-MODEL = os.environ.get("MODEL", "vakyn-fast")
+MODEL = os.environ.get("MODEL", "vakyn-latest")
 N = int(os.environ.get("N", "300"))
 ROWS = "https://datasets-server.huggingface.co/rows?dataset={}&config={}&split=test"
 DATASETS = {

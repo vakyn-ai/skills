@@ -11,7 +11,7 @@ next candidate as ironic.v2.request.json in this folder and tell me what rule yo
 
 ```json
 {
-  "model": "vakyn-fast",
+  "model": "vakyn-latest",
   "state": {"tweet": "Love waiting 40 minutes for a bus. Great start to the day."},
   "questions": {
     "ironic": {"type": "noul", "instructions": "Is the tweet ironic?"}

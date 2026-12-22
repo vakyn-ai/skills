@@ -10,8 +10,8 @@ plus "label" when a person has said what is right.
 The request file holds the question (only its first question is compared); each record's
 state replaces the example state.
 
-VAKYN side: Python 3 only; VAKYN_API_KEY, and VAKYN_BASE_URL (default https://api.vakyn.com, or
-your own server). On VAKYN Cloud the ~30 requests spend a little balance; input tokens are printed.
+VAKYN side: Python 3 only; VAKYN_API_KEY (VAKYN_BASE_URL overrides https://api.vakyn.com). The ~30
+requests spend a little VAKYN Cloud balance; input tokens are printed.
 Chat-model side, one of:
   --chat-answers FILE   picks the chat model already made ({"id": ..., "chat_pick": ...}); nothing is sent
   --ask-chat-model      sends the records to an OpenAI-compatible chat API (CHAT_BASE_URL,

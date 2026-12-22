@@ -28,11 +28,9 @@ python3 compare.py recorded.jsonl --a https://api.typesafe.ai --b https://api.va
 OLD_API_KEY=... VAKYN_API_KEY=... python3 compare.py recorded.jsonl --a https://api.typesafe.ai --b https://api.vakyn.com
 ```
 
-The recorded `model` goes to the old side only; VAKYN gets none (`vakyn-max` answers) unless
-`--b-model` names one. Own open-server instead: `--b` is its URL (for example
-`http://localhost:8080`) and `--b-model` the name its `/v1/models` lists. Write the
-commands for the person to run with their keys; never ask for a key in the chat. On VAKYN Cloud
-the `--b` side spends balance (30 requests is little, but say so); the default concurrency of 4
+The recorded `model` goes to the old side only; VAKYN gets none (`vakyn-latest` answers) unless
+`--b-model` names one (`vakyn-2` to pin the version). Write the commands for the person to run
+with their keys; never ask for a key in the chat. On VAKYN Cloud the `--b` side spends balance (30 requests is little, but say so); the default concurrency of 4
 stays far under the 60 requests per second per key.
 For sources that do not speak `/v1/systemone` (OpenAI Decisions, Clef on Workers AI), convert
 the recorded requests first ([field maps](field-maps.md)) and use `--a recorded` with their

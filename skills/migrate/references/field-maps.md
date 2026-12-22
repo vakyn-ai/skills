@@ -30,7 +30,7 @@ plain JSON. Checked in the package source (`typesafe-sdk` 0.7.2, `@typesafe-ai/s
 | SDK errors (`APIStatusError`, …) | non-2xx status with JSON `{"detail": ...}`; Python `urllib.error.HTTPError` (`e.code`, `e.headers`, `e.read()`) |
 | automatic retries of `408`, `429`, `5xx` | a small loop: up to 3 retries, sleeping `retry-after` seconds (or 1–2 s) |
 | `AsyncTypeSafeClient` + `asyncio.gather` | `concurrent.futures.ThreadPoolExecutor` with a cap; `Promise.all` over batches in TypeScript |
-| `model="jev-latest"`, `TYPESAFE_DEFAULT_MODEL` | leave out (`vakyn-max` answers); own open-server: the name from `/v1/models` |
+| `model="jev-latest"`, `TYPESAFE_DEFAULT_MODEL` | leave out (`vakyn-latest` answers, today `vakyn-2`), or `vakyn-2` to pin the version |
 
 Example: [sdk_before.py](../examples/sdk_before.py) → [sdk_after.py](../examples/sdk_after.py).
 
@@ -41,7 +41,7 @@ Example: [openrouter-decisions.before.json](../examples/openrouter-decisions.bef
 
 | OpenRouter request | VAKYN |
 |---|---|
-| `model` `typesafe/jev-1.13`, `~typesafe/jev-latest` | leave out (`vakyn-max` answers); own open-server: the name from `/v1/models` |
+| `model` `typesafe/jev-1.13`, `~typesafe/jev-latest` | leave out (`vakyn-latest` answers, today `vakyn-2`), or `vakyn-2` to pin the version |
 | `state`, `questions` (same `type`, `instructions`, `criteria`) | unchanged |
 | `provider`, `session_id`, `user`, `trace` | drop (OpenRouter routing and tracing) |
 
@@ -57,7 +57,7 @@ Example: [openrouter-decisions.before.json](../examples/openrouter-decisions.bef
 
 | Gateway | VAKYN |
 |---|---|
-| `model` `typesafe-ai/jev` | leave out (`vakyn-max` answers); own open-server: the name from `/v1/models` |
+| `model` `typesafe-ai/jev` | leave out (`vakyn-latest` answers, today `vakyn-2`), or `vakyn-2` to pin the version |
 | question `type: "boolean"` | `type: "noul"` (same `instructions`, `criteria` `{true, false}`) |
 | `choice`, `score` questions | unchanged |
 | `providerOptions` | drop |
@@ -73,7 +73,7 @@ The gateway's choice and score examples show no `confidence`; VAKYN returns one.
 
 | Clef | VAKYN |
 |---|---|
-| `model` `clef`, `clef-flash` | leave out (`vakyn-max` answers); own open-server: the name from `/v1/models` |
+| `model` `clef`, `clef-flash` | leave out (`vakyn-latest` answers, today `vakyn-2`), or `vakyn-2` to pin the version |
 | `state`, `questions` | unchanged (Clef allows 1–64 questions) |
 | `images` | no field in the VAKYN API; keep image questions where they are, or put a text description in the state |
 | `Authorization: Bearer $CLOUDFLARE_AUTH_TOKEN` | `Bearer $VAKYN_API_KEY` |
@@ -91,7 +91,7 @@ changing the code that reads it.
 
 | OpenAI request | VAKYN |
 |---|---|
-| `model` `gpt-6-luna` | leave out (`vakyn-max` answers); own open-server: the name from `/v1/models` |
+| `model` `gpt-6-luna` | leave out (`vakyn-latest` answers, today `vakyn-2`), or `vakyn-2` to pin the version |
 | `input` (string) | `state` (string) |
 | `input` (list of user messages) | `state`: the text parts; an `input_image` part has no mapping |
 | `questions` (list; `name` optional) | `questions` (object); key = `name`, or a made-up `q0`, `q1`… |

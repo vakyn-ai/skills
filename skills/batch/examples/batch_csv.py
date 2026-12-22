@@ -5,8 +5,8 @@ Usage:
     python3 batch_csv.py tickets.csv --full          # every row not done yet
     python3 batch_csv.py tickets.csv --full --limit 50   # stop after 50 new rows (resume later)
 
-Needs: Python 3 only; VAKYN_API_KEY in the environment, and VAKYN_BASE_URL for your own server
-(default https://api.vakyn.com). On VAKYN Cloud every answered row spends balance: the pilot
+Needs: Python 3 only; VAKYN_API_KEY in the environment (VAKYN_BASE_URL overrides the default
+https://api.vakyn.com). Every answered row spends VAKYN Cloud balance: the pilot
 prints the input tokens, so the full run's cost can be estimated before --full.
 
 Writes, next to --out (default <input>.vakyn.csv):
@@ -65,7 +65,7 @@ NOUL_YES, NOUL_NO = 0.8, 0.2                   # noul: act on yes at >= 0.8, on 
 ESCAPE = {"team": "other"}                     # an escape pick is unsure too
 
 # ---- Load. ----
-# VAKYN Cloud takes 60 requests per second per key; open-server queues --max-queue (default 32).
+# VAKYN Cloud takes 60 requests per second per key, summed over every process using the key.
 CONCURRENCY = 8      # requests in flight
 MAX_CONCURRENCY = 32
 TIMEOUT_S = 60.0     # per attempt
@@ -278,8 +278,8 @@ def main():
     ap.add_argument("--concurrency", type=int, default=CONCURRENCY)
     a = ap.parse_args()
     if a.concurrency > MAX_CONCURRENCY:
-        sys.exit(f"--concurrency {a.concurrency} is above {MAX_CONCURRENCY} (open-server's default --max-queue); "
-                 "lower it, or raise --max-queue on your own server first")
+        sys.exit(f"--concurrency {a.concurrency} is above {MAX_CONCURRENCY}; lower it "
+                 "(VAKYN Cloud takes 60 requests per second per key)")
 
     rows = read_rows(a.input)
     ids = [r[ID_COLUMN] for r in rows]
@@ -333,7 +333,7 @@ def main():
         if tokens:
             per_row = statistics.mean(tokens)
             print(f"Input tokens per row: mean {per_row:.0f}; whole file about {per_row * len(rows):,.0f}. "
-                  "On VAKYN Cloud, multiply by the price per million input tokens from GET /v1/models, divided by 1,000,000.")
+                  "Multiply by the price per million input tokens from GET /v1/models, divided by 1,000,000.")
         print("Review the pilot rows above. Then run again with --full.")
     summary(rows, results, seconds, len(times))
     print(f"Output: {out_path}  Review file: {review_path}")

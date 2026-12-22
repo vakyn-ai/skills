@@ -1,7 +1,7 @@
 """Cheap draft, VAKYN check, expensive model only when the draft fails. Side by side first.
 
 pip install openai   # the chat-model side only; VAKYN is called with the standard library
-Needs VAKYN_API_KEY (a vk_ key) and, for your own server, VAKYN_BASE_URL (default https://api.vakyn.com). Outside --demo, also
+Needs VAKYN_API_KEY (a vk_ key); VAKYN_BASE_URL is optional (default https://api.vakyn.com). Outside --demo, also
 CHEAP_MODEL and EXPENSIVE_MODEL, plus the key for your chat-model provider (OPENAI_API_KEY, or
 CHEAP_API_KEY / EXPENSIVE_API_KEY with CHEAP_BASE_URL / EXPENSIVE_BASE_URL for any
 OpenAI-compatible endpoint).

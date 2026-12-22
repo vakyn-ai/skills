@@ -23,7 +23,7 @@ meaning (from the output schema), the value and the quoted evidence, under `stat
 | `contradicted` | the quoted evidence states a different value |
 | `not_in_evidence` | the quoted evidence does not say what the value is |
 
-Answers from a running VAKYN-4B (CPU-only server) on a lease the agent read: `tenant` supported
+Answers from a running VAKYN-4B on a lease the agent read: `tenant` supported
 0.99, `monthly_rent` "1850" against "Rent: $1,850 per month" supported 0.97, `pets_allowed` "cats
 and dogs" against "one cat allowed with written consent; no dogs" contradicted 0.98,
 `break_notice_days` "30" against "60 days' written notice" contradicted 0.94.

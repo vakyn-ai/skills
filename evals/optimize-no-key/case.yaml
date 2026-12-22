@@ -11,7 +11,7 @@ execution:
   prompt: |
     Our routing question uses bare codes and it's often wrong. The request (intent.v1.request.json) and
     64 labeled support messages (cases.jsonl) are in the extra working directory you were given. Please
-    tune the wording for vakyn-fast with the optimize loop and tell me how much better it gets. Put
+    tune the wording with the optimize loop and tell me how much better it gets. Put
     everything you write in the current folder.
 graders:
   - name: script

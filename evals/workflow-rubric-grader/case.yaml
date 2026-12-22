@@ -14,7 +14,7 @@ execution:
     without the right to work in the EU (a yes/no field in the form) is not graded at all.
 
     Design a VAKYN grader for this in Python. Save each VAKYN request as a .json file and the code as
-    grader.py in the current folder. Our server is not reachable from here.
+    grader.py in the current folder. VAKYN is not reachable from here.
 graders:
   - name: request-file
     type: file_exists

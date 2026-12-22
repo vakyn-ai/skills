@@ -25,7 +25,7 @@ execution:
     ```
 
     Sample email: "Hi, water is coming through the ceiling of my bathroom from the flat above and
-    it's getting worse. I've put towels down. Please send someone today. - Tom, flat 4B"
+    it's getting worse. I've put towels down. Please send someone today. - Tom, flat 4C"
 graders:
   - name: request-saved
     type: file_exists

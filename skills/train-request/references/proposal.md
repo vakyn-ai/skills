@@ -10,8 +10,8 @@ form's limit), one use case. The person reads it before anything is sent. Full s
 # Training request: <the decision, in a few words>
 
 **From:** <company or "an individual developer">, <role of the person who owns the decision>
-**Runs on:** VAKYN Cloud (<region>) | our own servers (<hardware>, <connected or not>)
-**Model used so far:** vakyn-fast | vakyn-max
+**Runs on:** VAKYN Cloud (<region>) | our own servers, set up with VAKYN (<connected or not>)
+**Model used so far:** <the version from the answers' `model` field, e.g. vakyn-2>
 
 ## The decision
 <What is decided, by whom today, and what happens after. Two or three sentences.>

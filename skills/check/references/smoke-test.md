@@ -18,9 +18,9 @@ Ask, in one message:
 5. **Are there person labels?** Records where someone already said what is right. They are worth
    more than any agreement number.
 
-Confirm where VAKYN runs (`VAKYN_BASE_URL`) before sending. On VAKYN Cloud
-(`https://api.vakyn.com`) the records go to VAKYN Cloud and the 30 requests spend a little of the
-person's balance; say both in the plan. On their own server the records stay on their network.
+Before sending, say in the plan that the records go to VAKYN Cloud (`https://api.vakyn.com`) and
+that the 30 requests spend a little of the person's balance. If their data may not leave their
+network, running VAKYN on their own servers is set up with VAKYN: vakyn.com/contact.
 
 ## 2. Pick the sample
 
@@ -68,12 +68,11 @@ Tell the person, in plain words and in this order, before anything is sent:
    their machine.
 3. **Same question**: both get the same evidence and the same options, escape option included.
 4. **Consent**: what would leave the machine, to whom, and roughly how many paid calls. Ask for a
-   yes. Until then only the VAKYN side runs. On VAKYN Cloud the VAKYN side is about 30 requests
-   from their balance too: say so.
+   yes. Until then only the VAKYN side runs. The VAKYN side is about 30 requests from their
+   balance too: say so.
 5. **What the report will show** (next step), and that agreement is not accuracy: their labels
    decide who is right.
-6. **What you need from them**: records, where VAKYN runs (VAKYN Cloud or their server address),
-   key set in the environment, chat-model prices.
+6. **What you need from them**: records, a VAKYN Cloud key set in the environment, chat-model prices.
 
 ## 6. Report
 
@@ -94,7 +93,8 @@ Show, in this order:
 
 - **Agreement is not accuracy.** Both can be wrong the same way. When a person's label exists,
   compare to the label.
-- **Never rerun to get a better-looking answer.** VAKYN gives the same numbers for the same
-  request. A change to the question is a new test; keep both results.
+- **Never rerun to get a better-looking answer.** VAKYN gives the same answer for the same
+  request; confidences can move by about 0.01 between calls, no more. A change to the question is
+  a new test; keep both results.
 - **Keep every answer.** Do not drop odd records from the count.
 - **Stop before the full batch.** Show the report and let the person decide.

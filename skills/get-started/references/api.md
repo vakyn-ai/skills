@@ -1,23 +1,26 @@
 # API reference
 
-VAKYN Cloud and open-server serve the same API. Full reference: [vakyn.com/docs/api](https://vakyn.com/docs/api).
+VAKYN Cloud's API. Full reference: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
-| | VAKYN Cloud | Self-hosted (open-server) |
-|---|---|---|
-| Base URL | `https://api.vakyn.com` | the person's server, default `http://localhost:8080`; HTTPS through a reverse proxy |
-| Key | from [vakyn.com/console/keys](https://vakyn.com/console/keys) | `vakyn keys create` or its dashboard |
-| `model` | optional: `vakyn-max` (default), `vakyn-fast`, alias `vakyn-latest` | required: the name from `/v1/models` |
-| Cost | per input token from a prepaid balance; output free, errors free | the person's own hardware |
-| Load | 60 requests per second per key, then `429` | `--max-queue` requests at once (default 32), then `429` |
-
-Base URLs have no `/v1`. A key works only where it was made.
+| | |
+|---|---|
+| Base URL | `https://api.vakyn.com` (no `/v1`) |
+| Key | from [vakyn.com/console/keys](https://vakyn.com/console/keys), starts with `vk_` |
+| `model` | optional: `vakyn-latest` (the default, always the newest version) or `vakyn-2` (VAKYN v2, pinned) |
+| Cost | per input token from a prepaid balance; output free, errors free |
+| Load | 60 requests per second per key, then `429` |
 
 | Method | Path | Does |
 |---|---|---|
-| `POST` | `/v1/systemone` | Answer questions about a state |
-| `GET` | `/v1/models` | List the models and aliases (on VAKYN Cloud with live prices, no key needed) |
+| `POST` | `/v1/systemone` | Answer questions about a state: decide, extract, estimate |
+| `POST` | `/v1/classify` | Sort 1–128 texts into labels ([tasks](#task-endpoints)) |
+| `POST` | `/v1/match` | Pair the items of two lists, such as receipts and bank payments |
+| `POST` | `/v1/rank` | Order items by how well they fit, such as CVs for a job |
+| `POST` | `/v1/extract` | Fill a JSON Schema from a document |
+| `POST` | `/v1/compress` | Keep only the sentences that answer a query |
+| `GET` | `/v1/models` | List the models and aliases with live prices (no key needed) |
 
-Auth: `Authorization: Bearer vk_...`. Every response carries a request id (on VAKYN Cloud the
+Auth: `Authorization: Bearer vk_...`. Every response carries a request id (the
 `x-vakyn-request-id` header); log it. Calling it from code: [HTTP guide](http.md).
 There is no streaming and no batch endpoint: send independent requests concurrently instead.
 
@@ -25,24 +28,27 @@ There is no streaming and no batch endpoint: send independent requests concurren
 
 ```json
 {
-  "state": {"ticket": "I was charged twice this month and need one refunded."},
+  "state": {"channel": "email",
+            "customer": {"plan": "team", "seats": 12, "months_active": 14},
+            "message": "Since this morning nobody on our team can sign in. We have a client demo at 3pm."},
   "questions": {
-    "team":    {"type": "choice", "instructions": "Which team should handle the ticket?",
-                "criteria": {"billing": "Charges, invoices, refunds",
-                             "access": "Sign-in and permissions",
-                             "other": "None of these fits"}},
-    "refund":  {"type": "noul", "instructions": "Does the ticket ask for money back?"},
-    "urgency": {"type": "score", "instructions": "How soon does the ticket need a reply?",
+    "outage":  {"type": "noul", "instructions": "Is the customer unable to use the product?"},
+    "team":    {"type": "choice", "instructions": "Which team should handle this?",
+                "criteria": {"billing": "Invoices, charges and refunds",
+                             "access": "Sign-in, passwords and permissions",
+                             "product": "Bugs and how-to questions"}},
+    "urgency": {"type": "score", "instructions": "How soon does this need a reply?",
                 "criteria": ["Can wait", "Today", "Within the hour"]}
   }
 }
 ```
 
-- `model`: on VAKYN Cloud `vakyn-max` or `vakyn-fast`, or leave it out (`vakyn-max` answers); on
-  open-server required, the name from `/v1/models`. Anything else is a `400`.
+- `model`: leave it out (`vakyn-latest` answers), or name `vakyn-2` to stay on v2 when a newer
+  version comes out. Any other name is a `400` with `model_not_found`.
 - `state`: a string, an object or an array; never null. Every question sees all of it.
 - `questions`: an object; the key is the question's name and the key you read the answer by.
-  - `type`: `noul`, `choice` or `score`.
+  - `type`: `noul`, `choice`, `score`, an [extract](#extract) type (`span`, `number`, `integer`,
+    `datetime`, `duration`, `list`) or [`estimate`](#estimate).
   - `instructions`: the question, in words. A string, or an object or list (shown to the model
     as `key: value` and `- item` lines). It must carry the whole question: the question's name
     is never sent to the model.
@@ -52,36 +58,137 @@ There is no streaming and no batch endpoint: send independent requests concurren
     - `score`: required list of level descriptions, lowest first, 1–10 levels (use at least 2).
       A level may be a string, object or list.
     - `noul`: optional `{"true": "...", "false": "..."}` to define what yes and no mean.
-- No other fields. Questions in one request cannot see each other's answers.
+- `evidence`: optional, `true` or 1–20 ([evidence](#evidence)).
+- No other fields. Questions in one request cannot see each other's answers; the state is read
+  once for all of them.
 
 ## Response
 
 ```json
 {
-  "model": "VAKYN-4B",
+  "model": "vakyn-2",
   "answers": {
-    "team":    {"type": "choice", "choice": "billing", "confidence": 1.0,
-                "probabilities": {"billing": 1.0, "access": 0.0, "other": 0.0}, "stats": {}},
-    "refund":  {"type": "noul", "noul": 1.0, "stats": {}},
-    "urgency": {"type": "score", "score": 0.93, "legend": {"0": "Can wait", "1": "Today", "2": "Within the hour"},
-                "probabilities": {"0": 0.23, "1": 0.62, "2": 0.15}, "confidence": 0.43, "stats": {}}
+    "outage":  {"type": "noul", "noul": 0.91, "stats": {}},
+    "team":    {"type": "choice", "choice": "access", "confidence": 0.89,
+                "probabilities": {"billing": 0.02, "access": 0.93, "product": 0.05}, "stats": {}},
+    "urgency": {"type": "score", "score": 1.86, "legend": {"0": "Can wait", "1": "Today", "2": "Within the hour"},
+                "probabilities": {"0": 0.01, "1": 0.12, "2": 0.87}, "confidence": 0.79, "stats": {}}
   },
-  "usage": {"input_tokens": 87, "output_tokens": 0},
+  "usage": {"input_tokens": 112, "output_tokens": 0},
   "assets_used": null
 }
 ```
 
-(The answer VAKYN-4B gave to the request above. `model` names the model that answered; on VAKYN
-Cloud, `vakyn-max` or `vakyn-fast`.)
+(The answer VAKYN gave to the request above. `model` names the version that answered, also when
+the request named `vakyn-latest` or left `model` out.)
 
 - `noul`: probability that the answer is yes. There is no separate confidence: distance from 0.5
   is the confidence.
 - `choice`: the top option, its `confidence`, and `probabilities` over every option.
 - `score`: the probability-weighted level (fractional), the `legend`, and `probabilities` per level.
   Round or threshold it in code; the top level is `max(probabilities)`.
-- Values are rounded to 2 decimals. Answers are not sampled: a request sent alone repeats exactly.
-  Under concurrent load the numbers can differ slightly between runs (measured up to 0.04 with 8
-  in flight). Keep thresholds away from knife-edges and re-check rows that sit close to one.
+- Values are rounded to 2 decimals. Answers are not sampled: the same input gives the same answer,
+  but confidences and evidence scores can move by about 0.01 between calls. Keep thresholds away
+  from knife-edges, and compare stored answers with a small tolerance, never for exact equality.
+
+## Extract
+
+Reads a value the document states, with where it was read. Same call, same state, next to the
+other questions. Full page: [vakyn.com/docs/extract](https://vakyn.com/docs/extract).
+
+| Type | Reads | `value` |
+|---|---|---|
+| `span` | text as written: a name, a reference, an address | the text, trimmed |
+| `number` | an amount, a price, a percentage | a number: `$4,990.00` → `4990.0` |
+| `integer` | a count | an integer, or `null` if the text holds a fraction |
+| `datetime` | a date or a time | text in `format`, `YYYY-MM-DD` by default |
+| `duration` | a length of time | ISO 8601: `net 30 days` → `P30D` |
+| `list` | every mention of a kind of thing | an array of `item_type` values (`span` by default) |
+
+Optional fields: `minimum`, `maximum` (`number`, `integer`: a value outside is no value), `format`
+(`datetime`), `item_type` (`list`).
+
+```json
+"total":  {"type": "number", "instructions": "The total amount due"},
+"issued": {"type": "datetime", "instructions": "The date the invoice was issued"}
+```
+```json
+"total":  {"type": "number", "value": 466.5, "confidence": 1.0,
+           "citation": {"start": 176, "end": 183, "text": "$466.50"}, "stats": {}},
+"issued": {"type": "datetime", "value": "2026-11-28", "confidence": 0.99,
+           "citation": {"start": 66, "end": 83, "text": "November 28, 2026"}, "stats": {}}
+```
+
+- `citation`: character offsets in the state as the model reads it (`state[start:end]` in Python
+  gives the text back when the state is a string). `span` answers also list up to 10
+  `candidates`; `list` answers list every `items` entry with its own value, confidence and
+  citation.
+- No value in the document: `"value": null`, `"citation": null`, and `confidence` is how sure the
+  model is that the value is absent. Cited text that does not read as the type: `value` is
+  `null` and the citation stays.
+- Code checks what must add up. Read the lines, the tax and the total, and check the sum in code.
+  `list` can miss lines on invoices and tables: when the lines do not sum to the total, send the
+  document to a person.
+- Tables read best with one cell per line or as a JSON array; columns lined up with spaces can
+  run a line's text and numbers together.
+
+## Estimate
+
+A number the document does not state: hours a job takes, what a repair costs, when work will be
+done. Full page: [vakyn.com/docs/estimate](https://vakyn.com/docs/estimate).
+
+```json
+"hours": {"type": "estimate", "unit": "hours", "min": 0, "max": 24,
+          "instructions": "How many hours of work will the job take?"}
+```
+```json
+"hours": {"type": "estimate", "value": 1.36, "low": 0.571, "high": 2.9, "unit": "hours",
+          "ranges": [{"from": 0.249, "to": 0.295, "probability": 0.01}, "…"], "stats": {}}
+```
+
+- `unit`: `hours`, `days`, `count`, a currency code such as `USD`, or `date` (then `from`, the day
+  counting starts, is required, and the answers come back as dates).
+- `min`, `max`: the values you would call impossible, not the ones you expect.
+- `value` is the middle of the distribution; `low` to `high` is the range holding 80% of the
+  probability. A wide range means the text does not say enough: ask for more or send it to a person.
+- Each estimate question reads 48 ranges, so it costs more input tokens than a `noul`.
+- A number the document states is an extract question, not an estimate.
+
+## Evidence
+
+Add `"evidence": true` (3 sentences per answer) or a number from 1 to 20 to the request. Each
+answer gains an `evidence` list, best first; nothing else changes. Works on every question type.
+Full page: [vakyn.com/docs/evidence](https://vakyn.com/docs/evidence).
+
+```json
+"damaged": {"type": "noul", "noul": 0.97, "evidence": [
+  {"start": 70, "end": 138, "text": "The box was dented and one of the legs is bent, so the desk wobbles.", "score": 0.99},
+  "…"], "stats": {}}
+```
+
+`score` is how relevant the sentence is to the question, not whether the answer is right. Show the
+sentences to the person who reviews an unsure answer, and keep them in the audit record.
+
+## Task endpoints
+
+Shortcuts for common jobs, on the same model and billing (input tokens). Each takes an optional
+`model` and answers with `model` and `usage` like `/v1/systemone`. Use `/v1/systemone` when the
+job needs several kinds of question about one record; use a task endpoint when it is exactly that
+job. Full pages: [vakyn.com/docs](https://vakyn.com/docs).
+
+| Endpoint | Request | Answer |
+|---|---|---|
+| `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255), optional `multi_label`, `none_label`, `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one per text) |
+| `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance`, `floor` | `groups` (ids on each side, `confidence`, `pairs` with probabilities, totals with `amount`), `unmatched` |
+| `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels`, `k` (best k only, up to 255 items) | `ranking`: `id`, `score`, `probabilities` per level, best first |
+| `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation` or `probabilities` per field (nested names joined with a dot) |
+| `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5) | `compressed` text, `kept` sentences with offsets and scores, `tokens` before and after |
+
+- `match` with `amount` keeps a group only when its totals agree, so one payment can match a
+  receipt paid in two pieces (a group of two on the left). Its tokens grow with left × right:
+  filter candidates in code first on large lists.
+- `compress` is for cutting a long document down before another call (a chat model, or a
+  `/v1/systemone` request over the limit); the kept text is the document's own sentences.
 
 ## Limits
 
@@ -92,8 +199,9 @@ Cloud, `vakyn-max` or `vakyn-fast`.)
 | Options per `choice` | 1–255 |
 | Levels per `score` | 1–10 |
 | Request body | 64 MiB |
-| Requests per second (VAKYN Cloud) | 60 per key |
-| Requests at once (open-server) | `--max-queue`, default 32 |
+| Input | text: a string, a JSON object or a JSON array |
+| Language | English; other languages untested: measure on your own cases first |
+| Requests per second | 60 per key |
 
 Over a limit → `400`; nothing is cut. Rough size: 1 token ≈ 4 characters of English.
 
@@ -101,14 +209,14 @@ Over a limit → `400`; nothing is cut. Rough size: 1 token ≈ 4 characters of 
 
 | Status | Means | Do |
 |---|---|---|
-| `400` | over a limit, or an unknown model | shrink the state, split questions, check `model` |
-| `401` | missing, wrong or revoked key | check the env variable, and that the key was made where the base URL points |
-| `402` | VAKYN Cloud: no balance left (costs nothing) | top up or redeem a code at [vakyn.com/console/billing](https://vakyn.com/console/billing) |
+| `400` | over a limit (`max_tokens_exceeded`), or an unknown model (`model_not_found`) | shrink the state, split questions, check `model` |
+| `401` | missing, wrong or revoked key | check the env variable |
+| `402` | no balance left (costs nothing) | top up or redeem a code at [vakyn.com/console/billing](https://vakyn.com/console/billing) |
 | `422` | body does not match the schema | run the pre-send checklist |
-| `429` | VAKYN Cloud: over 60 requests per second per key; open-server: queue full (`retry-after`, `retry-after-ms`) | wait and retry; lower concurrency |
-| `502` | VAKYN Cloud: the model service sent an answer that could not be read | log the request id; retry once |
-| `503` | open-server: model still loading (`retry-after`); VAKYN Cloud: model service not available | wait and retry |
+| `429` | over 60 requests per second per key (`retry-after`) | wait and retry; lower concurrency |
+| `502` | the model service sent an answer that could not be read | log the request id; retry once |
+| `503` | model service not available | wait and retry |
 | `500` | server error | log the request id; retry once |
 
-Error bodies have a `detail` field: a message on open-server, `{"error_type", "message"}` on VAKYN
-Cloud for its own errors. VAKYN Cloud never charges for an error.
+Error bodies have a `detail` field, `{"error_type", "message"}` for VAKYN Cloud's own errors.
+VAKYN Cloud never charges for an error.

@@ -21,7 +21,7 @@ const QUESTIONS = {
   trade: { type: "choice", instructions: "Which trade is needed for the repair request in state.request?", criteria: TRADES },
   urgency: { type: "score", instructions: "How soon does the repair in state.request need someone on site?", criteria: URGENCY },
 };
-const MAX_IN_FLIGHT = 8; // VAKYN Cloud: under 60 requests/s per key; own server: below --max-queue
+const MAX_IN_FLIGHT = 8; // VAKYN Cloud: under 60 requests/s per key
 const MIN_CONFIDENCE = 0.6; // starting value; set yours with check
 
 type Rec = { unit: string; text: string };

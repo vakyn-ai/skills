@@ -6,8 +6,8 @@ Usage:
     python3 batch_sql.py tickets.db --full           # every row without an answer yet
     python3 batch_sql.py tickets.db --full --limit 50
 
-Needs: Python 3 only; VAKYN_API_KEY in the environment, and VAKYN_BASE_URL for your own server
-(default https://api.vakyn.com). On VAKYN Cloud every answered row spends balance.
+Needs: Python 3 only; VAKYN_API_KEY in the environment (VAKYN_BASE_URL overrides the default
+https://api.vakyn.com). Every answered row spends VAKYN Cloud balance.
 The questions, state builder, retries and unsure rules are imported from batch_csv.py (keep them in one
 module so the file run and the table run ask the same thing).
 
@@ -118,7 +118,7 @@ def main():
     ap.add_argument("--create-from", help="demo only: load this CSV into the source table first")
     args = ap.parse_args()
     if args.concurrency > MAX_CONCURRENCY:
-        sys.exit("concurrency above 32 (open-server's default --max-queue); lower it, or raise --max-queue on your own server")
+        sys.exit(f"concurrency above {MAX_CONCURRENCY}; lower it (VAKYN Cloud takes 60 requests per second per key)")
 
     db = sqlite3.connect(args.db)
     db.row_factory = sqlite3.Row

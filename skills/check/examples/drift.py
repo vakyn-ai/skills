@@ -3,7 +3,7 @@
 Usage:
     # once, on the setup you trust: store the answers
     python3 drift.py save  --request drift.request.json --records records.jsonl --out reference.jsonl
-    # after a change (model file, server version, question text, state builder): compare
+    # after a change (a new VAKYN version, question text, state builder): compare
     python3 drift.py check --request drift.request.json --records records.jsonl --reference reference.jsonl
         [--tolerance 0.05] [--max-pick-changes 0.02] [--max-mean-change 0.02] [--max-crossing 0.02]
         [--threshold 0.8] [--noul-band 0.2,0.8] [--concurrency 1] [--out current.jsonl]
@@ -13,14 +13,15 @@ build_state() below turns a record into the state; edit it to match your app's s
 Every question in the request file is asked in one request per record, as the app does.
 
 Each stored line holds the record id, question name, a hash of the question text, the answer
-(pick, confidence, probabilities or noul), the request id, the model name from the response, and
-the served model file as /v1/models describes it.
+(pick, confidence, probabilities or noul), the request id, and the model version from the response
+(its `model` field, such as vakyn-2).
 
-check exits 1 when a limit is broken, so it can fail a CI job. Changes no bigger than --tolerance
-(on every probability) with the same pick are treated as run-to-run noise. Keep --concurrency at
-1 or 2: under heavier concurrent load the numbers can move slightly between runs.
+check exits 1 when a limit is broken, so it can fail a CI job. The same input gives the same answer,
+but confidences can move by about 0.01 between calls: changes no bigger than --tolerance (on every
+probability) with the same pick are treated as run-to-run noise. Keep --concurrency at 1 or 2 and
+run the reference batch and every re-run the same way.
 
-Needs: Python 3 only; VAKYN_API_KEY, and VAKYN_BASE_URL when not VAKYN Cloud.
+Needs: Python 3 only; VAKYN_API_KEY (VAKYN_BASE_URL overrides https://api.vakyn.com).
 """
 
 import argparse
@@ -54,18 +55,6 @@ def question_hash(q):
     return hashlib.sha256(json.dumps(q, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
 
-def served_model_file(name):
-    """What /v1/models says about the served model (for open-server: file format and quantization)."""
-    try:
-        models = {m["name"]: m.get("description", "") for m in call("/v1/models")[0]["models"]}
-    except Exception as e:  # keep going; the model name from each answer is still stored
-        return f"unknown ({type(e).__name__})"
-    desc = models.get(name, "")
-    if desc.startswith("Alias for "):
-        desc = models.get(desc.removeprefix("Alias for ").rstrip("."), desc)
-    return desc
-
-
 def ask(template, record):
     body = {"state": build_state(record), "questions": template["questions"]}
     if template.get("model"):
@@ -96,15 +85,14 @@ def run(a):
     if a.limit:
         records = records[: a.limit]
     if a.concurrency > 2:
-        print(f"Note: concurrency {a.concurrency}. Above 2 in flight, numbers can move slightly between runs; "
-              "use 1 or 2 for reference batches.", file=sys.stderr)
+        print(f"Note: concurrency {a.concurrency}. Use 1 or 2 in flight for reference batches and re-runs, "
+              "the same way each time.", file=sys.stderr)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.concurrency) as pool:
         results = list(pool.map(lambda r: ask(template, r), records))
     rows = [row for rs in results for row in rs]
-    model_file = a.model_file or served_model_file(rows[0]["model"]) if rows else ""
     stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     for row in rows:
-        row.update(model_file=model_file, server_version=a.server_version, saved_at=stamp)
+        row.update(saved_at=stamp)
     return rows
 
 
@@ -135,7 +123,7 @@ def compare(ref, cur, a):
     failed = False
     meta = lambda rows, k: sorted({str(r.get(k)) for r in rows})
     print("Setup        reference -> now")
-    for k in ("model", "model_file", "server_version"):
+    for k in ("model",):
         old, new = meta(ref, k), meta(cur, k)
         print(f"  {k:<14} {', '.join(old)} -> {', '.join(new)}{'   CHANGED' if old != new else ''}")
     ref_by = {(r["id"], r["question"]): r for r in ref}
@@ -200,9 +188,8 @@ def main():
     ap.add_argument("--out", help="where to write this run's answers (save: the reference batch)")
     ap.add_argument("--limit", type=int, help="only the first N records")
     ap.add_argument("--concurrency", type=int, default=1)
-    ap.add_argument("--model-file", help="model file and quantization, when /v1/models does not say")
-    ap.add_argument("--server-version", default="", help="server version or image tag, for the record")
-    ap.add_argument("--tolerance", type=float, default=0.05, help="moves at or below this are noise")
+    ap.add_argument("--tolerance", type=float, default=0.05,
+                    help="moves at or below this are noise (confidences can move by about 0.01 between calls)")
     ap.add_argument("--threshold", type=float, default=0.8, help="choice/score: the app acts at or above this")
     ap.add_argument("--noul-band", default="0.2,0.8", help="noul: acts on no at or below lo, on yes at or above hi")
     ap.add_argument("--max-pick-changes", type=float, default=0.02, help="share of picks allowed to change")
@@ -217,7 +204,7 @@ def main():
         out = a.out or "reference.jsonl"
         write(rows, out)
         print(f"Saved {len(rows)} answers ({len({r['id'] for r in rows})} records) to {out}. "
-              f"Model {rows[0]['model']}, {rows[0]['model_file']}.")
+              f"Model {rows[0]['model']}.")
         return 0
     if a.out:
         write(rows, a.out)

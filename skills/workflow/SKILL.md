@@ -39,6 +39,12 @@ Writing replies, summaries or tool arguments is not a decision: that stays with 
 person. Copying out a value that is already in the text is a pick, not writing. Converting an
 existing prompt or tool-calling app is the `convert` skill.
 
+The same request can also read values out of the document
+([extract](../get-started/references/api.md#extract): a span, number, date, duration or list) and
+[estimate](../get-started/references/api.md#estimate) a number the text does not state, next to the
+decisions. Line items read as a `list` can miss lines on invoices and tables: check in code that
+they sum to the total, and send mismatches to a person.
+
 ## Steps
 
 1. **Fit check.** Run the [fit check](../get-started/references/fit-check.md) on the task. Split off

@@ -18,20 +18,17 @@ as a `.json` file next to the script ([ticket-row.request.json](../examples/tick
 - A fixed number of requests in flight: a pool of workers taking rows from a queue (Python
   threads over a `queue.Queue`, or a `ThreadPoolExecutor`; TypeScript: N workers over one list). Never one task per row
   for the whole file at once.
-- **Default 8.** On VAKYN Cloud, stay under 60 requests per second per key; self-hosted, never
-  above the server's `--max-queue` (default 32). Both are summed over every process using the
-  key or the server. The examples refuse more than 32.
-- More is not faster. Measured on open-server with [batch_csv.py](../examples/batch_csv.py), 400 short tickets,
-  3 questions per row, VAKYN-4B on one RTX PRO 6000-class GPU (NVIDIA Blackwell, GB202), server started with defaults and shared with
-  other jobs: 1 in flight 21.5 rows/s, 4 → 31.9, 8 → 32.7 to 34.5 (several runs), 16 → 25.2, 32 → 22.5 with 2 rows
-  still failing with `429` after every retry. Measure on the person's machine in the pilot.
+- **Default 8.** Stay under VAKYN Cloud's 60 requests per second per key, summed over every
+  process using the key. The examples refuse more than 32 in flight.
+- More is not always faster: past some point requests wait or come back `429`. Measure the rate
+  in the pilot at the chosen concurrency.
 
 ## Retries and timeouts
 
 - Retry `408`, `429`, `5xx` and dropped connections, waiting the `retry-after` the server sends
   (read `retry-after` / `retry-after-ms`; no tight loops). The examples allow 6 retries, at most
   30 s between them and 10 min in all; 2 retries and 30 s is short for a long run.
-- A timeout of 60 s per attempt. Raise it on CPU or with long states.
+- A timeout of 60 s per attempt. Raise it with long states or estimate questions.
 - A row that still fails is **kept with its error** in the checkpoint and counted, never dropped.
   A rerun tries it again. `400` (too big) will fail again: trim the state in code
   ([long documents](../../workflow/references/long-documents.md)).
@@ -46,20 +43,15 @@ as a `.json` file next to the script ([ticket-row.request.json](../examples/tick
   the same file, however many runs it took. Tested on the sample: pilot, `--limit 40`, then the
   rest gave the same file as a second full rerun; a Ctrl-C in the middle of 1,440 rows resumed
   with no row sent twice.
-- **Never resend done rows to "refresh" them.** Under concurrent load the same request can come
-  back a few hundredths apart (seen on the sample: up to 0.04 between two runs), enough to move a
-  row across a threshold. One run's answers are the record.
+- **Never resend done rows to "refresh" them.** The same request gives the same answer, but
+  confidences can move by about 0.01 between calls, enough to move a row that sits on a threshold.
+  One run's answers are the record.
 
 ## Progress
 
 Print a line every few seconds: `done/total (%)  rows/s  ETA  errors`. The rate skips the first
 wave of requests (warm-up) and uses the last 30 seconds, so the ETA follows the steady rate, not
-the slow start. Example from a run of 1,440 rows:
-
-```text
-1/1440 (0%)  warming up  ETA after warm-up  errors 0
-130/1440 (9%)  31.0 rows/s  ETA 0.7 min  errors 0
-```
+the slow start. Until the first wave is back, the line says `warming up` instead of a rate.
 
 ## Answer columns
 
@@ -71,7 +63,7 @@ Per question, named after the question:
 | `noul` | `refund_p` (probability of yes), `refund` = `yes` / `no` / `unsure` from the cut-offs |
 | `score` | `urgency` (top level's short name), `urgency_score` (weighted), `urgency_confidence` |
 
-Plus `unsure` (true or false), `unsure_why` (which questions), `request_id`, `input_tokens` (from `usage`; the cost on VAKYN Cloud), `error`. Keep the
+Plus `unsure` (true or false), `unsure_why` (which questions), `request_id`, `input_tokens` (from `usage`; the cost), `error`. Keep the
 full probabilities only when the person asks; they are large and easy to recompute.
 
 ## Unsure rows and the review file
@@ -96,4 +88,4 @@ Rows: 120  answered: 120  errors: 0  not done: 0
   unsure: 46/120 (38%)
 ```
 
-Report it to the person with the measured time, the machine, and where the files are.
+Report it to the person with the measured time and where the files are.

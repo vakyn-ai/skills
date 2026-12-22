@@ -23,6 +23,10 @@ answer costs and who can fix it.
 Escape options (`other`, `none`, `no_good_match`, `not_enough_evidence`, `needs_person`) are
 answers, not errors: each has its own path in code.
 
+When the path is a person, add `"evidence": true` to the request and show the cited sentences
+next to the answer ([evidence](../../get-started/references/api.md#evidence)); their score is
+relevance, not correctness.
+
 ## Settings, not guesses
 
 - Write each threshold as a named setting with a comment that it is tuned on the person's data.

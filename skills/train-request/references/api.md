@@ -17,7 +17,7 @@ Docs: [vakyn.com/docs/training-requests](https://vakyn.com/docs/training-request
 | `title` | required, up to 200 characters |
 | `decision` | required, up to 2,000: what is decided, by whom today, what happens after |
 | `runs_on` | `where` (`cloud` or `own_servers`), `region` |
-| `model` | the model measured so far (`vakyn-fast`, `vakyn-max`) |
+| `model` | the version measured so far, from the answers' `model` field (`vakyn-2`) |
 | `questions[]` | 1–20, unique `name`; `type` (`noul`, `choice`, `score`), `instructions`, `options` (object, up to 255), `state` (what the state holds, in words) |
 | `examples[]` | up to 50; `input`, `answer`, `question`, and `made_up`, which **must be `true`** |
 | `results[]` | up to 100; `question`, `set` (`dev`, `reserved`, `held_out`), `stage` (`before_tuning`, `after_tuning`), `cases`, `right` (≤ `cases`), `metric`, `value`, `source` (the file it came from) |
@@ -42,7 +42,7 @@ Docs: [vakyn.com/docs/training-requests](https://vakyn.com/docs/training-request
 | `413` | over 128 KB | Shorten `proposal_markdown` and the lists |
 | `422` | `detail.errors[]`, each with a `path` and a `message` | Fix those fields, show again, ask again |
 | `429` | more than 10 requests per organization in 24 hours (`retry-after`) | Wait; do not resend in a loop |
-| `404` or no connection | this server has no training-requests API (a self-hosted server, an older one) | Fallback below |
+| `404` or no connection | the training-requests API is not reachable from here | Fallback below |
 
 ## Follow it
 
@@ -57,6 +57,6 @@ Before writing a new request, run `status`: the same use case may already be wit
 
 ## Fallback
 
-No key, a self-hosted server only, or the API is not there: the person pastes `vakyn-proposal.md`
+No key, or the API is not reachable: the person pastes `vakyn-proposal.md`
 into the [contact form](https://vakyn.com/contact) (topic **Test it on your data**) or emails it.
 Same content, no tracking in the console.

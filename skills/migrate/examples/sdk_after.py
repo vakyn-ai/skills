@@ -1,8 +1,8 @@
 """AFTER: the same triage on VAKYN Cloud, as a direct HTTP call. Standard library only, nothing to install.
 
     export VAKYN_API_KEY=...                       # a vk_ key from vakyn.com/console/keys; never in code
-    export VAKYN_BASE_URL=https://api.vakyn.com    # optional; root, no /v1; or your own open-server's URL
-    export VAKYN_MODEL=...                         # optional; own open-server: the name from /v1/models
+    export VAKYN_BASE_URL=https://api.vakyn.com    # optional; root, no /v1
+    export VAKYN_MODEL=vakyn-2                     # optional; pins the version; left out, vakyn-latest answers
 
 Run: python3 sdk_after.py
 
@@ -20,8 +20,8 @@ import urllib.error
 import urllib.request
 
 BASE_URL = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
-MODEL = os.environ.get("VAKYN_MODEL")  # left out on VAKYN Cloud: vakyn-max answers
-TIMEOUT = 30  # seconds per attempt; the old SDK used 10, raise it on a CPU-only server of your own
+MODEL = os.environ.get("VAKYN_MODEL")  # left out: vakyn-latest answers (today vakyn-2)
+TIMEOUT = 30  # seconds per attempt; the old SDK used 10
 
 QUESTIONS = {
     "team": {
@@ -74,7 +74,7 @@ def triage(message: str) -> dict:
         "refund": answers["refund"]["noul"],
         "urgency": answers["urgency"]["score"],
         "request_id": request_id,
-        "model": result["model"],  # log it: it names the model that answered
+        "model": result["model"],  # log it: it names the version that answered, e.g. vakyn-2
     }
 
 

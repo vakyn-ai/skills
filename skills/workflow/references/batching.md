@@ -29,11 +29,10 @@ One request per record, sent concurrently, with a fixed number in flight:
   ([triage.py](../examples/triage.py), [check_claim.py](../examples/check_claim.py)).
 - TypeScript: a pool of 8 workers taking records from one list ([triage.ts](../examples/triage.ts)).
 
-Set the cap under the limit: 60 requests per second per key on VAKYN Cloud, the server's queue
-size (`--max-queue`, default 32) on open-server. Over it, VAKYN answers `429` with
+Set the cap under the limit: 60 requests per second per key on VAKYN Cloud. Over it, VAKYN answers `429` with
 `retry-after` (seconds); the code waits that long and retries (the examples retry 429 and 5xx a
 few times; allow more tries for big batches). A record that still fails with `429` is kept for a later pass, never
-dropped. Raise the client timeout (30 s in the examples) on CPU or with long states. On VAKYN
+dropped. Raise the client timeout (30 s in the examples) with long states or estimate questions. On VAKYN
 Cloud a big batch spends the person's balance: estimate it first
 ([cost](../../get-started/references/cloud.md#cost)) and ask, or hand it to the `batch` skill.
 

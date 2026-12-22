@@ -9,9 +9,8 @@ current docs; do not fill the gap from memory.
 All moves end at the same place: a direct HTTP call, `POST {base}/v1/systemone` with
 `Authorization: Bearer $VAKYN_API_KEY` and a `{state, questions}` body, from the Python standard
 library, `fetch` or curl ([HTTP guide](../../get-started/references/http.md)). `{base}` is
-`VAKYN_BASE_URL`: `https://api.vakyn.com` by default (VAKYN Cloud, key from vakyn.com/console/keys,
-`model` left out so `vakyn-max` answers), or the person's own open-server (key from
-`vakyn keys create`, `model` the name its `GET /v1/models` lists).
+`VAKYN_BASE_URL`: `https://api.vakyn.com` by default (VAKYN Cloud, key from vakyn.com/console/keys).
+`model` is left out so `vakyn-latest` answers (today `vakyn-2`), or is `vakyn-2` to pin the version.
 
 | From | Body | The change | Section |
 |---|---|---|---|
@@ -39,16 +38,15 @@ and the model names: `grep -rnE "jev-[0-9]|jev-latest|jev-preview" .`
 
 Change: rewrite the SDK calls as direct HTTP calls.
 - One `decide(state, questions)` function with the standard library (Python) or `fetch`
-  (TypeScript), reading `VAKYN_API_KEY` and `VAKYN_BASE_URL` (root, no `/v1`; their own server's
-  URL when self-hosted). The client object and the SDK import go.
+  (TypeScript), reading `VAKYN_API_KEY` and `VAKYN_BASE_URL` (root, no `/v1`). The client object and the
+  SDK import go.
 - `Choice(...)`, `Noul(...)`, `Score(...)` (Python) and `choice()`, `noul()`, `score()` (TypeScript)
   become plain JSON questions with the same `instructions` and `criteria`. Typed results become
   JSON lookups: [SDK calls](field-maps.md#hosted-jev-sdk-calls).
-- Model: drop pinned hosted names (`jev-1.13.0`), `jev-preview` and `jev-latest`. On VAKYN Cloud
-  leave `model` out (`vakyn-max`), or `vakyn-fast` from config when price matters most; on
-  open-server the name from `/v1/models`. An unknown name gets `400`.
-- Write out what the SDK did: a timeout (the SDKs used 10 s per attempt; raise it if their own
-  server runs on CPU), a bounded retry on `408`, `429`, `5xx` honouring `retry-after`, and a thread
+- Model: drop pinned hosted names (`jev-1.13.0`), `jev-preview` and `jev-latest`. Leave `model`
+  out (`vakyn-latest` answers), or set `vakyn-2` from config to pin the version. An unknown name
+  gets `400` `model_not_found`.
+- Write out what the SDK did: a timeout (the SDKs used 10 s per attempt), a bounded retry on `408`, `429`, `5xx` honouring `retry-after`, and a thread
   pool or `Promise.all` where `AsyncTypeSafeClient` or many concurrent calls were used.
 - The SDK package stays in their dependencies only while the old path is kept for rollback.
 - Before/after: [sdk_before.py](../examples/sdk_before.py), [sdk_after.py](../examples/sdk_after.py).
@@ -61,10 +59,9 @@ Checked on docs.typesafe.ai (quick start, API reference): `POST https://api.type
 Find: `grep -rnE "api\.typesafe\.ai|/v1/systemone" .`
 
 Change: the URL to `$VAKYN_BASE_URL/v1/systemone`, the key variable to `VAKYN_API_KEY`, the
-model (left out on VAKYN Cloud; the `/v1/models` name on open-server). Move the URL
-and model into config if they are literals. Code that reads the error body: VAKYN errors have a
-`detail` field (a message on open-server, `{"error_type", "message"}` for VAKYN Cloud's own
-errors); see [differences](differences.md).
+model (left out, or `vakyn-2` to pin the version). Move the URL and model into config if they
+are literals. Code that reads the error body: VAKYN errors have a `detail` field
+(`{"error_type", "message"}` for VAKYN Cloud's own errors); see [differences](differences.md).
 Before/after: [http_before.sh](../examples/http_before.sh), [http_after.sh](../examples/http_after.sh).
 
 ## 3. OpenRouter
@@ -74,7 +71,7 @@ Checked on openrouter.ai/docs (Jev guide, TypeSafe SDK guide, Decisions API refe
 - **`https://openrouter.ai/api/v1/systemone`**: used through the TypeSafe SDKs with base URL
   `https://openrouter.ai/api` and an OpenRouter key, or over HTTP. Same body. Rewrite as in
   section 1 (SDK) or 2 (HTTP). OpenRouter accepts `jev-latest`, `jev-1.13` or
-  `typesafe/jev-1.13`; on VAKYN leave `model` out (VAKYN Cloud) or use the `/v1/models` name.
+  `typesafe/jev-1.13`; on VAKYN leave `model` out, or use `vakyn-2` to pin the version.
 - **`POST https://openrouter.ai/api/alpha/decisions`**: same `model`, `state`, `questions`
   shape, plus OpenRouter-only fields. Map with [field maps](field-maps.md#openrouter-decisions).
   Model names `typesafe/jev-1.13`, `~typesafe/jev-latest`.
@@ -101,7 +98,7 @@ Find: `grep -rnE "ai-gateway\.vercel\.sh|typesafe-ai/jev|experimental_decide|exp
 ## 5. Cloudflare Clef
 
 Checked on blog.cloudflare.com/clef-decision-models, developers.cloudflare.com/workers-ai/models/clef
-and huggingface.co/Cloudflare/clef. Clef takes the same state and questions, but on Workers AI
+and Clef's model repo. Clef takes the same state and questions, but on Workers AI
 the path is not `/v1/systemone`:
 
 - REST: `POST https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/cloudflare/clef`,
@@ -111,7 +108,7 @@ the path is not `/v1/systemone`:
 
 Find: `grep -rnE "@cf/cloudflare/clef|ai/run/|AI\.run\(|\"clef(-flash)?\"|CLOUDFLARE_AUTH_TOKEN" .`
 
-The Hugging Face weights run through Python code in the model repo, not an HTTP server; a team
+Clef's downloadable weights run through Python code in its model repo, not an HTTP server; a team
 running Clef that way has its own wrapper. Read it before changing anything.
 
 ## 6. Other servers on `/v1/systemone`

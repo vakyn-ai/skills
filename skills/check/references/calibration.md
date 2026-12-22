@@ -12,7 +12,7 @@ path rest on something real. What confidence is: [confidence](../../questions/re
 - **Never judge it with public benchmarks** or someone else's data. Only records from the real flow,
   labeled by a person (not by a chat model).
 - **Calibration changes with the setup.** Redo it after any change to the question, the options,
-  the state builder or the model file, and check those changes with a [drift check](drift.md).
+  the state builder or the VAKYN version, and check those changes with a [drift check](drift.md).
 
 ## What you need
 

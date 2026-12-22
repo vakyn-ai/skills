@@ -6,7 +6,7 @@
 Run it on a schedule (every hour, say) over every trace in the window, not a sample. Each trace gets
 one score per criterion (NUMERIC, 0 to 1) and one overall verdict (CATEGORICAL: pass, fail, review).
 Score ids are derived from the trace id, so a rerun updates the same scores instead of adding new ones.
-Needs VAKYN_API_KEY (VAKYN_BASE_URL if not VAKYN Cloud), and LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST.
+Needs VAKYN_API_KEY (VAKYN_BASE_URL is optional), and LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST.
 """
 
 import argparse

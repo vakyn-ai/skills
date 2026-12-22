@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: "Move existing decision-API code to VAKYN Cloud (api.vakyn.com), or to the person's own VAKYN open-server when they ask for it. Use when code calls hosted Jev (typesafe-sdk, @typesafe-ai/sdk, api.typesafe.ai), OpenRouter decisions, Vercel AI Gateway, Cloudflare Clef, OpenJev or the OpenAI Decisions API, or uses a Pydantic AI, AI SDK, TanStack AI, LangChain or Langfuse adapter, and they want it on VAKYN: find call sites, rewrite them as direct HTTP calls to VAKYN's API (Python standard library, fetch, curl; nothing to install), map fields, compare side by side, switch, roll back. Chat-model prompts or tool calls: convert. First setup: start."
+description: "Move existing decision-API code to VAKYN Cloud (api.vakyn.com). Use when code calls hosted Jev (typesafe-sdk, @typesafe-ai/sdk, api.typesafe.ai), OpenRouter decisions, Vercel AI Gateway, Cloudflare Clef, OpenJev or the OpenAI Decisions API, or uses a Pydantic AI, AI SDK, TanStack AI, LangChain or Langfuse adapter, and they want it on VAKYN: find call sites, rewrite them as direct HTTP calls to VAKYN's API (Python standard library, fetch, curl; nothing to install), map fields, compare side by side, switch, roll back. Chat-model prompts or tool calls: convert. First setup: get-started."
 ---
 
 # VAKYN migrate: move decision calls to VAKYN
@@ -16,14 +16,14 @@ optional base URL in `VAKYN_BASE_URL`. The old SDK or adapter is replaced, not r
 VAKYN. VAKYN takes the same state and questions as hosted Jev and the other `/v1/systemone`
 servers, so the request body moves over as it is; the call around it changes.
 
-The default target is **VAKYN Cloud** (`https://api.vakyn.com`, a key from
-[vakyn.com/console](https://vakyn.com/console)), with `model` left out (`vakyn-max` answers). The
-target is their **own open-server** when they ask for it or their data cannot leave their
-network; then `VAKYN_BASE_URL` is their server's root and `model` is the name its `/v1/models` lists.
+The target is **VAKYN Cloud** (`https://api.vakyn.com`, a key from
+[vakyn.com/console](https://vakyn.com/console)). Every old model name goes: leave `model` out
+(`vakyn-latest` answers, today `vakyn-2`), or name `vakyn-2` to pin the version. Someone whose
+data cannot leave their network: running VAKYN on their own servers is set up with VAKYN at
+[vakyn.com/contact](https://vakyn.com/contact).
 
 Target shape: [API reference](../get-started/references/api.md). Code: [HTTP guide](../get-started/references/http.md).
-Key and settings: [VAKYN Cloud](../get-started/references/cloud.md), or
-[self-hosting](../get-started/references/self-hosting.md). Every request passes the
+Key and settings: [VAKYN Cloud](../get-started/references/cloud.md). Every request passes the
 [pre-send checklist](../get-started/references/checklist.md).
 
 ## Pick the step
@@ -47,11 +47,10 @@ Key and settings: [VAKYN Cloud](../get-started/references/cloud.md), or
    ([sources](references/sources.md)); also search config, CI and deploy files. List each
    one: file and line, which service, how it is called (SDK, HTTP, adapter).
 2. **List the settings.** Every model name, base URL, key variable and env file name in use.
-   Name key locations by file and line; never print a key, never read `.env`. Confirm the target:
-   VAKYN Cloud unless they want their own server.
+   Name key locations by file and line; never print a key, never read `.env`.
 3. **Go through the [differences](references/differences.md)** that touch their code: model
    names, `vk_` keys, limits (32,768 / 65,536 tokens, 255 options, 10 levels), errors and
-   retries, no streaming or batch endpoint, the rate limit or queue, cost, provider-only fields.
+   retries, no streaming or batch endpoint, the rate limit, cost, provider-only fields.
 4. **Rewrite each call site as an HTTP call.** One `decide(state, questions)` function per app,
    from the [HTTP guide](../get-started/references/http.md); SDK question objects become plain
    JSON, typed results become `answers[name]["choice"]` and so on

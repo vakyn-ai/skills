@@ -69,7 +69,7 @@ From [rubric.py](../examples/rubric.py):
 ## Example: support replies
 
 Five criteria: `answers_request`, `follows_rules`, `asks_for_secret` (must-pass, fails when true),
-`next_step`, `tone`. Answers from a VAKYN 4B (Q8_0, one RTX PRO 6000-class GPU (NVIDIA Blackwell, GB202)):
+`next_step`, `tone`. Answers from a VAKYN 4B:
 
 | Request | answers_request | follows_rules | asks_for_secret | next_step | tone | Verdict |
 |---|---|---|---|---|---|---|

@@ -2,7 +2,7 @@
 
 pip install openai  (VAKYN is called with the standard library, nothing to install)
 Needs VAKYN_API_KEY (a vk_ key) and OPENAI_API_KEY. VAKYN_BASE_URL is optional
-(default https://api.vakyn.com; or your own server).
+(default https://api.vakyn.com).
 
 Settings (environment):
   VAKYN_TOOL_MODE            side_by_side (default): the chat model still picks and acts; both picks

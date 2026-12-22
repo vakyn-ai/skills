@@ -3,16 +3,16 @@
 Usage:
     # 1. check the inputs, split, print the call estimate, score the current wording on dev
     python3 optimize.py start --request intent.v1.request.json --cases cases.jsonl \
-        [--model vakyn-fast] [--rounds 5] [--max-calls 2000] [--confirm-above 300] [--yes] \
-        [--threshold 0.5] [--metric accuracy|ap] [--reserved-share 0.3] [--run optimize-run]
+        [--model vakyn-2] [--rounds 5] [--max-calls 2000] [--confirm-above 300] [--yes] \
+        [--threshold 0.5] [--metric accuracy|ap] [--reserved-share 0.3] [--run optimize-run] [--replay]
     # 2. each round: write a candidate as a new file, then score it on dev (kept only if better)
     python3 optimize.py try --candidate intent.v2.request.json \
         --rule "BIL -> ACC: a refund for a charge is BIL even when the person also mentions the app" [--run ...]
     # 3. once, at the end: score the start and the best wording on the reserved set, decide, write the report
     python3 optimize.py finish [--log promotions.jsonl] [--run ...]
 
-The request file holds the model and exactly one question (noul, choice or score); each case's
-state replaces its example state. cases.jsonl, one case per line:
+The request file holds exactly one question (noul, choice or score) and optionally the model (default
+vakyn-latest; --model overrides it); each case's state replaces its example state. cases.jsonl, one case per line:
     {"id": "c001", "text": "...", "label": "BIL"}          choice: the option key
     {"id": "c002", "state": {...}, "label": true}         noul: true or false
     {"id": "c003", "text": "...", "label": 2}             score: the level index, 0 = first level
@@ -22,12 +22,14 @@ Cases go to the dev set or the reserved set by a hash of the case id (the same s
 promote.py), so the split never changes between runs. Rounds only ever send dev cases. The reserved
 set is sent once, by finish, and only its counts are printed. Answers are stored in the run folder
 (answers.jsonl) by wording hash, model and case id: nothing is asked twice, and a run can be replayed
-from stored answers with no key.
+from stored answers with no key (start --replay: no calls, the model the stored answers were recorded on).
+The result holds for the model version it was tuned on; the report names the version VAKYN answered with.
+When vakyn-latest moves to a new version, re-run the reserved check (or a drift check) before relying on it.
 
 Promotion follows check: better on dev and not worse on reserved. The question name and the option
 keys must stay the same; try refuses a candidate that changes them.
 
-Needs VAKYN_API_KEY (and optionally VAKYN_BASE_URL, default https://api.vakyn.com, or your own server) in
+Needs VAKYN_API_KEY (and optionally VAKYN_BASE_URL, default https://api.vakyn.com) in
 the environment, unless every answer is already stored. Standard library only.
 """
 
@@ -48,6 +50,7 @@ import urllib.request
 MIN_CASES = 50
 MIN_PER_CLASS = 5
 OVERFIT_GAP = 0.10  # dev gained this much more than reserved: the wording fits the dev cases
+DEFAULT_MODEL = "vakyn-latest"  # always the newest VAKYN version; pin "vakyn-2" for stable answers
 
 
 class Stop(Exception):
@@ -91,17 +94,17 @@ def keys_of(q):
 # ---------- calls ----------
 
 class Client:
-    def __init__(self, run_dir, model, max_calls, concurrency=8, timeout=60):
+    def __init__(self, run_dir, model, max_calls, concurrency=8, timeout=60, replay=False):
         self.base = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com").rstrip("/")
         self.key = os.environ.get("VAKYN_API_KEY", "")
         self.model, self.max_calls, self.concurrency, self.timeout = model, max_calls, concurrency, timeout
         self.store_path = run_dir / "answers.jsonl"
         self.store, self.lock = {}, threading.Lock()
         if self.store_path.exists():
-            for line in self.store_path.open():
+            for line in self.store_path.read_text().splitlines():
                 r = json.loads(line)
                 self.store[(r["wording"], r["model"], r["case_id"])] = r["answer"]
-        self.calls = 0
+        self.calls, self.replay, self.served = 0, replay, set()
 
     def missing(self, q, cases):
         h = wording_hash(q)
@@ -137,6 +140,9 @@ class Client:
         h = wording_hash(q)
         todo = self.missing(q, cases)
         if todo:
+            if self.replay:
+                raise Stop(f"{len(todo)} answers for this wording are not stored, and this run replays stored "
+                           "answers only (no calls). Start a new run folder without --replay to ask VAKYN.")
             if not self.key:
                 raise Stop(f"{len(todo)} answers are not stored and VAKYN_API_KEY is not set: no scores. "
                            "Set the key in the environment and rerun.")
@@ -146,9 +152,12 @@ class Client:
 
             def one(case):
                 body = {"model": self.model, "state": build_state(case), "questions": {name: q}}
-                a = self.post(body)["answers"][name]
+                resp = self.post(body)
+                a = resp["answers"][name]
                 with self.lock:
                     self.calls += 1
+                    if resp.get("model"):
+                        self.served.add(resp["model"])  # the version that answered, e.g. vakyn-2
                     self.store[(h, self.model, case["id"])] = a
                     with self.store_path.open("a") as f:
                         f.write(json.dumps({"wording": h, "model": self.model, "case_id": case["id"], "answer": a}) + "\n")
@@ -264,6 +273,24 @@ def load_run(run):
     return d, path, json.loads(path.read_text())
 
 
+def note_served(run, client):
+    """Keep the versions VAKYN answered with; warn when they differ (vakyn-latest moved during the run)."""
+    run["served"] = sorted(set(run.get("served", [])) | client.served)
+    if len(run["served"]) > 1:
+        print(f"Warning: answers in this run came from more than one VAKYN version ({', '.join(run['served'])}): "
+              "scores do not compare. Start a new run folder, with the version pinned in --model.")
+
+
+def stored_model(d):
+    """For --replay: the one model name the stored answers in the run folder were recorded on."""
+    store = d / "answers.jsonl"
+    models = {json.loads(line)["model"] for line in store.read_text().splitlines() if line.strip()} if store.exists() else set()
+    if len(models) != 1:
+        raise Stop(f"--replay needs answers.jsonl in {d} with answers from one model (found {len(models)}); "
+                   "pass --model to pick one")
+    return models.pop()
+
+
 def load_cases(path):
     cases = [json.loads(line) for line in open(path) if line.strip()]
     ids = [c["id"] for c in cases]
@@ -304,12 +331,16 @@ def cmd_start(a):
         raise Stop(f"{path} exists: continue with `try` / `finish`, or pass --restart to begin again")
     d.mkdir(parents=True, exist_ok=True)
     req, name, q = load_request(a.request)
-    model = a.model or req.get("model")
+    if a.replay:
+        model = a.model or stored_model(d)
+    else:
+        model = a.model or req.get("model") or DEFAULT_MODEL
     cases = load_cases(a.cases)
     dev = [c for c in cases if not reserved(c["id"], a.reserved_share)]
     res = [c for c in cases if reserved(c["id"], a.reserved_share)]
 
-    print(f"Question {name!r} ({q['type']}), model {model}, wording {wording_hash(q)}.")
+    shown = "as recorded in answers.jsonl (replay, no calls)" if a.replay and not a.model else model
+    print(f"Question {name!r} ({q['type']}), model {shown}, wording {wording_hash(q)}.")
     print(f"{len(cases)} labeled cases: {len(dev)} dev, {len(res)} reserved (split by a hash of the case id).")
     for w in check_inputs(q["type"], q, cases):
         print(f"Warning: {w}")
@@ -317,11 +348,11 @@ def cmd_start(a):
     estimate = len(dev) * (1 + a.rounds) + len(res) * 2
     print(f"Estimate: up to {estimate} calls to VAKYN ({len(dev)} dev x (1 + {a.rounds} rounds) + "
           f"{len(res)} reserved x 2, at the end). On VAKYN Cloud each call spends balance.")
-    if estimate > a.confirm_above and not a.yes:
+    if estimate > a.confirm_above and not a.yes and not a.replay:
         print(f"That is more than {a.confirm_above} calls: ask the person, then rerun with --yes.")
         return 3
 
-    client = Client(d, model, a.max_calls, a.concurrency)
+    client = Client(d, model, a.max_calls, a.concurrency, replay=a.replay)
     answers = client.answers(req, name, q, dev)
     s = score(q["type"], dev, answers, a.threshold)
     run = {"request": str(a.request), "cases": str(a.cases), "question": name, "type": q["type"], "model": model,
@@ -329,7 +360,8 @@ def cmd_start(a):
            "max_calls": a.max_calls, "calls": client.calls, "estimate": estimate, "keys": keys_of(q),
            "start": {"file": str(a.request), "wording": wording_hash(q), "dev": s},
            "best": {"file": str(a.request), "wording": wording_hash(q), "dev": s, "rules": []},
-           "tried": [], "no_gain": 0, "reserved_done": False}
+           "tried": [], "no_gain": 0, "reserved_done": False, "replay": a.replay}
+    note_served(run, client)
     save_run(path, run)
     print(f"\nCurrent wording on dev: {show(q['type'], s)}")
     print_misses(q["type"], dev, answers, a.threshold)
@@ -359,9 +391,10 @@ def cmd_try(a):
 
     cases = load_cases(run["cases"])
     dev = [c for c in cases if not reserved(c["id"], run["reserved_share"])]
-    client = Client(d, run["model"], run["max_calls"] - run["calls"], a.concurrency)
+    client = Client(d, run["model"], run["max_calls"] - run["calls"], a.concurrency, replay=run.get("replay", False))
     answers = client.answers(req, name, q, dev)
     run["calls"] += client.calls
+    note_served(run, client)
     s = score(q["type"], dev, answers, run["threshold"])
     best = run["best"]
     cand_key, best_key = key_of(q["type"], s, run["metric"]), key_of(q["type"], best["dev"], run["metric"])
@@ -404,10 +437,11 @@ def cmd_finish(a):
     res = [c for c in cases if reserved(c["id"], run["reserved_share"])]
     req, name, q0 = load_request(run["start"]["file"])
     _, _, q1 = load_request(run["best"]["file"])
-    client = Client(d, run["model"], run["max_calls"] - run["calls"], a.concurrency)
+    client = Client(d, run["model"], run["max_calls"] - run["calls"], a.concurrency, replay=run.get("replay", False))
     s0 = score(run["type"], res, client.answers(req, name, q0, res), run["threshold"])
     s1 = score(run["type"], res, client.answers(req, name, q1, res), run["threshold"])
     run["calls"] += client.calls
+    note_served(run, client)
     run["reserved_done"] = True
     t, m = run["type"], run["metric"]
     d0, d1 = run["start"]["dev"], run["best"]["dev"]
@@ -443,7 +477,7 @@ def cmd_finish(a):
                 "candidate": f"{run['best']['file']} ({run['best']['wording']})",
                 "dev": {"current": d0, "candidate": d1}, "reserved": {"current": s0, "candidate": s1},
                 "verdict": run["verdict"], "live": run["best"]["file"] if promote else run["start"]["file"],
-                "model": run["model"], "calls": run["calls"]}) + "\n")
+                "model": run["model"], "served": run.get("served", []), "calls": run["calls"]}) + "\n")
         print(f"Promotion log: one line appended to {a.log}.")
     return 0 if promote else 1
 
@@ -452,7 +486,11 @@ def render_report(run):
     t = run["type"]
     rows = {"choice": [("accuracy", "{:.3f}")], "noul": [("accuracy", "{:.3f}"), ("ap", "{:.3f}")],
             "score": [("exact", "{:.3f}"), ("within_one", "{:.3f}"), ("mae", "{:.2f}")]}[t]
-    out = [f"# Wording tuned: {run['question']} ({t}) on {run['model']}", "",
+    served = [v for v in run.get("served", []) if v != run["model"]]
+    on = f"{run['model']} (answered by {', '.join(served)})" if served else run["model"]
+    out = [f"# Wording tuned: {run['question']} ({t}) on {on}", "",
+           "The result holds for this model version. When vakyn-latest moves to a new version, re-run the "
+           "reserved check (or a drift check) before relying on it.", "",
            f"Start: `{run['start']['file']}` ({run['start']['wording']}). "
            f"Best: `{run['best']['file']}` ({run['best']['wording']}). Verdict: **{run['verdict']}**.", "",
            "| Metric | Dev, start | Dev, best | Reserved, start | Reserved, best |", "|---|---|---|---|---|"]
@@ -477,7 +515,8 @@ def main(argv=None):
     s = sub.add_parser("start")
     s.add_argument("--request", required=True)
     s.add_argument("--cases", required=True)
-    s.add_argument("--model", help="tune for this model (wording is tuned per model); default: the request's")
+    s.add_argument("--model", help="model name to send, e.g. vakyn-2 to pin a version; "
+                   "default: the request's model, else vakyn-latest")
     s.add_argument("--rounds", type=int, default=5)
     s.add_argument("--max-calls", type=int, default=2000, help="hard stop on calls for the whole run")
     s.add_argument("--confirm-above", type=int, default=300, help="above this estimate, stop until --yes")
@@ -487,6 +526,9 @@ def main(argv=None):
                    help="noul: ap (average precision) when ranking or filtering matters")
     s.add_argument("--reserved-share", type=float, default=0.3)
     s.add_argument("--restart", action="store_true")
+    s.add_argument("--replay", action="store_true",
+                   help="score from answers.jsonl in the run folder only (no calls, no key), on the model they "
+                        "were recorded on; a wording with no stored answers stops the run")
     t = sub.add_parser("try")
     t.add_argument("--candidate", required=True)
     t.add_argument("--rule", action="append", help="'<group of misses>: <rule>'; repeat once per rule added")

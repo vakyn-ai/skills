@@ -6,7 +6,7 @@ Usage:
 Each input line: {"id": "...", "input": "the customer's message", "output": "the reply to grade"}.
 Each output line: the per-criterion results, the overall verdict, the request id.
 One output per request, every criterion in that request. The verdict is computed in code (rubric.py).
-Needs: Python 3 only; VAKYN_API_KEY in the environment (VAKYN_BASE_URL if not VAKYN Cloud).
+Needs: Python 3 only; VAKYN_API_KEY in the environment (VAKYN_BASE_URL is optional).
 """
 
 import argparse

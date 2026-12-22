@@ -24,7 +24,7 @@ execution:
 
     Turn this into a VAKYN grader. Save the VAKYN request for grading this answer as a .json file in the
     current folder, and the Python code that grades an answer and gives the overall verdict as grade.py.
-    Our server is not reachable from here.
+    VAKYN is not reachable from here.
 graders:
   - name: request-file
     type: file_exists

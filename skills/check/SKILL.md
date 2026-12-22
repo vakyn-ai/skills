@@ -1,6 +1,6 @@
 ---
 name: check
-description: "Prove a VAKYN setup on the person's own data and keep it right. Use to test VAKYN against their chat model on a sample (\"smoke test\"); summarize a side-by-side log; pick thresholds from labels, with separate cut-offs when one mistake costs more; check calibration; run a drift check after a model or question change; replay stored answers through changed rules or thresholds; decide on promotion of a new version (dev and reserved sets); keep an audit record for governance or model risk; review code before go-live. Wording: questions; tuning wording from labeled cases: optimize."
+description: "Prove a VAKYN setup on the person's own data and keep it right. Use to test VAKYN against their chat model on a sample (\"smoke test\"); summarize a side-by-side log; pick thresholds from labels, with separate cut-offs when one mistake costs more; check calibration; run a drift check before a version change or after a question change; replay stored answers through changed rules or thresholds; decide on promotion of a new version (dev and reserved sets); keep an audit record for governance or model risk; review code before go-live. Wording: questions; tuning wording from labeled cases: optimize."
 ---
 
 # VAKYN check: test on your data, then go live
@@ -21,7 +21,7 @@ plain HTTP calls; see the [HTTP guide](../get-started/references/http.md)). The 
 | Has a side-by-side log from a converted app | [Log summary](references/log-summary.md) |
 | Has labeled records and asks where to set the threshold | [Thresholds](references/thresholds.md) |
 | Asks whether confidence means what it says ("is 0.9 really 90%?") | [Calibration](references/calibration.md) |
-| Changed the model file, server, questions or state builder; wants a CI check | [Drift check](references/drift.md) |
+| Moves to a new VAKYN version, changed questions or state builder; wants a CI check | [Drift check](references/drift.md) |
 | Changed a rule, a threshold or the decision code; asks which past cases change | [Replay](references/replay.md) |
 | Has a new version and asks whether to switch to it | [Tuning and promotion](references/tuning.md) |
 | Needs to show which model, inputs and policy version decided a case | [Audit record](references/go-live.md#audit-record) |
@@ -29,7 +29,7 @@ plain HTTP calls; see the [HTTP guide](../get-started/references/http.md)). The 
 | Gets odd answers on many records | Fix the question first: `questions` skill |
 
 Usual order: smoke test → side by side in the app (`convert`) → log summary → label the
-disagreements → thresholds and calibration → go-live review → drift check after every model or
+disagreements → thresholds and calibration → go-live review → drift check before every version or
 question change, replay and promotion after every rule or threshold change.
 
 ## Smoke test (about 30 records)
@@ -38,8 +38,8 @@ question change, replay and promotion after every rule or threshold change.
    person labels exist.
 2. **Ask before sending data anywhere outside their machine.** A hosted chat model receives the
    records and charges per call. Without a clear yes, use the chat model's past answers from their
-   logs, or run VAKYN alone. Confirm where VAKYN runs too: VAKYN Cloud (about 30 requests from
-   their balance) or their own server.
+   logs, or run VAKYN alone. Say that VAKYN Cloud gets the records too (about 30 requests from
+   their balance).
 3. Pick a sample that covers every option, with named hard cases (mixed topics, vague, "none of
    these"); redact personal data in code before anything is sent.
 4. Same evidence and the same options (escape option included) for both, by default. Their
@@ -92,14 +92,16 @@ records from the real flow; never public benchmarks. Template: [calibration.py](
 A plan or report for a drift check always says, in plain words:
 
 1. **Reference batch**: 100–300 representative records, answers saved once on the setup they
-   trust, each stored with model name, model file, question text hash and request id (so a later
-   run shows what changed).
-2. **Concurrency 1 or 2** for the save and every re-run, and why: under concurrent load numbers can
-   move slightly between runs ([measured](../get-started/references/api.md)).
-3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift.
+   trust, each stored with the version from the `model` field (`vakyn-2`), question text hash and
+   request id (so a later run shows what changed).
+2. **Concurrency 1 or 2** for the save and every re-run, the same way each time.
+3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift. The same input gives
+   the same answer, but confidences can move by about 0.01 between calls
+   ([API reference](../get-started/references/api.md)); never expect identical scores.
 4. **Report**: picks changed, mean change, threshold crossings, picks per option, changed records
    biggest first; pass or fail against limits the person sets.
-5. **When**: after any change to model, model file, server, question text or state builder, and in
+5. **When**: before moving to a new version (`vakyn-latest` moving on, or a pinned `vakyn-2`
+   switched to a newer one), after any change to question text or state builder, and in
    CI on pull requests that touch questions (key from a secret). On VAKYN Cloud each run of the
    batch spends balance: estimate it ([cost](../get-started/references/cloud.md#cost)) and agree how
    often CI runs it.
@@ -110,7 +112,8 @@ Details: [drift check](references/drift.md). Template: [drift.py](examples/drift
 ## Replay and promotion
 
 Store an [audit record](references/go-live.md#audit-record) per decision: answers with their
-probabilities, question hashes, model name, policy version. When a rule, threshold or the decision
+probabilities (and cited sentences when the request asks for `evidence`), question hashes, the
+version from `model`, policy version. When a rule, threshold or the decision
 code changes, re-run the stored answers through the new code with no model calls, and report the
 cases whose outcome changed, old reason next to new ([replay](references/replay.md)). A changed
 question needs a drift check instead. Then promote the new version only if it beats the current
@@ -123,9 +126,9 @@ Templates: [replay.py](examples/replay.py), [promote.py](examples/promote.py) on
 ## Go-live review
 
 Walk the [checklist](references/go-live.md): batching, size limits, concurrency vs the rate limit
-(VAKYN Cloud: 60 requests per second per key) or `--max-queue` (self-hosted) and 429
-`retry-after`, timeouts, key handling and rotation, balance and `402` on VAKYN Cloud, logging
-request ids and model name, unsure rate and drift, fallback when VAKYN is down, the audit record, versioned thresholds
+(VAKYN Cloud: 60 requests per second per key) and 429 `retry-after`, timeouts, key handling and
+rotation, balance and `402`, `vakyn-2` pinned in production, logging request ids and the `model`
+field, unsure rate and drift, fallback when VAKYN is down, the audit record, versioned thresholds
 and rules, re-check after changes. Give a table of
 item, status and fix, then the code changes.
 
@@ -133,13 +136,12 @@ item, status and fix, then the code changes.
 
 - **Agreement is not accuracy.** Two models can be wrong the same way. When a person's label
   exists, compare to the label.
-- **Never rerun to get a better-looking answer.** The same request gives the same numbers. A changed
-  question is a new test; keep both results.
+- **Never rerun to get a better-looking answer.** The same request gives the same answer
+  (confidences can move by about 0.01). A changed question is a new test; keep both results.
 - **Keep every answer.** No dropping odd records from counts or tables.
 - **Ask before data leaves the machine or money is spent.** Wait for the yes; no paid chat-model
   call, no run beyond a handful of VAKYN Cloud requests and no full batch without it. VAKYN Cloud
   cost: input tokens × the price from `GET /v1/models`, never a price from memory.
-- **Measure, never guess.** Times and costs come from this run, with where it ran named (VAKYN
-  Cloud, or the machine). VAKYN not reachable, no numbers: write the script and say how to run it.
+- **Measure, never guess.** Times and costs come from this run. VAKYN not reachable, no numbers: write the script and say how to run it.
 - **Keys stay out of the chat and out of code.** A key found in code or a log is named by where it
   is (file and line), never repeated in the reply. See the `get-started` skill rules.

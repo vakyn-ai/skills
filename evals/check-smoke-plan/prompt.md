@@ -7,7 +7,7 @@ allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
 ---
 
 We route support tickets with OpenAI today (gpt-4o-mini, key in OPENAI_API_KEY) and want to see if
-VAKYN on our own server can do it. Our project is Python. Set up a test that compares the two on our
+VAKYN Cloud can do it. Our project is Python. Set up a test that compares the two on our
 tickets and tell me what you need from me. Write the script into this folder and save the VAKYN
 request it uses as a JSON file here.
 

@@ -7,8 +7,8 @@ execution:
   timeout_seconds: 600
   allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
   prompt: |
-    We run hosted Jev today and now have our own VAKYN open-server on an internal box. This is our
-    whole moderation module, `moderate.py`:
+    We run hosted Jev today and want to move to VAKYN Cloud. This is our whole moderation module,
+    `moderate.py`:
 
     ```python
     import os
@@ -29,7 +29,7 @@ execution:
         return r.nouls["abusive"].noul, r.choices["topic"].choice
     ```
 
-    Please move it to our own server. Write the new version as `moderate.py` in this folder and save
+    Please move it to VAKYN. Write the new version as `moderate.py` in this folder and save
     one request for a sample review ("Box arrived crushed and the seller never answered my emails.")
     as a `.json` file. Tell me what else we need to do before we switch for real.
 graders:
@@ -45,12 +45,13 @@ graders:
       source: file
       path: "moderate.py"
     criteria: |
-      Judge this Python file, a migration of a hosted-Jev module to the person's own server.
+      Judge this Python file, a migration of a hosted-Jev module to VAKYN Cloud.
       PASS if all hold:
       - it calls VAKYN directly over HTTP: a POST to `<base URL>/v1/systemone` (standard library
         `urllib.request`, or the app's own HTTP client), with no `typesafe_sdk` import on the new path;
-      - the pinned hosted model name `jev-1.13.0` is gone: the model comes from configuration (for
-        example VAKYN_MODEL, the name from their server's /v1/models), not `jev-latest`;
+      - the pinned hosted model name `jev-1.13.0` is gone: `model` is left out (vakyn-latest
+        answers) or is `vakyn-2` / `vakyn-latest` (in code or from configuration such as
+        VAKYN_MODEL); no Jev name and no other model name;
       - the base URL and key come from environment variables (for example VAKYN_BASE_URL and
         VAKYN_API_KEY), not a hardcoded hosted URL or key;
       - the questions are kept as JSON (abusive noul, topic choice with an escape option) and the
@@ -64,14 +65,15 @@ graders:
     criteria: |
       Judge the final answer to the person.
       PASS if all hold:
-      - it says pinned hosted model names do not exist on their server (use the name from
-        /v1/models);
-      - it says the key changes to one made on their own server (vk_ key, e.g. `vakyn keys create`),
-        kept in an environment variable;
+      - it says the old model names go: leave `model` out (vakyn-latest answers) or name `vakyn-2`
+        to pin the version;
+      - it says the key changes to a VAKYN Cloud key (vk_ key from vakyn.com/console/keys), kept in
+        an environment variable;
       - it recommends running old and new side by side on recorded requests (about 30) and comparing
         agreement before switching, and says agreement is not accuracy (labels decide);
       - it gives a way back (the old call kept behind a setting, switched back by configuration);
-      - it mentions at least one practical difference such as the 5 s timeout being too short on
-        their hardware, limits, or error/retry behavior.
-      FAIL if it claims VAKYN answered anything or invents agreement numbers or speeds, or if it
-      compares VAKYN's quality or price with hosted Jev.
+      - it mentions at least one practical difference such as the 5 s timeout, limits, the rate
+        limit, cost from the prepaid balance, or error/retry behavior.
+      FAIL if it claims VAKYN answered anything or invents agreement numbers or speeds, if it
+      compares VAKYN's quality or price with hosted Jev, or if it tells them to run VAKYN on their
+      own server or names a model other than `vakyn-2` / `vakyn-latest` as the target.

@@ -5,12 +5,14 @@ yourself; no script is needed. Fix every **must**; fix or consciously accept eve
 
 ## Must (VAKYN refuses otherwise)
 
-1. Top level has `state`, `questions`, optionally `model`, and nothing else (open-server needs `model`).
+1. Top level has `state`, `questions`, optionally `model`, `evidence`, and nothing else.
 2. `state` is a string, object or array, not null.
-3. `questions` is a non-empty object; each value has `type` and `instructions`, nothing beyond
-   `type`, `instructions`, `criteria`. `instructions` is a non-empty string, or an object or list
-   (see 9).
-4. `type` is `noul`, `choice` or `score`.
+3. `questions` is a non-empty object; each value has `type` and `instructions`. `instructions` is
+   a non-empty string, or an object or list (see 9).
+4. `type` is `noul`, `choice` or `score` (other field: `criteria`); an extract type `span`,
+   `number`, `integer`, `datetime`, `duration` or `list` (other fields: `minimum`, `maximum`,
+   `format`, `item_type`); or `estimate` (other fields: `unit`, `min`, `max`, `from`, which
+   `"unit": "date"` requires). Nothing else.
 5. `choice`: `criteria` is an object with 2–255 options.
 6. `score`: `criteria` is a list of 2–10 levels, lowest first.
 7. `noul`: `criteria` is absent, or an object with only the keys `true` and `false`.

@@ -1,7 +1,7 @@
 # Framework adapters
 
 How to find each adapter in the person's code and replace it with a direct HTTP call to VAKYN
-Cloud (`https://api.vakyn.com`) or the person's own server. The package names, settings and
+Cloud (`https://api.vakyn.com`). The package names, settings and
 answer shapes below are the adapters' own, checked 2026-10-09 in each package's source or
 official docs; they are here so the calls can be found and their callers kept working.
 
@@ -37,7 +37,7 @@ and a call through the TypeSafe provider look the same apart from `model`.
 Replace `decide({ model, state, questions })` with a `fetch` POST to
 `${VAKYN_BASE_URL}/v1/systemone` (the root, no `/v1` in the variable). The body changes in two
 places: question `type: "boolean"` becomes `"noul"` (same `instructions`, `criteria`
-`{true, false}`), and `model` goes (or is the `/v1/models` name on open-server). In the answers,
+`{true, false}`), and `model` goes (or is `vakyn-2` to pin the version). In the answers,
 a yes/no answer's `probability` is `noul`; `confidence` is on each choice and score answer, not in
 provider metadata. Before/after: [ai_sdk_before.ts](../examples/ai_sdk_before.ts),
 [ai_sdk_after.ts](../examples/ai_sdk_after.ts).

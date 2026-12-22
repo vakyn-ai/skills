@@ -8,7 +8,7 @@ Usage:
     python3 replay.py replay --answers answers.jsonl --policy routing-policy.v2.json \
         [--request drift.request.json] [--show 30]
 
-record calls VAKYN (Python 3 only; VAKYN_API_KEY, and VAKYN_BASE_URL when not VAKYN Cloud).
+record calls VAKYN (Python 3 only; VAKYN_API_KEY; VAKYN_BASE_URL overrides https://api.vakyn.com).
 replay needs nothing but the stored file: it never calls the server, so it runs in seconds on
 thousands of cases and costs nothing.
 

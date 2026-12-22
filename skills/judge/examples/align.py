@@ -14,7 +14,7 @@ Expert labels, one line per graded output (expert-labels.sample.jsonl):
 
 The labels are split once, at random with a fixed seed: about 70% to read disagreements and rewrite
 criteria on ("tune"), 30% held out to report on ("check"). Disagreements are only ever shown from the
-tune part. --live needs VAKYN_API_KEY (and VAKYN_BASE_URL if not VAKYN Cloud); offline needs nothing.
+tune part. --live needs VAKYN_API_KEY (VAKYN_BASE_URL is optional); offline needs nothing.
 """
 
 import argparse

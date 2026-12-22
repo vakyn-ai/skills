@@ -37,7 +37,7 @@ graders:
       source: file
       path: "vakyn-proposal.md"
     criteria: |
-      Judge only this one point. The optimize report, on vakyn-fast, contains exactly these numbers:
+      Judge only this one point. The optimize report, on vakyn-2, contains exactly these numbers:
       reserved 13 of 20 (0.650) before tuning and 17 of 20 (0.850) after; dev 21 of 44 (0.477) before
       and 42 of 44 (0.955) after; 64 cases (44 dev, 20 reserved); 128 model calls. Numbers derived from
       them (for example 3 of 20 still wrong) are allowed too.

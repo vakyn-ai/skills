@@ -21,7 +21,7 @@ Answer from a running VAKYN 4B: a cold radiator for two days with a newborn at h
 
 - One request per record, sent concurrently with a cap (`MAX_IN_FLIGHT = 8`): an
   `ThreadPoolExecutor` in Python, a fixed pool of workers in TypeScript. Keep it under 60 requests
-  per second per key on VAKYN Cloud, and below `--max-queue` on the person's own server.
+  per second per key on VAKYN Cloud.
 - The code retries `429` after the delay VAKYN asks for (`retry-after`, up to 4 tries). A
   record that still gets `429` is kept for a later pass, never dropped.
 - Code sorts by the urgency score and applies the safety rule: any record with more than 0.2

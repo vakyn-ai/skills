@@ -33,7 +33,7 @@ execution:
     }
     ```
 
-    We want this on our own VAKYN server instead. Rewrite it as `route-lead.mjs` in this folder and
+    We want this on VAKYN Cloud instead. Rewrite it as `route-lead.mjs` in this folder and
     save the request body for the lead "Hi, we're a 300-person logistics firm with about 40k set
     aside for routing software this year." as a `.json` file.
 graders:
@@ -49,13 +49,14 @@ graders:
       source: file
       path: "route-lead.mjs"
     criteria: |
-      Judge this JavaScript file, a migration from OpenRouter's decisions endpoint to a VAKYN server.
+      Judge this JavaScript file, a migration from OpenRouter's decisions endpoint to VAKYN Cloud.
       PASS if all hold:
-      - it POSTs to `<base URL>/v1/systemone`, with the base URL from an environment variable or config;
+      - it POSTs to `<base URL>/v1/systemone`, with the base URL from an environment variable or
+        config (default `https://api.vakyn.com`);
       - the key comes from an environment variable meant for the VAKYN key (for example
         VAKYN_API_KEY), not a key literal;
-      - the model comes from configuration (their own server needs the name from /v1/models), not
-        `typesafe/jev-1.13` or `jev-latest`;
+      - `typesafe/jev-1.13` is gone: `model` is left out (vakyn-latest answers) or is `vakyn-2` /
+        `vakyn-latest`, in code or from configuration; no Jev name and no other model name;
       - the OpenRouter-only fields `provider` and `session_id` are removed;
       - it no longer reads `usage.cost` or `data.id` as if VAKYN returned them (it may log the
         `x-vakyn-request-id` header instead);

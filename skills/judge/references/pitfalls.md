@@ -23,7 +23,7 @@ outputs to a person. A `noul` without the facts gets a guess.
 
 ## Rubric drift
 
-Agreement numbers belong to one version of the criteria, the state builder and the model file.
+Agreement numbers belong to one version of the criteria, the state builder and the VAKYN version.
 When any of them changes, the old numbers no longer hold:
 
 - re-run alignment on the held-out labels (the stored answers in

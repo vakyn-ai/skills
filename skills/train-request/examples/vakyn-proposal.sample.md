@@ -4,7 +4,7 @@
 
 **From:** a retail bank (sample), head of customer support operations
 **Runs on:** VAKYN Cloud (EU)
-**Model used so far:** vakyn-fast
+**Model used so far:** vakyn-2
 
 ## The decision
 Every message from a customer goes to one of five teams, or to a general queue. Today a person reads

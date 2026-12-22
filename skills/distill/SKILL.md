@@ -82,7 +82,7 @@ patterns, and the `check` pages for
 | [program.py](examples/program.py) | the program: code, VAKYN, a stubbed look-up agent, escalation, decision records, `--replay` |
 | [rollout.md](examples/rollout.md) | the staged plan, promotion rule and batch report |
 
-Answers come from VAKYN-4B on open-server, on CPU. The program on the ten sample cases: all handled
+Answers come from VAKYN-4B. The program on the ten sample cases: all handled
 without escalation and all ten outcomes equal to the labels, 1.5 VAKYN requests and 0.2 look-ups
 per case against 5.6 agent tool calls. Those ten are its development set: its questions were fixed
 while looking at them, so this proves the plumbing, not the accuracy.

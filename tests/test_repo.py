@@ -36,7 +36,10 @@ BANNED = [
     (r"(?i)\bfine-?tun", "no base model or fine-tune in public text"),
     (r"(?i)\bbeats GPT\b|\bbetter than GPT\b", "no vendor comparisons"),
     (r"/code/|/home/", "no local paths"),
-    (r"(?i)\bRTX 5090\b|\bGeForce\b", "say RTX PRO 6000-class GPU (NVIDIA Blackwell, GB202)"),
+    (r"(?i)\bRTX\b|\bGeForce\b|\bGB202\b", "no GPU names: VAKYN Cloud is the only target"),
+    (r"(?i)\bvakyn-(fast|max)\b", "one model: vakyn-2, default vakyn-latest (owner, 2026-12-22)"),
+    (r"(?i)\bopen-server\b|\bself-host|\bopen weights\b|\bhugging ?face\b|\bapache-2", "not public: own servers are set up with VAKYN (skills#2)"),
+    (r"(?i)\bVAKYN[- ]?(0\.8|2|4|9)B\b|\bUQFF\b|\bQ8_0\b", "the hosted model is VAKYN v2 (vakyn-2); re-run old answers on it"),
 ]
 
 # Internal names that must never appear in public text are kept out of the repo, in a
@@ -122,26 +125,23 @@ class Voice(unittest.TestCase):
                     self.fail(f"{f.relative_to(ROOT)}:{line}: '{m.group(0)}' ({why})")
 
 
-# Public text and code must not assume a server on the reader's machine: the default is VAKYN
-# Cloud. Only files that are clearly about self-hosting may name the local address.
-LOCAL_ADDRESS_ALLOWED = {
-    ROOT / "skills" / "get-started" / "references" / "self-hosting.md",
-}
+# Public text and code must not assume a server on the reader's machine: VAKYN Cloud is the only
+# target. Add a file here only if it must name the local address.
+LOCAL_ADDRESS_ALLOWED: set = set()
 TEXT_SUFFIXES = {".md", ".py", ".ts", ".sh", ".yml", ".yaml", ".json", ".jsonl", ".csv", ".txt"}
 
 
 class CloudFirst(unittest.TestCase):
-    def test_no_local_address_outside_self_hosting(self):
+    def test_no_local_address(self):
         files = [ROOT / "README.md", ROOT / "docs" / "install-other-agents.md",
                  *(p for p in (ROOT / "skills").rglob("*") if p.is_file() and p.suffix in TEXT_SUFFIXES)]
         for f in files:
             if f in LOCAL_ADDRESS_ALLOWED or "__pycache__" in f.parts:
                 continue
             text = f.read_text()
-            for m in re.finditer(r"127\.0\.0\.1", text):
+            for m in re.finditer(r"127\.0\.0\.1|localhost:8080", text):
                 line = text.count("\n", 0, m.start()) + 1
-                self.fail(f"{f.relative_to(ROOT)}:{line}: '127.0.0.1' outside a self-hosting file; "
-                          "default to https://api.vakyn.com")
+                self.fail(f"{f.relative_to(ROOT)}:{line}: '{m.group(0)}': default to https://api.vakyn.com")
 
     def test_allowlist_is_current(self):
         for f in LOCAL_ADDRESS_ALLOWED:
@@ -224,7 +224,7 @@ class ExampleRequests(unittest.TestCase):
 
 class Checklist(unittest.TestCase):
     def base(self, **q):
-        return {"model": "vakyn-max", "state": "x", "questions": {"q": q}}
+        return {"model": "vakyn-2", "state": "x", "questions": {"q": q}}
 
     def test_model_is_optional(self):
         req = {"state": "x", "questions": {"q": {"type": "noul", "instructions": "Is it a refund request?"}}}
@@ -238,13 +238,16 @@ class Checklist(unittest.TestCase):
 
     def test_errors(self):
         cases = [
-            {"model": "vakyn-max", "state": None, "questions": {"q": {"type": "noul", "instructions": "x?"}}},
+            {"model": "vakyn-2", "state": None, "questions": {"q": {"type": "noul", "instructions": "x?"}}},
             self.base(type="choice", instructions="Which?", criteria={"a": "A"}),
             self.base(type="choice", instructions="Which?", criteria={"a": "", "none": "n"}),
             self.base(type="score", instructions="How?", criteria=["1", "2", "3"]),
             self.base(type="score", instructions="How?", criteria=["only one"]),
             self.base(type="noul", instructions="Is it?", criteria={"yes": "y"}),
             self.base(type="rank", instructions="x"),
+            self.base(type="number", instructions="The total", criteria={"a": "A"}),
+            self.base(type="estimate", instructions="When?", unit="date"),
+            self.base(type="span", instructions="The name", unit="hours"),
             self.base(type="choice", instructions="Which?", criteria={"a": None, "none": "n"}),
             self.base(type="choice", instructions="Which?", criteria={"a": {}, "none": "n"}),
             self.base(type="choice", instructions="Which?", criteria={"a": [], "none": "n"}),
@@ -252,11 +255,21 @@ class Checklist(unittest.TestCase):
             self.base(type="score", instructions="How?", criteria=["none", {"level": ""}]),
             self.base(type="noul", instructions={}),
             self.base(type="noul", instructions=None),
-            {"model": "vakyn-max", "state": "x", "questions": {}, "stream": True},
+            {"model": "vakyn-2", "state": "x", "questions": {}, "stream": True},
         ]
         for req in cases:
             with self.subTest(req=req):
                 self.assertNotEqual(check(req)[0], [])
+
+    def test_v2_types(self):
+        req = {"state": "x", "evidence": True, "questions": {
+            "total": {"type": "number", "instructions": "The total amount due", "minimum": 0},
+            "issued": {"type": "datetime", "instructions": "The date the invoice was issued", "format": "YYYY-MM-DD"},
+            "lines": {"type": "list", "instructions": "Every line item", "item_type": "span"},
+            "hours": {"type": "estimate", "instructions": "How many hours will the job take?", "unit": "hours", "min": 0, "max": 24},
+            "done": {"type": "estimate", "instructions": "When will the work be done?", "unit": "date", "from": "2026-12-14"},
+        }}
+        self.assertEqual(check(req)[0], [])
 
     def test_structured_fields(self):
         # The server renders objects as `key: value` lines and lists as `- item` lines.

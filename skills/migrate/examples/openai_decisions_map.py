@@ -32,8 +32,7 @@ def _text(content):
 def to_systemone(req, model=None):
     """OpenAI Decisions request -> VAKYN request. Returns (body, names) where names keeps the
     original question names (None when unnamed) and choice values (which may be booleans).
-    No model by default: on VAKYN Cloud vakyn-max answers; on your own open-server pass the name
-    from /v1/models."""
+    No model by default: vakyn-latest answers (today vakyn-2); pass vakyn-2 to pin the version."""
     inp = req["input"]
     state = inp if isinstance(inp, str) else [_text(m["content"]) for m in inp]
     questions, meta = {}, []

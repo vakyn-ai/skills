@@ -32,7 +32,7 @@ ENV
 ```
 
 They open `~/.config/vakyn/env` in their editor and paste the key on the `VAKYN_API_KEY` line. `VAKYN_BASE_URL` is optional
-(that is the default); change it only for another server. Then, **after
+(that is the default). Then, **after
 asking**, add one line to their shell startup file (`~/.bashrc` or `~/.zshrc`) so every new terminal
 has it:
 
@@ -89,12 +89,12 @@ current.
 
 | `model` | Use |
 |---|---|
-| `vakyn-max` | the default when `model` is left out |
-| `vakyn-fast` | the cheaper option, for yes/no and score questions on short documents |
-| `vakyn-latest` | alias for `vakyn-max` |
+| `vakyn-latest` | the default when `model` is left out: always the newest version, today `vakyn-2` |
+| `vakyn-2` | VAKYN v2; name it to stay on v2 when a newer version comes out |
 
-`model` is optional on VAKYN Cloud and required on open-server (the name its `/v1/models` lists).
-Leave it out for VAKYN Cloud, and mention `vakyn-fast` when price matters most.
+Every answer names the version that gave it in its `model` field. Prototypes can leave `model`
+out. Code that must give the same answers next month names `vakyn-2`, and moves to a new
+version only after a [drift check](../../check/references/drift.md) on its own cases.
 
 ## Cost
 
@@ -114,14 +114,7 @@ Leave it out for VAKYN Cloud, and mention `vakyn-fast` when price matters most.
 ([retries](http.md#retries)). Keep bulk runs under it: bounded concurrency, summed over every process using the key.
 Need more: [vakyn.com/contact](https://vakyn.com/contact).
 
-## What else differs from open-server
+## On the person's own servers
 
-| Topic | VAKYN Cloud |
-|---|---|
-| Keys | from the console; a key works only where it was made |
-| Errors | `402` no balance left; `429` rate limit; `502` and `503` from the model service; bodies `{"detail": {"error_type", "message"}}` |
-| Request id | `x-vakyn-request-id` header |
-| Same | requests, answers, limits (32,768 / 65,536 tokens, 255 options, 10 levels), the same HTTP code |
-
-Moving between VAKYN Cloud and open-server is one change: the base URL and the key.
-Running it on the person's own servers: [self-hosting](self-hosting.md).
+When the data cannot leave their network, running VAKYN on their own servers is set up with VAKYN:
+[vakyn.com/contact](https://vakyn.com/contact). The requests and answers stay the same.

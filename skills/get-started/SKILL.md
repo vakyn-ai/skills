@@ -1,6 +1,6 @@
 ---
 name: get-started
-description: "Get started with VAKYN, the decision model that answers typed questions (noul yes/no, choice, score) over a document with a confidence, on VAKYN Cloud (the hosted API). Use when someone wants to try VAKYN or get started; needs an account, a balance or an API key from the console; asks where to save the key so scripts and other skills find it; wants a first call; asks what VAKYN could do in their app or whether it fits; what the API accepts; how to call it over HTTP from code; troubleshoots 401, 402, 422, 429, 503. Running it on their own servers: self-hosting reference. Moving from another decision API or OpenRouter: migrate."
+description: "Get started with VAKYN, the decision model that answers typed questions over a document with a confidence (noul yes/no, choice, score), reads values out of it with citations (extract), estimates numbers it does not state (estimate) and shows the sentences behind each answer (evidence), on VAKYN Cloud (the hosted API). Use when someone wants to try VAKYN or get started; needs an account, a balance or an API key from the console; asks where to save the key so scripts and other skills find it; wants a first call; asks what VAKYN could do in their app or whether it fits; what the API accepts; how to call it over HTTP from code; which model name to use (vakyn-2, vakyn-latest); troubleshoots 401, 402, 422, 429, 503. Moving from another decision API or OpenRouter: migrate."
 ---
 
 # VAKYN: get started
@@ -32,7 +32,9 @@ for your own reasoning.
 | Know what the API accepts, returns and refuses | [API reference](references/api.md) |
 | Call it from Python, TypeScript or curl | [HTTP guide](references/http.md) |
 | Fix an error: `401`, `402`, `422`, `429`, `503` | [API errors](references/api.md#errors) |
-| Run VAKYN on their own servers (data cannot leave their network) | [Self-hosting](references/self-hosting.md) |
+| Read values out of a document, estimate a number, or see the sentences behind an answer | [Extract](references/api.md#extract), [estimate](references/api.md#estimate), [evidence](references/api.md#evidence) |
+| Classify many texts, match two lists, rank items, fill a JSON Schema, shorten a document | [Task endpoints](references/api.md#task-endpoints) |
+| Run VAKYN on their own servers (data cannot leave their network) | [Own servers](references/cloud.md#on-the-persons-own-servers): set up with VAKYN |
 
 ## Get started
 
@@ -122,7 +124,7 @@ When someone asks what VAKYN could make possible in their app and has no step in
 - **Keys stay out of the chat.** The key lives in the environment (`VAKYN_API_KEY`), loaded from `~/.config/vakyn/env` or a git-ignored `.env`.
   Never ask the person to paste a key, never print one, never write one into a tracked file. A key
   pasted into the chat anyway: do not repeat it; they revoke it on the console's API keys page
-  (open-server: `vakyn keys revoke`) and create a new one.
+  and create a new one.
 - **Do not open or print `.env` or `~/.config/vakyn/env`.** Load it inside the command that needs
   it (`set -a; . ~/.config/vakyn/env; set +a; curl …`); check with `[ -n "$VAKYN_API_KEY" ] && echo set`.
 - **Never invent answers.** If VAKYN is not reachable, say so and write the request and code
@@ -135,13 +137,11 @@ When someone asks what VAKYN could make possible in their app and has no step in
 - **Keys stay on the server in web apps.** Browser code calls the person's own backend; the
   backend holds the key and calls VAKYN. Never put the key in front-end code, and never call
   VAKYN from the browser with a key.
-- **Base URL and model.** Default base URL `https://api.vakyn.com` (no `/v1`); self-hosted is the
-  person's server URL (default `http://localhost:8080`). On VAKYN Cloud leave `model` out
-  (`vakyn-max` answers) or write `vakyn-fast`, the cheaper option; open-server needs the name its
-  `/v1/models` lists.
+- **Base URL and model.** Base URL `https://api.vakyn.com` (no `/v1`). Leave `model` out
+  (`vakyn-latest`, the newest version, answers) or name `vakyn-2` to pin v2 in production. There
+  is one model: no model to choose. English is tested; other languages are untested.
 - **Ask before spending.** On VAKYN Cloud every answered request spends the person's balance. Before
   any run beyond a handful of requests, estimate input tokens × the price from `GET /v1/models`
   ([cost](references/cloud.md#cost)), show it and wait for a yes; if `skills.latest` there is newer
   than this copy, say so once ([newer skills](references/cloud.md#newer-skills)). Never write a price from memory,
-  never promise a free tier. Keep under 60 requests per second per key; self-hosted, under the
-  server's `--max-queue`.
+  never promise a free tier. Keep under 60 requests per second per key.

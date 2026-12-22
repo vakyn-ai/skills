@@ -7,7 +7,12 @@ repo's tests only; the plugin itself ships no scripts.
 import json
 import re
 
-TYPES = {"noul", "choice", "score"}
+EXTRACT_TYPES = {"span", "number", "integer", "datetime", "duration", "list"}
+TYPES = {"noul", "choice", "score", "estimate"} | EXTRACT_TYPES
+# Fields each type takes besides type and instructions.
+FIELDS = {"noul": {"criteria"}, "choice": {"criteria"}, "score": {"criteria"},
+          "estimate": {"unit", "min", "max", "from"},
+          **{t: {"minimum", "maximum", "format", "item_type"} for t in EXTRACT_TYPES}}
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ESCAPE_WORDS = ("none", "other", "unknown", "unclear", "not_enough", "ask_user", "needs_", "no_match", "no_good", "cannot", "not_in_", "neither", "not_")
 POSITIONAL_RE = re.compile(r"\b(option|item|candidate|choice)\s+\d+\b|\bthe (first|second|third|last) (option|item|one)\b", re.I)
@@ -63,10 +68,10 @@ def check(req):
     errors, warnings = [], []
     if not isinstance(req, dict):
         return ["request is not a JSON object"], warnings
-    extra = set(req) - {"model", "state", "questions"}
+    extra = set(req) - {"model", "state", "questions", "evidence"}
     if extra:
         errors.append(f"unknown top-level fields: {sorted(extra)}")
-    # model is optional: left out, vakyn-max answers.
+    # model is optional: left out, vakyn-latest answers.
     if "model" in req and (not isinstance(req["model"], str) or not req["model"]):
         errors.append("model, when given, must be a non-empty string")
     if "state" not in req or req["state"] is None:
@@ -87,13 +92,15 @@ def check(req):
         if not isinstance(q, dict):
             errors.append(f"{where}: must be an object")
             continue
-        extra = set(q) - {"type", "instructions", "criteria"}
-        if extra:
-            errors.append(f"{where}: unknown fields {sorted(extra)}")
         t = q.get("type")
         if t not in TYPES:
-            errors.append(f"{where}: type must be one of noul, choice, score")
+            errors.append(f"{where}: type must be one of {', '.join(sorted(TYPES))}")
             continue
+        extra = set(q) - {"type", "instructions"} - FIELDS[t]
+        if extra:
+            errors.append(f"{where}: unknown fields {sorted(extra)}")
+        if t == "estimate" and q.get("unit") == "date" and not q.get("from"):
+            errors.append(f"{where}: an estimate with unit date needs from, the day counting starts")
         raw = q.get("instructions")
         if not described(raw):
             errors.append(f"{where}: instructions must be a non-empty string, object or list")
@@ -123,7 +130,7 @@ def check(req):
                         errors.append(f"{where}.criteria[{i}]: a bare number is not a level; describe it")
                     elif not described(v):
                         errors.append(f"{where}.criteria[{i}]: describe every level in words")
-        else:  # noul
+        elif t == "noul":
             if c is not None:
                 if not isinstance(c, dict) or not set(c) <= {"true", "false"} or not c:
                     errors.append(f"{where}: noul criteria may only have the keys true and false")

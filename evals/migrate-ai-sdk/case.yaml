@@ -22,8 +22,8 @@ execution:
     }
     ```
 
-    How do we point this at our own VAKYN server at http://10.0.4.12:8080? Write the new file as
-    `spam.ts` here, plus the environment variables we need in `vakyn.env.example` (no real key).
+    How do we move this to VAKYN Cloud? Write the new file as `spam.ts` here, plus the environment
+    variables we need in `vakyn.env.example` (no real key).
 graders:
   - name: code-saved
     type: file_exists
@@ -37,12 +37,12 @@ graders:
       source: file
       path: "vakyn.env.example"
     criteria: |
-      PASS if the file sets VAKYN's own variables: `VAKYN_BASE_URL=http://10.0.4.12:8080` (the
-      server root; a trailing /v1 is wrong when the code appends /v1/systemone) and `VAKYN_API_KEY`
-      with a placeholder value (no real-looking key), plus a model setting for their own server
-      (for example `VAKYN_MODEL`, the name from /v1/models). FAIL if it configures the old SDK
-      provider instead (`TYPESAFE_AI_BASE_URL`, `TYPESAFE_AI_API_KEY`, `TYPESAFE_BASE_URL`), or
-      contains a real-looking key.
+      PASS if the file sets VAKYN's own variables: `VAKYN_API_KEY` with a placeholder value (no
+      real-looking key), and, if it sets a base URL, `VAKYN_BASE_URL=https://api.vakyn.com` (the
+      root; a trailing /v1 is wrong when the code appends /v1/systemone). A model setting is
+      optional; if present it is `vakyn-2` or `vakyn-latest`, or left empty. FAIL if it configures
+      the old SDK provider instead (`TYPESAFE_AI_BASE_URL`, `TYPESAFE_AI_API_KEY`,
+      `TYPESAFE_BASE_URL`), names any other model, or contains a real-looking key.
   - name: code
     type: llm
     focus:
@@ -54,8 +54,8 @@ graders:
         key from `VAKYN_API_KEY` as a Bearer token;
       - the spam question is kept, with type `noul` (VAKYN has no `boolean` type) and the same
         instructions;
-      - the model comes from configuration (their own server needs the name from /v1/models), not
-        the "typesafe-ai/jev" gateway string or `jev-latest`;
+      - the "typesafe-ai/jev" gateway string is gone: `model` is left out (vakyn-latest answers),
+        or is `vakyn-2` / `vakyn-latest`, set in the code or from configuration; no other model name;
       - it checks the HTTP status and returns `answers.spam.noul` (the probability of yes).
       FAIL if it still uses `experimental_decide`, `@ai-sdk/typesafe-ai` or another SDK package for
       the call, or if a key is written into the file.

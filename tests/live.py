@@ -1,10 +1,9 @@
 """Send every example request to a running VAKYN server and check the answers.
 
 Usage: VAKYN_API_KEY=vk_... python3 tests/live.py
-Base URL from VAKYN_BASE_URL. The default is a local open-server, for development; the skills
-themselves default to VAKYN Cloud. Pointing it at https://api.vakyn.com spends real balance.
-The example requests leave `model` out (VAKYN Cloud answers with vakyn-max); open-server needs one:
-set VAKYN_MODEL to the name its /v1/models lists, and it is added to every request without one.
+Base URL from VAKYN_BASE_URL, default VAKYN Cloud (https://api.vakyn.com): it spends real balance.
+The example requests leave `model` out (vakyn-latest answers); set VAKYN_MODEL (e.g. vakyn-2) to add
+it to every request without one.
 Exits 0 and prints SKIP when no server answers, so it is safe in CI without a server.
 """
 
@@ -16,7 +15,7 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = os.environ.get("VAKYN_BASE_URL", "http://127.0.0.1:8080").rstrip("/")
+BASE = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com").rstrip("/")
 KEY = os.environ.get("VAKYN_API_KEY", "")
 MODEL = os.environ.get("VAKYN_MODEL", "")
 

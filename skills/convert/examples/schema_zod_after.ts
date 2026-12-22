@@ -7,7 +7,7 @@
 //
 // npm install ai @ai-sdk/openai zod   (VAKYN is called with the built-in fetch)
 // Needs VAKYN_API_KEY (a vk_ key) and OPENAI_API_KEY. VAKYN_BASE_URL is optional
-// (default https://api.vakyn.com; or your own server).
+// (default https://api.vakyn.com).
 //
 // Settings (environment):
 //   VAKYN_SCHEMA_MODE  side_by_side (default): the old generateObject call is used, as before;

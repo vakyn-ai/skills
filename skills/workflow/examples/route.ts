@@ -1,5 +1,5 @@
 // Route each support ticket to a team. Built-in fetch only, nothing to install.
-// Needs VAKYN_API_KEY (vk_...). VAKYN_BASE_URL is optional (default https://api.vakyn.com, or your own server).
+// Needs VAKYN_API_KEY (vk_...). VAKYN_BASE_URL is optional (default https://api.vakyn.com).
 
 const TEAMS = {
   billing: "Invoices, charges, refunds, plan changes and seat counts",

@@ -3,7 +3,7 @@
 Write the change into the person's own file, in their language. VAKYN is one HTTP call: the
 Python standard library (`urllib.request`) or the built-in `fetch` in TypeScript, so there is
 nothing to install (see the [HTTP guide](../../get-started/references/http.md)). Key in
-`VAKYN_API_KEY`; `VAKYN_BASE_URL` only for the person's own server. Start from the closest template:
+`VAKYN_API_KEY`; the base URL is `https://api.vakyn.com` (`VAKYN_BASE_URL` overrides it). Start from the closest template:
 
 - Python, OpenAI SDK app: [tool_pick_openai.py](../examples/tool_pick_openai.py)
 - TypeScript, Anthropic SDK app: [tool_pick_anthropic.ts](../examples/tool_pick_anthropic.ts)

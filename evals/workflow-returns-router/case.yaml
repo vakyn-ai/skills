@@ -14,8 +14,8 @@ execution:
     order record (order id, delivery date, total, items).
 
     I want VAKYN to do this sorting. Design the workflow in Python. Save each VAKYN request you design
-    as a .json file and the code as returns_router.py, both in the current folder. Our server is not
-    running yet, so don't try to call it.
+    as a .json file and the code as returns_router.py, both in the current folder. There is no VAKYN
+    key here yet, so don't try to call it.
 graders:
   - name: request-file
     type: file_exists

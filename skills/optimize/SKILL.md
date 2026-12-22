@@ -1,6 +1,6 @@
 ---
 name: optimize
-description: "Tune the wording of one VAKYN question automatically from the person's labeled cases: run it, group the misses by kind, add one rule per group to the instructions and option descriptions, keep a rewrite only if it scores better on a dev set, then confirm once on a reserved set. Use for prompt optimization, automatic prompt tuning (the idea behind DSPy optimizers), improving accuracy of a noul, choice or score question from labeled examples, bare or coded options that get confused, wording that works on vakyn-max but not vakyn-fast. One wrong answer: questions. Thresholds: check."
+description: "Tune the wording of one VAKYN question automatically from the person's labeled cases: run it, group the misses by kind, add one rule per group to the instructions and option descriptions, keep a rewrite only if it scores better on a dev set, then confirm once on a reserved set. Use for prompt optimization, automatic prompt tuning (the idea behind DSPy optimizers), improving accuracy of a noul, choice or score question from labeled examples, bare or coded options that get confused. One wrong answer: questions. Thresholds: check."
 ---
 
 # VAKYN optimize: tune a question's wording from labeled cases
@@ -30,12 +30,14 @@ Shared material: [API reference](../get-started/references/api.md),
 
 ## Inputs
 
-1. **The request to tune**: a request file in their project, with the model and **one** question.
+1. **The request to tune**: a request file in their project, with **one** question.
 2. **Labeled cases**: JSONL, one case per line: a stable `id`, the `text` or `state`, and the
    right `label` (the option key, `true` / `false`, or the level index from 0). Labels come from a
    person or from the real flow, as in `check`. Never from a chat model's guess.
-3. **The model**: `vakyn-fast`, `vakyn-max`, or their own endpoint. Wording is tuned **per model**;
-   the best wording for one can score lower on the other. Tuning for both is two runs.
+3. **The model**: the request's `model`, else `vakyn-latest`; `--model vakyn-2` pins a version. The
+   result holds for the model version it was tuned on, and `report.md` names it. When `vakyn-latest`
+   moves to a new version, re-run the reserved check (or a
+   [drift check](../check/references/drift.md)) before relying on it.
 4. **Budget**: rounds (default 5) and a hard limit on model calls.
 
 ## Steps
@@ -50,7 +52,7 @@ Shared material: [API reference](../get-started/references/api.md),
    cases × 2. On VAKYN Cloud each call spends balance: give the estimate and ask
    ([cost](../get-started/references/cloud.md#cost)); above `--confirm-above` the script waits for
    `--yes`.
-4. **Start**: `python3 optimize.py start --request <file> --cases <file> --model <model>`. It splits
+4. **Start**: `python3 optimize.py start --request <file> --cases <file>`. It splits
    the cases 70 / 30 by a hash of the id (same split as `check`), scores the current wording on dev,
    and prints the misses grouped by kind.
 5. **One round** ([loop](references/loop.md)):
@@ -84,9 +86,10 @@ Bare option codes on a bank's support messages:
 [intent.v1.request.json](examples/intent.v1.request.json) (`"CRD": "CRD"`, `"DSP": "DSP"` …),
 64 labeled cases in [cases.sample.jsonl](examples/cases.sample.jsonl), and a first round in
 [intent.v2.request.json](examples/intent.v2.request.json): every group of misses came from the bare
-codes, so the one rule is a description for every code, keys unchanged. Real `vakyn-fast` answers
-for both wordings are stored in [answers.sample.jsonl](examples/answers.sample.jsonl), so the whole
-loop runs with no key ([walk-through](references/loop.md#example-sample-files)).
+codes, so the one rule is a description for every code, keys unchanged. Real VAKYN answers for
+both wordings, recorded on an earlier VAKYN version, are stored in
+[answers.sample.jsonl](examples/answers.sample.jsonl), so the whole loop runs with no key
+(`--replay`, [walk-through](references/loop.md#example-sample-files)).
 
 ## Rules
 

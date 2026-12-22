@@ -9,9 +9,9 @@ measures, keeps the books and enforces the rules.
 
 | Input | Notes |
 |---|---|
-| Request file | The model and exactly one question; the state is an example, each case's state replaces it |
+| Request file | Exactly one question, and optionally the model; the state is an example, each case's state replaces it |
 | Labeled cases (JSONL) | `id` (stable), `text` or `state`, `label`: option key, `true` / `false`, or level index from 0 |
-| Model | `--model vakyn-fast` or `vakyn-max`; default: the request's. Tune per model |
+| Model | The request's `model`, else `vakyn-latest`; `--model vakyn-2` pins a version. The result holds for the version it was tuned on (`report.md` names it) |
 | Budget | `--rounds` (5), `--max-calls` (hard stop), `--confirm-above` (ask above this estimate) |
 | `noul` only | `--threshold` the app uses (0.5), `--metric ap` when ranking or filtering matters |
 
@@ -29,7 +29,7 @@ runs, and new cases fall on either side. Rounds only ever send dev cases; reserv
 
 ```sh
 export VAKYN_API_KEY=...               # from the environment or a secret store, never a file
-python3 optimize.py start  --request intent.v1.request.json --cases cases.jsonl --model vakyn-fast
+python3 optimize.py start  --request intent.v1.request.json --cases cases.jsonl
 python3 optimize.py try    --candidate intent.v2.request.json --rule "DSP -> CRD: ..." --rule "..."
 python3 optimize.py try    --candidate intent.v3.request.json --rule "..."
 python3 optimize.py finish --log promotions.jsonl
@@ -38,7 +38,10 @@ python3 optimize.py finish --log promotions.jsonl
 Everything lives in the run folder (`--run`, default `optimize-run/`): `run.json` (the state of the
 run), `answers.jsonl` (every answer, by wording hash, model and case id) and `report.md`. A stored
 answer is never asked again, so a stopped run continues where it stopped and a finished run can be
-replayed with no key.
+replayed with no key (`start --replay` on a new run folder holding a copy of `answers.jsonl`: no
+calls, on the model the answers were recorded on). If `vakyn-latest` moves to a new version during a
+run, the script warns that the answers came from two versions: start a new run with the version
+pinned.
 
 ## One round
 
@@ -80,16 +83,17 @@ folder, and the reserved set should grow first.
 [intent.v1.request.json](../examples/intent.v1.request.json) asks which team code fits a bank
 customer's message, with bare codes as options (`"CRD": "CRD"`).
 [cases.sample.jsonl](../examples/cases.sample.jsonl) holds 64 labeled messages: 44 dev and 20
-reserved. [answers.sample.jsonl](../examples/answers.sample.jsonl) holds VAKYN's real answers on
-`vakyn-fast` for both wordings, so this runs with no key:
+reserved. [answers.sample.jsonl](../examples/answers.sample.jsonl) holds VAKYN's real answers for
+both wordings, recorded on an earlier VAKYN version, so this runs with no key. `--replay` scores
+from those stored answers only, as recorded, and makes no calls:
 
 ```sh
 mkdir optimize-run && cp answers.sample.jsonl optimize-run/answers.jsonl
-python3 optimize.py start --request intent.v1.request.json --cases cases.sample.jsonl --rounds 1
+python3 optimize.py start --request intent.v1.request.json --cases cases.sample.jsonl --rounds 1 --replay
 ```
 
 ```text
-Question 'intent' (choice), model vakyn-fast, wording 53dc5b11bd9c.
+Question 'intent' (choice), model as recorded in answers.jsonl (replay, no calls), wording 53dc5b11bd9c.
 64 labeled cases: 44 dev, 20 reserved (split by a hash of the case id).
 Estimate: up to 128 calls to VAKYN (44 dev x (1 + 1 rounds) + 20 reserved x 2, at the end). ...
 
@@ -136,4 +140,5 @@ How to read it: the one rule is general (it names no case), so the gap between d
 mostly the small reserved set: 20 cases, and the start already got 13 of them right. Promote, and
 grow the reserved set from the live flow. The two dev misses left are single cases (a stolen card's
 payments, the fee for a replacement card): one case each is not a group, so no round 2.
-These numbers are for this sample on `vakyn-fast`; the person's question and cases give their own.
+These numbers are for this sample, recorded on an earlier VAKYN version; the person's question, cases
+and model version give their own.

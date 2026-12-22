@@ -8,6 +8,8 @@ Ask one thing per question. Then pick the shape of its answer.
 | One of several named options that exclude each other | `choice` | "Which team should handle the customer's message?" |
 | A place on a scale where higher means more | `score` | "How soon does the customer's message need a reply?" |
 | Several facts that can be true at the same time | one `noul` per fact | "mentions a lawyer", "mentions a chargeback", "threatens a review" |
+| A value the document states: a name, an amount, a date, a list | extract: `span`, `number`, `integer`, `datetime`, `duration`, `list` | "The total amount due", "The date the invoice was issued" |
+| A number the document does not state | `estimate` | "How many hours of work will the job take?" |
 | A sum, a date, a comparison, a lookup, a policy rule | code | "order total over $500", "older than 30 days" |
 | Text to write (a reply, a summary) | not VAKYN | keep the chat model for it |
 
@@ -23,6 +25,14 @@ Ask one thing per question. Then pick the shape of its answer.
 - **`choice` or `score`?** Can you put the options in order, with each one "more" than the last?
   Urgency, severity, fit, risk: `score`. Teams, topics, products, tools: `choice`. A `score` over
   unordered options gives a meaningless average.
+- **Extract or `choice`?** A value written in the document (an invoice number, a date, an
+  amount) is an extract question: it comes back typed, with the place it was read. A `choice` is
+  for picking among names you already know. Ask an extract question for the total, then compare
+  it in code; never put "over $500" in a question
+  ([extract](../../get-started/references/api.md#extract)).
+- **Extract or `estimate`?** Stated in the text: extract. Not stated, but the text gives clues
+  (how long a job takes, what it will cost): `estimate`, which gives a most likely value and an
+  80% range ([estimate](../../get-started/references/api.md#estimate)).
 - **`score` or `noul`?** If the person will act on a cut-off ("flag if risky"), a `noul` with
   clear `true` / `false` descriptions is simpler. If they will sort, rank or combine several
   criteria, a `score` keeps the shades.
@@ -84,6 +94,10 @@ Made-up example, after the code filter kept two parcels:
 ```
 
 Both can be yes; code then checks that the parcels together cover the order.
+
+Two whole lists to pair up (receipts and bank payments, orders and parcels): `POST /v1/match`
+does the pairing, keeps groups whose amounts add up (one payment for a receipt paid in two
+pieces) and lists what is left unmatched ([task endpoints](../../get-started/references/api.md#task-endpoints)).
 
 ## Ask by name, not by position
 

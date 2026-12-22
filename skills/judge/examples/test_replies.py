@@ -1,7 +1,7 @@
 """CI gate: grade the support bot's replies on saved cases with VAKYN.
 
     pip install pytest
-    VAKYN_API_KEY=... pytest -q test_replies.py   # VAKYN_BASE_URL=... if not VAKYN Cloud
+    VAKYN_API_KEY=... pytest -q test_replies.py
 
 Two levels:
 - each case fails on its own when a must-pass criterion clearly fails (a reply asking for a card

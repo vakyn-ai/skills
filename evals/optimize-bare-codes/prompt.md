@@ -12,7 +12,7 @@ save it as intent.v2.request.json in this folder, and tell me the --rule lines t
 
 ```json
 {
-  "model": "vakyn-fast",
+  "model": "vakyn-latest",
   "state": {"message": "I lost my debit card on the train this morning. Please block it."},
   "questions": {
     "intent": {

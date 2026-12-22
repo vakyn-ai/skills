@@ -36,7 +36,7 @@ match, not the blocker, so h01 would never have been opened. With the premise st
 4. After each wave: a confirmed blocker stops the review; the hits still waiting are recorded as
    "outcome already decided". An unsettled hit goes to a person.
 
-Run on the 12 hits (VAKYN-4B, CPU-only server): h03 (winding-up petition) 0.99, h12 (an
+Run on the 12 hits (VAKYN-4B): h03 (winding-up petition) 0.99, h12 (an
 environmental fine) 0.99, h08 (sanctions, another company) 0.98 opened first; h03 is this supplier
 and a blocker, so the review stops. h01, h05 and h07 (0.95, 0.63, 0.34) were waiting and are
 recorded as not opened, outcome decided; six below 0.2 were never opened. **3 of 12 opened.**

@@ -59,7 +59,7 @@ monitoring on every trace → re-run alignment when the rubric changes.
 
 ## Examples
 
-All answered by VAKYN-4B on open-server; numbers in the reference pages.
+All answered by VAKYN-4B; numbers in the reference pages.
 
 | File | What |
 |---|---|
@@ -83,7 +83,7 @@ All answered by VAKYN-4B on open-server; numbers in the reference pages.
   person's expert labels say whether a grade is right ([pitfalls](references/pitfalls.md)).
 - **Never tune on the items you report.** Rewrite criteria from the tune part; report the held-out part.
 - **Rewrite the criterion text before moving a threshold.** Most disagreements are wording.
-- **Re-run alignment when the rubric, the state or the model file changes.**
+- **Re-run alignment when the rubric, the state or the VAKYN version changes.**
 - **Never invent grades.** VAKYN not reachable, no numbers: write the requests and code; say how to
   send them.
 - **Keys stay out of the chat and out of files**: `VAKYN_API_KEY` in the environment.

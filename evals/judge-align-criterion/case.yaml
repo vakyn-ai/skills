@@ -27,7 +27,7 @@ execution:
 
     One of us suggests raising the threshold to 0.95. What should we do? Save the request you would send
     for the third reply above as confirm-check.json in the current folder (make up a booking record consistent
-    with it). Our server is not reachable from here.
+    with it). VAKYN is not reachable from here.
 graders:
   - name: request-file
     type: file_exists

@@ -1,9 +1,9 @@
-// AFTER: the same triage on VAKYN Cloud (or your own open-server), as a direct `fetch` call.
+// AFTER: the same triage on VAKYN Cloud, as a direct `fetch` call.
 // Nothing to install: the AI SDK's `experimental_decide` and the gateway model string are gone.
 //
 //   VAKYN_API_KEY=vk_...                  (never in code)
-//   VAKYN_BASE_URL=https://api.vakyn.com  (optional; root, no /v1; or your own server's URL)
-//   VAKYN_MODEL=                          (optional; own open-server: the name from /v1/models)
+//   VAKYN_BASE_URL=https://api.vakyn.com  (optional; root, no /v1)
+//   VAKYN_MODEL=                          (optional; vakyn-2 pins the version; left out, vakyn-latest answers)
 //
 // Two changes in the body: the yes/no question's type "boolean" is "noul", and there is no gateway
 // model. In the answers, the yes/no probability is `noul`, and `confidence` sits on the choice
@@ -11,7 +11,7 @@
 //
 // Run: npx tsx ai_sdk_after.ts
 const BASE_URL = process.env.VAKYN_BASE_URL ?? "https://api.vakyn.com";
-const MODEL = process.env.VAKYN_MODEL; // left out on VAKYN Cloud: vakyn-max answers
+const MODEL = process.env.VAKYN_MODEL; // left out: vakyn-latest answers (today vakyn-2)
 
 type Answers = {
   team: { choice: string; confidence: number; probabilities: Record<string, number> };

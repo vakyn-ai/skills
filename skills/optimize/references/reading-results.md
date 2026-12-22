@@ -24,10 +24,10 @@ the sets are.
   say so, and suggest labeling more cases from the live flow before relying on it.
 - A gain of one or two cases on dev is noise. The script keeps it, but do not report it as a
   real gain.
-- The result is for **the model it was tuned on**. A round that helps `vakyn-fast` can hurt
-  `vakyn-max`, and the other way round. Before switching another model to the new wording, run
-  `start` with `--model` set to that model on a new run folder, and keep one file per model if
-  the best wordings differ.
+- The result holds for **the model version it was tuned on**; the first line of `report.md` names
+  it. When `vakyn-latest` moves to a new version, re-run the reserved check on a new run folder (or
+  a [drift check](../../check/references/drift.md)) before relying on it. Code that needs stable
+  answers names the version (`vakyn-2`) in the request.
 
 ## Overfitting
 
@@ -46,7 +46,7 @@ each new look leaks a little, so add fresh labeled cases to it over time.
 
 1. Switch the app to the new request file; keep the old file for rollback.
 2. The promotion log (`--log`) has both wording hashes, scores on both sets, the verdict, the date,
-   the model and the calls. Keep it in the repo next to the request files.
+   the model, the version that answered and the calls. Keep it in the repo next to the request files.
 3. Run a [drift check](../../check/references/drift.md) on the reference batch: a changed question
    changes answers outside the labeled cases too.
 4. If the app uses a threshold, check it again on the new wording
@@ -62,8 +62,8 @@ each new look leaks a little, so add fresh labeled cases to it over time.
   that is rare in the labels.
 - Still short of the target after tuning: the misses wording cannot fix are what the VAKYN loop
   trains on. The `train-request` skill writes that request from this report. The same holds
-  when `vakyn-fast` stays wrong under every wording on a task with long rules in the state:
-  rewording rarely fixes that. Measure `vakyn-max` on the same cases, or ask for training.
+  when VAKYN stays wrong under every wording on a task with long rules in the state: rewording
+  rarely fixes it, and that is `train-request` territory.
 
 Never report a score that the script did not print. If the run did not happen (no key, no
 server), say what to run and stop.

@@ -59,7 +59,7 @@ QUESTIONS = {
     "urgency": {"type": "score", "instructions": "How soon does the repair in state.request need someone on site?",
                 "criteria": URGENCY},
 }
-MAX_IN_FLIGHT = 8  # VAKYN Cloud: under 60 requests/s per key; own server: below --max-queue
+MAX_IN_FLIGHT = 8  # VAKYN Cloud: under 60 requests/s per key
 MIN_CONFIDENCE = 0.6  # starting value; set yours with check
 
 

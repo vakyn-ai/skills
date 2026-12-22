@@ -22,7 +22,7 @@ the organization of the person who runs it. Links are free and do not expire.
      escape option, options and levels that describe themselves);
    - a chat-model prompt or tool list: run `convert` first, then come back.
 2. **Write `vakyn-request.json`** next to their code: `state`, `questions`, and `model` only when
-   they picked one. Check it with the `questions` skill's checklist. Never put an API key, a
+   their code pins a version (`vakyn-2`). Check it with the `questions` skill's checklist. Never put an API key, a
    password or data the person did not choose to share into it; ask before including personal data.
 3. **Make the link** when `VAKYN_API_KEY` is set (see [save the key](../get-started/references/cloud.md#save-the-key)):
    `python3 examples/share_link.py vakyn-request.json` prints the link. Or with curl:

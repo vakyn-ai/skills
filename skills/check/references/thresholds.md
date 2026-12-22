@@ -136,5 +136,8 @@ could still be up to about 12%: label more real safety reports before trusting i
 ## In code
 
 Keep the threshold as a named setting, not a literal. Log every answer with its confidence, so the
-share below the threshold can be watched after go-live. Re-run this page after any change to the
-question, the options, the state builder or the model file: confidence moves when they change.
+share below the threshold can be watched after go-live. When a case goes to a person, ask for
+[evidence](../../get-started/references/api.md#evidence) (`"evidence": true`) and show the cited
+sentences next to the answer, so the person reads the parts VAKYN weighed first. Re-run this page
+after any change to the question, the options, the state builder or the VAKYN version: confidence
+moves when they change.

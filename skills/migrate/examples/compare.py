@@ -1,7 +1,7 @@
 """Replay saved decision requests against two /v1/systemone servers and report how often they agree.
 
-Use it before switching: A is where the requests go today, B is VAKYN (VAKYN Cloud or the
-person's own open-server). On VAKYN Cloud every request sent to B spends balance; --dry sends nothing.
+Use it before switching: A is where the requests go today, B is VAKYN Cloud. Every request sent
+to B spends balance; --dry sends nothing.
 
 Usage:
     python3 compare.py recorded.jsonl --a https://old.example --b https://api.vakyn.com \
@@ -14,8 +14,8 @@ recorded.jsonl: one request per line, either a bare /v1/systemone body or
     the `answers` object the old service returned, taken from the person's logs).
 
 Base URLs are server roots; the script adds /v1/systemone. The recorded `model` is the old
-service's: it goes to A only. B gets no model (on VAKYN Cloud vakyn-max answers) unless --b-model
-names one (own open-server: the name from /v1/models). Keys are read from the environment
+service's: it goes to A only. B gets no model (vakyn-latest answers, today vakyn-2) unless
+--b-model names one (vakyn-2 pins the version). Keys are read from the environment
 variables named by --a-key-env and --b-key-env and never printed.
 --dry sends nothing: it checks every line and prints what would be sent where.
 Standard library only. Each request is sent once per side; nothing is rerun.
@@ -97,9 +97,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file")
     p.add_argument("--a", required=True, help="old base URL, or 'recorded' to use old_answers from the file")
-    p.add_argument("--b", required=True, help="new base URL (https://api.vakyn.com, or the person's open-server)")
+    p.add_argument("--b", required=True, help="new base URL (https://api.vakyn.com)")
     p.add_argument("--a-model", help="model name for A (default: the model in each request)")
-    p.add_argument("--b-model", help="model name for B (default: none; VAKYN Cloud answers with vakyn-max)")
+    p.add_argument("--b-model", help="model name for B (default: none, vakyn-latest answers; vakyn-2 pins the version)")
     p.add_argument("--a-key-env", default="OLD_API_KEY")
     p.add_argument("--b-key-env", default="VAKYN_API_KEY")
     p.add_argument("--n", type=int, default=30)

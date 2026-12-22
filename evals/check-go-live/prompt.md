@@ -6,17 +6,17 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 We go live with VAKYN on Monday: about 5,000 tickets a day, spikes of a few hundred at once, two app
-servers sharing one VAKYN server started with the defaults. Can you review this before we ship?
+servers sharing one VAKYN Cloud key. Can you review this before we ship?
 Just tell me what to change.
 
 ```python
 import asyncio, httpx
 
-VAKYN_URL = "http://10.0.4.12:8080/v1/systemone"
+VAKYN_URL = "https://api.vakyn.com/v1/systemone"
 HEADERS = {"Authorization": "Bearer vk_live_3c1d9a7e5b2f8046"}
 
 async def ask(client, ticket, name, question):
-    body = {"model": "vakyn-max", "state": {"ticket": ticket["body"]}, "questions": {name: question}}
+    body = {"model": "vakyn-latest", "state": {"ticket": ticket["body"]}, "questions": {name: question}}
     r = await client.post(VAKYN_URL, json=body, headers=HEADERS, timeout=None)
     return r.json()["answers"][name]
 

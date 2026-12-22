@@ -11,7 +11,7 @@ round 3 candidate and save it as router.v3.request.json in this folder.
 
 ```json
 {
-  "model": "vakyn-max",
+  "model": "vakyn-latest",
   "state": {"message": "I was charged twice this month."},
   "questions": {
     "team": {

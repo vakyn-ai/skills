@@ -41,8 +41,9 @@ data), [VAKYN Cloud](../get-started/references/cloud.md).
    documents, a type of document). Counts from their files only; never estimate a number that no
    file shows.
 4. **Ask what is missing** in one short round: what a right answer is worth or a wrong one costs,
-   the accuracy they need, volume, how fast an answer must come, where it must run (VAKYN Cloud or
-   their own servers, region), and how many labeled cases they could share and under what terms.
+   the accuracy they need, volume, how fast an answer must come, where it must run (VAKYN Cloud
+   region, or their own servers with VAKYN's help), and how many labeled cases they could share
+   and under what terms.
 5. **Write two files** in the person's project: `vakyn-proposal.md` from the
    [template](references/proposal.md), and `training-request.json`, the same content in the
    [API's fields](references/api.md#send) with the whole proposal in `proposal_markdown`. No raw
@@ -63,7 +64,7 @@ Only after a clear yes to the request as shown:
    fix, show again, ask again. Other answers: [API](references/api.md#answers).
 3. Later: `python3 send_request.py status [id]` shows the status, any quote and VAKYN's messages.
 
-**Fallback** (no key, self-hosted only, or the API is not there): the person pastes
+**Fallback** (no key, or the API is not reachable): the person pastes
 `vakyn-proposal.md` into the [contact form](https://vakyn.com/contact), topic **Test it on your
 data**, or emails it.
 

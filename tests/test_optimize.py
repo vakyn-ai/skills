@@ -36,7 +36,7 @@ class Fake:
     """A fake /v1/systemone. `wrong[wording_hash]` is the set of case ids that wording gets wrong."""
 
     def __init__(self):
-        self.wrong, self.events, self.sent = {}, [], []
+        self.wrong, self.events, self.sent, self.models = {}, [], [], []
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -46,11 +46,12 @@ class Fake:
                 text = body["state"]["message"]
                 cid = ID[text]
                 fake.sent.append(cid)
+                fake.models.append(body.get("model"))
                 fake.events.append("call")
                 wrong = cid in fake.wrong.get(optimize.wording_hash(q), set())
                 pick = LABEL[text] if not wrong else ("OTH" if LABEL[text] != "OTH" else "ACC")
                 probs = {k: (0.9 if k == pick else 0.1 / (len(q["criteria"]) - 1)) for k in q["criteria"]}
-                out = {"answers": {name: {"type": "choice", "choice": pick, "confidence": 0.9, "probabilities": probs}}}
+                out = {"model": "vakyn-2", "answers": {name: {"type": "choice", "choice": pick, "confidence": 0.9, "probabilities": probs}}}
                 data = json.dumps(out).encode()
                 self.send_response(200)
                 self.send_header("content-type", "application/json")
@@ -245,6 +246,18 @@ class OptimizeLoop(unittest.TestCase):
         self.start("--yes", "--restart")
         self.assertEqual(len(self.fake.sent), sent)
 
+    def test_default_model_is_latest_and_report_names_the_version(self):
+        req = json.loads((self.dir / "v1.json").read_text())
+        req.pop("model", None)
+        (self.dir / "v1.json").write_text(json.dumps(req))
+        self.start("--yes")
+        self.assertEqual(set(self.fake.models), {"vakyn-latest"})
+        self.run_cli("try", "--candidate", str(self.candidate("v2.json", set(sorted(DEV)[:2]))))
+        self.run_cli("finish")
+        report = (self.run_dir / "report.md").read_text()
+        self.assertIn("on vakyn-latest (answered by vakyn-2)", report)
+        self.assertIn("re-run the reserved check", report)
+
     def test_few_cases_warns(self):
         few = self.dir / "few.jsonl"
         few.write_text("".join(json.dumps(c) + "\n" for c in CASES[:30]))
@@ -263,13 +276,33 @@ class SampleReplay(unittest.TestCase):
         self.addCleanup(lambda: key is None or os.environ.__setitem__("VAKYN_API_KEY", key))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
+            # the stored answers were recorded on an earlier VAKYN version: --replay scores them as recorded
             self.assertEqual(optimize.main(["start", "--request", str(EXAMPLES / "intent.v1.request.json"),
                                             "--cases", str(EXAMPLES / "cases.sample.jsonl"), "--rounds", "1",
-                                            "--run", str(run)]), 0)
+                                            "--replay", "--run", str(run)]), 0)
             optimize.main(["try", "--candidate", str(EXAMPLES / "intent.v2.request.json"), "--run", str(run)])
             self.assertEqual(optimize.main(["finish", "--run", str(run)]), 0)
         self.assertIn("Calls used: 0.", out.getvalue())
+        self.assertIn("accuracy 0.477 (21 of 44)", out.getvalue())
+        self.assertIn("accuracy 0.955 (42 of 44)", out.getvalue())
+        self.assertIn("accuracy 0.650 (13 of 20)", out.getvalue())
+        self.assertIn("accuracy 0.850 (17 of 20)", out.getvalue())
         self.assertIn("Verdict: PROMOTE", out.getvalue())
+
+    def test_replay_never_calls(self):
+        d = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        run = d / "run"
+        run.mkdir()
+        shutil.copy(EXAMPLES / "answers.sample.jsonl", run / "answers.jsonl")
+        req = json.loads((EXAMPLES / "intent.v1.request.json").read_text())
+        req["questions"]["intent"]["instructions"] += " Pick one."
+        (d / "v9.json").write_text(json.dumps(req))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(optimize.main(["start", "--request", str(d / "v9.json"), "--cases",
+                                            str(EXAMPLES / "cases.sample.jsonl"), "--replay", "--run", str(run)]), 2)
+        self.assertIn("replays stored answers only", out.getvalue())
 
 
 class Metrics(unittest.TestCase):

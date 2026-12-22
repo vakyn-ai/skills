@@ -2,7 +2,7 @@
 //
 // npm install @anthropic-ai/sdk   (VAKYN is called with the built-in fetch, nothing to install)
 // Needs VAKYN_API_KEY (a vk_ key) and ANTHROPIC_API_KEY. VAKYN_BASE_URL is optional
-// (default https://api.vakyn.com; or your own server).
+// (default https://api.vakyn.com).
 //
 // Settings (environment):
 //   VAKYN_TOOL_MODE            side_by_side (default): the chat model still picks and acts; both picks

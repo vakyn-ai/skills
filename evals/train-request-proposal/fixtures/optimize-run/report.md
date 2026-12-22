@@ -1,4 +1,4 @@
-# Wording tuned: intent (choice) on vakyn-fast
+# Wording tuned: intent (choice) on vakyn-2
 
 Start: `intent.v1.request.json` (53dc5b11bd9c). Best: `intent.v2.request.json` (4c7ff97b8e62). Verdict: **promote**.
 

@@ -7,13 +7,12 @@ TypeScript's built-in `fetch`, and curl.
 ## Two variables
 
 ```sh
-VAKYN_API_KEY=vk_...                    # from vakyn.com/console/keys, or `vakyn keys create`
-VAKYN_BASE_URL=https://api.vakyn.com    # optional; the person's own server, e.g. http://localhost:8080
+VAKYN_API_KEY=vk_...                    # from vakyn.com/console/keys
+VAKYN_BASE_URL=https://api.vakyn.com    # optional; this is the default
 ```
 
-The base URL is the root without `/v1`. Leave `model` out on VAKYN Cloud (`vakyn-max` answers), or
-set it to `vakyn-fast` when price matters most. On open-server `model` is required: use the name
-`GET /v1/models` lists.
+The base URL is the root without `/v1`. Leave `model` out (`vakyn-latest`, the newest version,
+answers), or set it to `vakyn-2` to stay on v2 when a newer version comes out ([models](cloud.md#models)).
 
 ## One call
 
@@ -100,8 +99,8 @@ Answers come back under `answers`, by question name:
 | `score` | `answers["urgency"]["score"]` (probability-weighted, fractional), `["legend"]`, `["probabilities"]`, `["confidence"]` |
 
 Score `legend` and `probabilities` have string keys (`"0"`, `"1"`, …). The response also has
-`model` (the model that answered) and `usage.input_tokens` (what was billed). Log the request id
-from the `x-vakyn-request-id` response header. Full shapes: [API reference](api.md).
+`model` (the version that answered) and `usage.input_tokens` (what was billed). Log the request id
+from the `x-vakyn-request-id` response header. Extract, estimate and evidence answers have their own fields: [API reference](api.md#extract).
 
 ## Errors
 
@@ -112,8 +111,7 @@ Any status outside 2xx is an error with a JSON body `{"detail": ...}`. Python's 
 
 ## Retries
 
-Retry `429`, `5xx` and connection errors a few times. A `429` (and a `503` while open-server loads
-the model) carries `retry-after` in seconds: wait that long. Otherwise back off (1 s, 2 s, 4 s).
+Retry `429`, `5xx` and connection errors a few times. A `429` carries `retry-after` in seconds: wait that long. Otherwise back off (1 s, 2 s, 4 s).
 
 ```python
 import time
@@ -157,9 +155,8 @@ questions, raise it rather than letting retries pile up.
 ## Many requests at once
 
 There is no batch endpoint: send independent requests concurrently, under a cap. VAKYN Cloud takes
-60 requests per second per key, summed over every process using it; open-server queues up to
-`--max-queue` requests (default 32). Over either, the answer is `429`, and the retry above waits.
-On VAKYN Cloud every answered request spends balance: estimate the cost first ([cost](cloud.md#cost)).
+60 requests per second per key, summed over every process using it. Over it, the answer is `429`,
+and the retry above waits. Every answered request spends balance: estimate the cost first ([cost](cloud.md#cost)).
 
 Python, a thread pool:
 
@@ -179,10 +176,3 @@ for (let i = 0; i < tickets.length; i += 8) {
   results.push(...(await Promise.all(group.map((t) => decideWithRetry({ ticket: t }, questions)))));
 }
 ```
-
-## Cloud and self-hosted
-
-- Keys start with `vk_` and come from the VAKYN console or the person's own server; a key works
-  only where it was made.
-- Moving between VAKYN Cloud and open-server is two changes: `VAKYN_BASE_URL` and `VAKYN_API_KEY`
-  (plus `model`, which open-server requires).

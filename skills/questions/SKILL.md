@@ -1,6 +1,6 @@
 ---
 name: questions
-description: "Write and fix VAKYN questions. Use when someone is writing a VAKYN request and asks whether a judgment should be a noul (yes/no), choice or score; wants options, an escape option (\"other\", \"none\", \"not enough evidence\"), structured option descriptions (includes, not) or score levels written; asks what to put in the state; has a rule, date or sum inside a question; or got a VAKYN answer that looks wrong, unsure or confidently wrong (\"why did it pick billing?\", \"why is the noul 0.4?\") and wants the cause and a rewrite. Also explains what confidence means. Tuning wording on many labeled cases: optimize."
+description: "Write and fix VAKYN questions. Use when someone is writing a VAKYN request and asks whether a judgment should be a noul (yes/no), choice or score, or a value read from the document (extract: span, number, integer, datetime, duration, list) or an estimate; wants options, an escape option (\"other\", \"none\", \"not enough evidence\"), structured option descriptions (includes, not) or score levels written; asks what to put in the state; has a rule, date or sum inside a question; or got a VAKYN answer that looks wrong, unsure or confidently wrong (\"why did it pick billing?\", \"why is the noul 0.4?\") and wants the cause and a rewrite. Also explains what confidence means. Tuning wording on many labeled cases: optimize."
 ---
 
 # VAKYN questions: write and fix
@@ -40,7 +40,9 @@ Field shapes, limits and errors: [API reference](../get-started/references/api.m
    - yes or no about one fact → `noul`;
    - one of several named, exclusive options → `choice`;
    - a place on an ordered scale → `score`;
-   - several facts that can all be true → one `noul` each.
+   - several facts that can all be true → one `noul` each;
+   - a value the document states (a name, an amount, a date) → an extract type;
+   - a number it does not state but hints at (hours, cost) → `estimate`.
 4. **Write the answers.** `choice`: stable snake_case names, a description each, and an escape
    option. When options are easy to mix up, make the description an object with what it covers,
    includes and is not ([structured descriptions](references/options-and-levels.md#structured-descriptions)). `score`: 3–5 levels described by what you would observe, lowest first.

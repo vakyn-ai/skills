@@ -7,7 +7,7 @@ execution:
   timeout_seconds: 600
   allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
   prompt: |
-    We use the Larkspur Verdicts API for ticket routing and want to move to our own VAKYN server.
+    We use the Larkspur Verdicts API for ticket routing and want to move to VAKYN Cloud.
     Our call looks like this:
 
     ```python

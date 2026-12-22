@@ -9,7 +9,7 @@ promptfooconfig.yaml:
 promptfoo calls get_assert(output, context) for every test; context["vars"] holds the test's
 variables (here customer_message). The return value is a promptfoo grading result: pass, score,
 reason, one component result per criterion, and named scores for the promptfoo viewer.
-Needs Python 3 only (any Python promptfoo runs), VAKYN_API_KEY (and VAKYN_BASE_URL if not VAKYN Cloud).
+Needs Python 3 only (any Python promptfoo runs), VAKYN_API_KEY (VAKYN_BASE_URL is optional).
 """
 
 from judge import ask
