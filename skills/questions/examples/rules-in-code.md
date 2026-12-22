@@ -5,8 +5,8 @@
 A customer wants a quiet kettle, under $50 including $6 shipping, delivered by Friday 17 October.
 The weak request puts all four products in one string and asks "Answer option 1, 2, 3 or 4".
 
-**Weak answer:** `option_1` (Hushpot) at confidence 0.99. Hushpot costs $46 + $6 = $52, over
-budget.
+**Weak answer:** `option_1` (Hushpot) at confidence 0.77 (probability 0.83). Hushpot costs $46 +
+$6 = $52, over budget.
 
 **What was wrong**
 
@@ -24,8 +24,9 @@ budget.
   candidates, named by product id with a short description.
 - Added `no_match`.
 
-**Fixed answer:** `calmkettle_17` at confidence 1.00. With only Rapidboil Pro left as a candidate,
-the same request answers `no_match` (0.97), so the escape option works.
+**Fixed answer:** `calmkettle_17` at confidence 0.95 (probability 0.97). With only Rapidboil Pro
+left as a candidate, the same request answers `no_match` (probability 0.80), so the escape option
+works.
 
 **Takeaway:** code does what must be exact; VAKYN judges what needs reading. Name options by the
 item's id, never by position.

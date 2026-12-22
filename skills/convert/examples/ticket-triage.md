@@ -23,14 +23,16 @@ and the code below. Method: [prompt-sort](../references/prompt-sort.md).
 
 Three judgments go to VAKYN in one request; four lines become code; three stay with the chat model.
 
-## Answers from a running VAKYN 4B
+## Answers from VAKYN v2
 
 The sample ticket: exports fail for the third time, dashboards work, they may leave at renewal, and
 they ask for a refund.
 
-- `category`: `billing`, confidence 0.99. The folded rule did its job: a bug complaint with a
-  refund request lands in billing.
-- `impact`: 1.99, level 2 at 0.98 ("an important feature is broken; the rest works") → P2.
+- `category`: `billing` is the top pick, but only at confidence 0.24 (`other` 0.36 and `bug` 0.20
+  close behind). That is under the threshold, so the old prompt answers the category for this
+  ticket. A bug complaint with a refund request is the mixed case the folded rule is for: label a
+  few like it and check them with `check` before trusting the rule.
+- `impact`: 1.94, level 2 at 0.93 ("an important feature is broken; the rest works") → P2.
 - `cancel_threat`: 0.88, at or above the yes cut-off (0.8), so `churn_risk` is true.
 
 ## Code (Python)

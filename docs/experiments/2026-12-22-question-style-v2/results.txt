@@ -1,0 +1,34 @@
+VAKYN v2 (`vakyn-2`) on VAKYN Cloud, requests sent one at a time, 2026-12-22.
+
+TEST 1: field reference style (noul; 32 questions per row)
+shape   variant      correct  mean p(right)  min p(right)
+flat    state.path   32/32            0.985          0.95
+flat    backtick     32/32            0.987          0.97
+flat    plain        32/32            0.985          0.97
+flat    bare         32/32            0.985          0.96
+nested  state.path   32/32            0.984          0.96
+nested  backtick     32/32            0.984          0.96
+nested  plain        32/32            0.981          0.95
+
+TEST 2: option descriptions (choice, 20 tricky messages, 5 teams)
+variant       correct  mean p(right)
+plain         20/20            0.902
+long string   20/20            0.944
+structured    20/20            0.869
+  wrong (plain): []
+  wrong (long string): []
+  wrong (structured): []
+
+TEST 1b: 4 similar messages, refer to one (128 questions per row)
+state.path      126/128  mean p(right) 0.979  min 0.10
+backtick        127/128  mean p(right) 0.985  min 0.40
+plain name      128/128  mean p(right) 0.990  min 0.96
+plain position  128/128  mean p(right) 0.984  min 0.91
+
+TEST 2b: harder boundaries (20 messages)
+plain         13/20   mean p(right) 0.651
+   wrong: ['You charged me the Business price but we→sales', "Please delete my old user so I can't log→privacy", 'I want to cancel and get my unused month→other', 'Where are your servers located for GDPR →other', 'The card on file expired, how do I updat→other', 'Is SAML included or is that an add-on?→other', 'Transfer ownership of the workspace to m→other']
+long string   18/20   mean p(right) 0.788
+   wrong: ['You charged me the Business price but we→sales', "Please delete my old user so I can't log→privacy"]
+structured    18/20   mean p(right) 0.696
+   wrong: ['You charged me the Business price but we→sales', "Please delete my old user so I can't log→privacy"]

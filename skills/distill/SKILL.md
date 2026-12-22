@@ -76,15 +76,16 @@ patterns, and the `check` pages for
 | [sop.sample.md](examples/sop.sample.md) | the written procedure the agent follows |
 | [traces.sample.jsonl](examples/traces.sample.jsonl) | ten agent runs: tool calls, results, errors, cost, latency, label, notes |
 | [step-map.md](examples/step-map.md) | the step map, triage and early stops, rubric check |
-| [classify.request.json](examples/classify.request.json) | route + classify from the output schema, one request; real answer `new_application` 0.80, `software` 0.99, personal data 0.99 |
-| [sift.request.json](examples/sift.request.json) | one `noul` per screening match; real answers 0.97, 1.00, 0.08: two kept, one dropped |
+| [classify.request.json](examples/classify.request.json) | route + classify from the output schema, one request; real answer: route unsure (`other` 0.40), `software` 0.78, personal data 0.93 |
+| [sift.request.json](examples/sift.request.json) | one `noul` per screening match; real answers 0.99, 1.00, 0.00: two kept, one dropped |
 | [pick.request.json](examples/pick.request.json) | one kept match or none, with its registry record; real answer `none_of_these` 1.00 |
 | [program.py](examples/program.py) | the program: code, VAKYN, a stubbed look-up agent, escalation, decision records, `--replay` |
 | [rollout.md](examples/rollout.md) | the staged plan, promotion rule and batch report |
 
-Answers come from VAKYN-4B. The program on the ten sample cases: all handled
-without escalation and all ten outcomes equal to the labels, 1.5 VAKYN requests and 0.2 look-ups
-per case against 5.6 agent tool calls. Those ten are its development set: its questions were fixed
+Answers from VAKYN v2. The program on the ten sample cases: five handled, all five outcomes equal
+to the labels; five went back to the agent on an unsure answer (route or category below its
+threshold, or `nonstandard_terms` in the unsure band). 1.4 VAKYN requests and 0.1 look-ups per case
+against 5.6 agent tool calls. Those ten are its development set: its questions were fixed
 while looking at them, so this proves the plumbing, not the accuracy.
 
 ## Rules

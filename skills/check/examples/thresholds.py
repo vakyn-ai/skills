@@ -188,6 +188,8 @@ def report(rows, a):
     chosen = choose(stats, a.target)
     if not chosen:
         print(f"\nNo threshold meets a {a.target:.1%} error rate. Fix the question first (questions), or accept a higher rate.")
+        if rows and "noul" in rows[0] and a.cost_missed is not None:
+            cost_cutoffs(tune, check, a)  # cut-offs by cost do not depend on the target
         return
     print(f"\nChosen: confidence >= {chosen['t']}: answers {chosen['coverage']:.0%} automatically, "
           f"{chosen['errors']} of {chosen['n']} wrong on the tuning part.")

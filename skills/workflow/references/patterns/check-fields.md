@@ -23,10 +23,10 @@ meaning (from the output schema), the value and the quoted evidence, under `stat
 | `contradicted` | the quoted evidence states a different value |
 | `not_in_evidence` | the quoted evidence does not say what the value is |
 
-Answers from a running VAKYN-4B on a lease the agent read: `tenant` supported
-0.99, `monthly_rent` "1850" against "Rent: $1,850 per month" supported 0.97, `pets_allowed` "cats
-and dogs" against "one cat allowed with written consent; no dogs" contradicted 0.98,
-`break_notice_days` "30" against "60 days' written notice" contradicted 0.94.
+Answers from VAKYN v2 on a lease the agent read: `tenant` supported 1.00, `monthly_rent` "1850"
+against "Rent: $1,850 per month" supported 1.00, `pets_allowed` "cats and dogs" against "one cat
+allowed with written consent; no dogs" contradicted 1.00, `break_notice_days` "30" against "60
+days' written notice" contradicted 1.00.
 
 ## The code
 
@@ -35,7 +35,8 @@ and dogs" against "one cat allowed with written consent; no dogs" contradicted 0
 1. **Code first.** A quote that is not in the source document word for word supports nothing:
    `not_in_evidence` without asking. Exact values are compared in code: the date check parses
    "1 November 2026" from the quote and compares it with "2026-11-01". Asked as a question, that
-   pair came back unsure (0.47) and a right value would have been dropped.
+   pair came back `supported` at only 0.72, under the 0.8 cut-off, so a right value would have
+   been sent back as failing.
 2. **One request** for the remaining fields, one `choice` each.
 3. **Send back only the failing fields** to the same agent session, with the verdict for each
    ("contradicted", "not in evidence"), so it can quote better evidence or fix the value.
@@ -43,9 +44,10 @@ and dogs" against "one cat allowed with written consent; no dogs" contradicted 0
    `supported`; the next step sees it as empty, never as a guess.
 
 Run: try 1 kept four fields (`start_date` by the code check); `pets_allowed` and `break_notice_days` contradicted, `water_paid_by`
-("tenant", quoting only the electricity clause) and `parking` (quoting the address) unsure. Try 2,
-only those four: the agent fixed three (one cat, 60 days, landlord pays water; all supported, 0.90
-to 0.97); `parking` still unsure (0.47) and dropped. Seven of eight fields went on.
+("tenant", quoting only the electricity clause) and `parking` (quoting the address) not in
+evidence (1.00). Try 2, only those four: the agent fixed three (one cat, 60 days, landlord pays
+water; all supported, 0.99 to 1.00); `parking` still not in evidence (1.00) and dropped. Seven of
+eight fields went on.
 
 ## Unsure path
 

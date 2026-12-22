@@ -52,6 +52,7 @@ chat model to write.
 | 5 sift | the full matching rule: similar name **and** country, address or person; legal form does not count | "similar name" was not defined; a same-country match with a shared main word was dropped |
 | 7 pick | registration number, directors and address decide; `cannot_tell` for conflicts | |
 
-These fixes came from looking at the ten sample cases, so they are the development set here. The
-program now agrees with all ten labels; that says nothing until it runs on cases set aside before
-the fixes ([rollout.md](rollout.md)).
+These fixes came from looking at the ten sample cases, so they are the development set here. On
+VAKYN v2 the program agrees with the labels on the five cases it decides and sends the other five
+back to the agent on unsure answers; that says nothing until it runs on cases set aside before the
+fixes ([rollout.md](rollout.md)).

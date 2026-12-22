@@ -12,8 +12,8 @@ newest): sort in code.
 question in the state; one `choice` whose options are the candidates, named by their own ids
 (`hc_311`), each described as "title: summary", plus `no_good_match`.
 
-Answer from a running VAKYN 4B: "How do I stop the weekly summary emails? I still want alerts when
-a payment fails." → `hc_311` (Notification settings), confidence 1.00, over the unsubscribe and
+Answer from VAKYN v2: "How do I stop the weekly summary emails? I still want alerts when a
+payment fails." → `hc_311` (Notification settings), confidence 0.99, over the unsubscribe and
 failed-payment articles.
 
 ## The code

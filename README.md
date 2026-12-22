@@ -21,9 +21,9 @@ Which team should handle this?               choice → access            0.93
 How soon does this need a reply?             score  → within the hour   0.87   (can wait 0.01 · today 0.12)
 ```
 
-It also reads values out of the document with where it found them (a total, a date, a list),
+It also reads values out of the document with where it found them (a total, a date, an order number),
 estimates numbers the document does not state with an 80% range, and shows the sentences behind
-each answer. One model, VAKYN v2 (`vakyn-2`).
+each answer. There is one model: VAKYN v2 (`vakyn-2`).
 
 These skills teach your coding agent to build with it.
 
@@ -132,7 +132,7 @@ Next: run the convert skill on the routing spot, then test it with the check ski
 | **Prove** | `check` | Tests against your chat model on 30 records, reads side-by-side logs, sets thresholds, checks calibration and drift, reviews before go-live. |
 | | `optimize` | Tunes a question's wording from your labeled cases: groups the mistakes, adds one rule per kind, keeps a rewrite only if it scores better, confirms on cases it never saw. |
 | | `share` | Turns a decision into a short playground link (`vakyn.com/p/…`) that someone else opens to see the request, run it and debug it. |
-| **Train** | `train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it, and it sends it to us with your yes. |
+| **Train** | `train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it first; it is sent to us only after your yes. |
 
 A typical path:
 

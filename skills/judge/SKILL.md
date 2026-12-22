@@ -59,7 +59,7 @@ monitoring on every trace → re-run alignment when the rubric changes.
 
 ## Examples
 
-All answered by VAKYN-4B; numbers in the reference pages.
+Answers from VAKYN v2; numbers in the reference pages.
 
 | File | What |
 |---|---|

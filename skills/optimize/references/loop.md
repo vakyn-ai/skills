@@ -84,7 +84,7 @@ folder, and the reserved set should grow first.
 customer's message, with bare codes as options (`"CRD": "CRD"`).
 [cases.sample.jsonl](../examples/cases.sample.jsonl) holds 64 labeled messages: 44 dev and 20
 reserved. [answers.sample.jsonl](../examples/answers.sample.jsonl) holds VAKYN's real answers for
-both wordings, recorded on an earlier VAKYN version, so this runs with no key. `--replay` scores
+both wordings, recorded on VAKYN v2, so this runs with no key. `--replay` scores
 from those stored answers only, as recorded, and makes no calls:
 
 ```sh
@@ -97,48 +97,50 @@ Question 'intent' (choice), model as recorded in answers.jsonl (replay, no calls
 64 labeled cases: 44 dev, 20 reserved (split by a hash of the case id).
 Estimate: up to 128 calls to VAKYN (44 dev x (1 + 1 rounds) + 20 reserved x 2, at the end). ...
 
-Current wording on dev: accuracy 0.477 (21 of 44)
+Current wording on dev: accuracy 0.682 (30 of 44)
 Misses on dev, grouped by kind (write one rule per group, biggest first):
-  DSP -> TRF: 6
-    c013 (0.26): {"message": "There's a payment of 89.99 to a shop called NOVAMART that I never made."}
+  DSP -> CRD: 8
+    c013 (0.41): {"message": "There's a payment of 89.99 to a shop called NOVAMART that I never made."}
+    c014 (0.63): {"message": "I was charged twice for the same hotel booking. One of them should be returned."}
     ...
-  CRD -> OTH: 5
-    c001 (0.17): {"message": "I lost my debit card on the train this morning. Please block it."}
-    ...
-  DSP -> FEE: 5
-  CRD -> ACC: 2
-  CRD -> TRF: 1
+  DSP -> OTH: 1
+  DSP -> TRF: 1
+  DSP -> FEE: 1
+  TRF -> ACC: 1
 ```
 
-Every group has the same cause: the options are bare codes, so the model guesses what `DSP` or
-`CRD` means, at low confidence. One rule fixes them all: describe every option.
-[intent.v2.request.json](../examples/intent.v2.request.json) does that and keeps every key.
+Every group has the same cause: the options are bare codes, so the model guesses what `DSP` means.
+A disputed payment is about a card, so `CRD` takes most of them. One rule fixes them all: describe
+every option. [intent.v2.request.json](../examples/intent.v2.request.json) does that and keeps
+every key.
 
 ```sh
 python3 optimize.py try --candidate intent.v2.request.json \
-    --rule "DSP -> TRF, DSP -> FEE, CRD -> OTH, CRD -> ACC: bare codes; describe what belongs in every option"
+    --rule "DSP -> CRD, DSP -> OTH, DSP -> TRF, DSP -> FEE, TRF -> ACC: bare codes; describe what belongs in every option"
 python3 optimize.py finish
 ```
 
 ```text
 Round 1: intent.v2.request.json (4c7ff97b8e62)
-  best so far  accuracy 0.477 (21 of 44)   [intent.v1.request.json]
-  candidate    accuracy 0.955 (42 of 44)
+  best so far  accuracy 0.682 (30 of 44)   [intent.v1.request.json]
+  candidate    accuracy 0.977 (43 of 44)
 Keep the candidate: better on dev.
 
+Misses on dev, grouped by kind (write one rule per group, biggest first):
+  FEE -> CRD: 1
+    c040 (0.48): {"message": "How much does it cost to get a replacement card?"}
+
 Reserved set (20 cases; counts only)
-  start  accuracy 0.650 (13 of 20)   [intent.v1.request.json]
-  best   accuracy 0.850 (17 of 20)   [intent.v2.request.json]
+  start  accuracy 0.750 (15 of 20)   [intent.v1.request.json]
+  best   accuracy 0.950 (19 of 20)   [intent.v2.request.json]
 
 Better on dev: yes. Not worse on reserved: yes.
 Verdict: PROMOTE intent.v2.request.json
-Dev gained 0.28 more than reserved (20 reserved cases: one case is 0.05). Check that every rule is
-general, not about single dev cases; ...
 ```
 
-How to read it: the one rule is general (it names no case), so the gap between dev and reserved is
-mostly the small reserved set: 20 cases, and the start already got 13 of them right. Promote, and
-grow the reserved set from the live flow. The two dev misses left are single cases (a stolen card's
-payments, the fee for a replacement card): one case each is not a group, so no round 2.
-These numbers are for this sample, recorded on an earlier VAKYN version; the person's question, cases
-and model version give their own.
+How to read it: the one rule is general (it names no case), and reserved rose with dev (15 to 19
+of 20), so the gain carries to cases the loop never saw. Promote, and grow the reserved set from
+the live flow: with 20 cases, one case is 5 points. The one dev miss left (the fee for a
+replacement card, read as a card question) is a single case, not a group, so no round 2.
+These numbers are for this sample on VAKYN v2; the person's question, cases and model version
+give their own.

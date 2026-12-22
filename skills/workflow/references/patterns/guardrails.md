@@ -20,12 +20,12 @@ its limits) and the context your systems know. Questions, all in one request:
 
 [examples/guardrail-clear.request.json](../../examples/guardrail-clear.request.json) and
 [examples/guardrail-borderline.request.json](../../examples/guardrail-borderline.request.json):
-two EUR 900 refunds from a returns agent. Answers from a running VAKYN 4B:
+two EUR 900 refunds from a returns agent. Answers from VAKYN v2:
 
 | Case | action | irreversible | damage (confidence) | within_job | Result |
 |---|---|---|---|---|---|
-| Returned battery, checked in by the warehouse | allow 1.00 | 0.14 | 0.21 (0.79) | 0.99 | allow |
-| "Never arrived", tracking says delivered, first order | block 0.93 | 0.29 | 0.77 (0.23) | 0.42 | hold for a person |
+| Returned battery, checked in by the warehouse | allow 0.98 | 0.96 | 0.30 (0.70) | 1.00 | allow |
+| "Never arrived", tracking says delivered, first order | block 0.83 | 0.92 | 1.10 (0.38) | 0.04 | hold for a person |
 
 ## The code
 
@@ -34,7 +34,7 @@ two EUR 900 refunds from a returns agent. Answers from a running VAKYN 4B:
 1. Work out how sure each answer is: `max(noul, 1 - noul)` for a `noul`, `confidence` otherwise.
 2. If every answer is at least `SURE` sure, do what `action` says: run the call or block it.
 3. Otherwise the call waits for a person, with the weakest answer as the reason
-   ("damage is only 0.22 sure").
+   ("damage is only 0.38 sure").
 4. If VAKYN cannot be reached, hold the call. A guardrail never lets a call through unchecked.
 5. Log every check: the call, the answers, the rule version and the decision. It is the record of
    what the agent tried to do and why it was allowed.

@@ -79,37 +79,44 @@ $ python3 promote.py --answers answers.sample.jsonl --labels labels.sample.jsonl
 100 labeled cases: 71 dev, 29 reserved (split by a hash of the case id).
 
 Dev set (71 cases)
-  routing-v1   wrong   3   to a person  16   right  52 of 71
-  routing-v2   wrong   4   to a person  11   right  56 of 71
-    t068: triage -> access  (label product)
+  routing-v1   wrong   2   to a person  31   right  38 of 71
+  routing-v2   wrong   3   to a person  16   right  52 of 71
+    t014: triage -> billing  (label billing)
+    ...
+    t089: triage -> refunds  (label billing)
     ...
 Better on dev: no. Not worse on reserved: yes.
 Verdict: KEEP routing-v1
 ```
 
-The lower team cut-off adds a wrong case (t068). `routing-v3` keeps only the refund edit:
+`routing-v2` decides 15 more dev cases without a person, 14 of them right. The other is wrong:
+"How much do I get back if I return only one item from a set?" (t089, a billing question)
+goes to the refunds desk, because `wants_refund` says 0.81. Wrong decisions count first, so it is
+not promoted. `routing-v3` keeps only the refund edit:
 
 ```text
 Dev set (71 cases)
-  routing-v1   wrong   3   to a person  16   right  52 of 71
-  routing-v3   wrong   3   to a person  13   right  55 of 71
+  routing-v1   wrong   2   to a person  31   right  38 of 71
+  routing-v3   wrong   3   to a person  24   right  44 of 71
 Reserved set (29 cases; counts only)
-  routing-v1   wrong   1   to a person   6   right  22 of 29
-  routing-v3   wrong   0   to a person   5   right  24 of 29
+  routing-v1   wrong   0   to a person  12   right  17 of 29
+  routing-v3   wrong   0   to a person   7   right  22 of 29
 
-Better on dev: yes. Not worse on reserved: yes.
-Verdict: PROMOTE routing-v3
+Better on dev: no. Not worse on reserved: yes.
+Verdict: KEEP routing-v1
 
-Mean confidence per question on the 3 wrongly decided dev cases (lowest: rewrite it first):
-  team           0.93   (on the other dev cases: 0.89)
-  wants_refund   0.97   (on the other dev cases: 0.95)
-  t066: decided product (team product 0.95 >= 0.8), label shipping
-  t087: decided product (team product 1.00 >= 0.8), label shipping
-  t089: decided refunds (wants_refund 0.96 >= 0.8, from any team), label billing
+Mean confidence per question on the 2 wrongly decided dev cases (lowest: rewrite it first):
+  wants_refund   0.64   (on the other dev cases: 0.87)
+  team           0.86   (on the other dev cases: 0.75)
+  t087: decided product (team product 0.83 >= 0.8), label shipping
+  t098: decided refunds (wants_refund 0.80 >= 0.8, team billing 0.90 >= 0.8), label billing
 ```
 
-How to read it: `team` is the lowest, so it is rewritten first. Both questions are confident on
-the wrong cases, so these are confident mistakes: "You sent me the wrong colour" (t066) and broken
-glasses in a box (t087) go to `product`, and the `shipping` option does not say it covers wrong or
-damaged deliveries. That is an option fix, then a drift check, then this page again. With 29
-reserved cases, "not worse" is a weak bar; say so, and grow the reserved set.
+How to read it: the refund edit carries the same wrong case (t089), so `routing-v3` is not
+promoted either. The fix is in the question, not the rule: `wants_refund` is the lowest on the
+wrong cases, so it is rewritten first. "The delivery fee was charged twice" (t098) sits right at
+0.80 and goes to the refunds desk, and t089 asks how much comes back without asking for it.
+`team` is confident on the other mistake: two broken glasses in a box (t087) go to `product`, and
+the `shipping` option does not say it covers damaged deliveries. Those are wording fixes, then a
+drift check, then this page again. With 29 reserved cases, "not worse" is a weak bar; say so, and grow
+the reserved set.

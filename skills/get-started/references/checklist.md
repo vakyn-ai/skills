@@ -3,7 +3,7 @@
 Run it on every request before sending it or writing it into code. Walk the list against the JSON
 yourself; no script is needed. Fix every **must**; fix or consciously accept every **should**.
 
-## Must (VAKYN refuses otherwise)
+## Must (VAKYN refuses, or ignores a misspelled field, otherwise)
 
 1. Top level has `state`, `questions`, optionally `model`, `evidence`, and nothing else.
 2. `state` is a string, object or array, not null.

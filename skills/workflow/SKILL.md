@@ -8,7 +8,7 @@ description: "Design a new VAKYN decision workflow from a plain-language task: q
 The person describes a task in plain words ("someone reads every returns email and decides what
 happens to it"). You turn it into a working decision workflow: the questions, a state builder
 (what evidence, from where), the code, and what happens when VAKYN is unsure. Start from the
-closest of thirteen patterns; each has a request and code that were run against a VAKYN 4B.
+closest of thirteen patterns; each has a request and code that were run on VAKYN v2.
 
 Shared material: [fit check](../get-started/references/fit-check.md),
 [API reference](../get-started/references/api.md),

@@ -11,8 +11,8 @@ the trade (with `other` for anything that is not a repair) and one `score` for u
 levels described by what you would see, lowest first. Both questions need only the record, so they
 share one request.
 
-Answer from a running VAKYN 4B: a cold radiator for two days with a newborn at home → `heating`
-(1.00), urgency 2.03 ("Within 24 hours", probability 0.97).
+Answer from VAKYN v2: a cold radiator for two days with a newborn at home → `heating` (0.99),
+urgency 2.03 ("Within 24 hours", probability 0.92).
 
 ## The code
 
@@ -27,9 +27,10 @@ Answer from a running VAKYN 4B: a cold radiator for two days with a newborn at h
 - Code sorts by the urgency score and applies the safety rule: any record with more than 0.2
   probability on "Emergency now" goes to the on-call person, whatever the rest says.
 
-Run on six records: water through a ceiling light → `on_call_now` (2.91); cold radiator →
-`heating` (2.02); oven → `appliance` (1.70); mice → `pests` (0.99); a parking permit question →
-`dispatcher_review` (`other`); a loose cupboard door → `general` (0.29).
+Run on six records: water through a ceiling light → `on_call_now` (2.87); cold radiator →
+`heating` (2.02); oven → `dispatcher_review` (`appliance` 0.99, but urgency unsure: 1.44 at
+confidence 0.46); mice → `pests` (0.98); a parking permit question → `dispatcher_review`
+(`other`); a loose cupboard door → `general` (0.32).
 
 ## Unsure path
 
@@ -46,5 +47,6 @@ the threshold: for them a false alarm is cheap and a miss is not.
 - **No cap.** `gather` over 10,000 records goes past the rate limit (or fills the server queue)
   and turns into a wall of `429`s. On VAKYN Cloud it also spends balance on all 10,000 at once:
   estimate the cost and ask before a run that size.
-- **A missing trade.** A loose cupboard door went to `appliance` until `general` was added. Read
+- **A missing trade.** Without `general`, a loose cupboard door went to `other` (confidence 0.51,
+  `appliance` next) and onto the review list; with `general` added, it is `general` at 0.99. Read
   the first answers on real records and fill gaps in the options.

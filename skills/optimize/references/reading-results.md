@@ -14,8 +14,8 @@ Same rule as `check` ([tuning](../../check/references/tuning.md#the-promotion-ru
 | yes | no | **Keep** the start: the wording fits the dev cases, not the flow |
 | no | any | **Keep**: no round beat the start |
 
-Say it in those words, with the counts from the script, for example: "right on 21 of 44 dev cases
-before, 42 after; 13 of 20 reserved before, 17 after". Counts, not only rates, so the person sees how small
+Say it in those words, with the counts from the script, for example: "right on 30 of 44 dev cases
+before, 43 after; 15 of 20 reserved before, 19 after". Counts, not only rates, so the person sees how small
 the sets are.
 
 ## How sure the result is

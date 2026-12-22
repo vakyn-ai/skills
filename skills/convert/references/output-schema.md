@@ -7,7 +7,7 @@ lists the decisions: every enum, boolean and rating in it is a question VAKYN ca
 free text stays with the chat model. Code rebuilds the same typed object, so the code after the
 call does not change.
 
-Worked examples, both run against a VAKYN 4B with the chat model stubbed:
+Worked examples, both with the chat model stubbed; their requests were run on VAKYN v2:
 
 | Before | After | Request |
 |---|---|---|

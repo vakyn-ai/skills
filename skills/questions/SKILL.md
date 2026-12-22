@@ -76,22 +76,22 @@ The person shows a request and the response, or says "it picked X but should be 
 
 ## Examples (before and after)
 
-Each pair is a weak request, the fixed one and a note on what changed. All were sent to a running
-VAKYN 4B; the notes quote the real answers.
+Each pair is a weak request, the fixed one and a note on what changed. All were sent to VAKYN v2
+(`vakyn-2`); the notes quote the real answers.
 
 | Pair | What was wrong |
 |---|---|
-| [no-escape](examples/no-escape.md) | No "other" option, labels without descriptions: a partnership pitch went to `product` at 0.95 |
-| [compound-noul](examples/compound-noul.md) | "Angry and asking for a refund?" gave 0.37 and hid a clear refund request |
-| [conclusion-in-state](examples/conclusion-in-state.md) | A "health: green" note in the state and levels `"1"`–`"5"` blurred a clear churn signal |
-| [rules-in-code](examples/rules-in-code.md) | Price and delivery rules in the question, products by position: it picked one over budget |
+| [no-escape](examples/no-escape.md) | No "other" option, labels without descriptions: a partnership pitch went to `access` (0.69) |
+| [compound-noul](examples/compound-noul.md) | "Angry and asking for a refund?" gave 0.20 and hid a clear refund request |
+| [conclusion-in-state](examples/conclusion-in-state.md) | Levels `"1"`–`"5"` spread a clear churn signal (confidence 0.09); a "health: green" note sat in the state |
+| [rules-in-code](examples/rules-in-code.md) | Price and delivery rules in the question, products by position: it picked one over budget at 0.77 |
 
 Start a new request from the closest `*.request.json`.
 
 ## Rules
 
 - **Confidence is not accuracy.** It says how the probability is spread. A badly asked question
-  can be answered with confidence 0.95 and still be wrong (see [no-escape](examples/no-escape.md)).
+  can be answered with confidence 0.77 and still be wrong (see [rules-in-code](examples/rules-in-code.md)).
   Thresholds come from the person's own examples where the right answer is known: use the
   `check` skill.
 - **Code decides what must be exact.** VAKYN answers judgments; code does arithmetic, dates,

@@ -27,8 +27,8 @@ match (choice): Compared with the reference answer in state.reference_answer, ho
   cannot_compare     the draft or the reference does not answer the question
 ```
 
-From a running VAKYN 4B: the export draft that skips "more than 500 invoices are emailed" →
-`draft_incomplete` 0.94. This catches what the draft check cannot: a faithful but incomplete draft.
+From VAKYN v2: the export draft that skips "more than 500 invoices are emailed" →
+`draft_incomplete` 0.80. This catches what the draft check cannot: a faithful but incomplete draft.
 
 **This is agreement, not accuracy.** The expensive model can be wrong too. In the demo, both
 models said Spanish invoices are supported when the article lists English, French and German; the

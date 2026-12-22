@@ -1,7 +1,7 @@
 """Tell the person once when a newer release of the VAKYN skills is out.
 
 GET /v1/models (free, no key) returns `skills.latest` and the update commands. Prints one line when this copy
-is older, and nothing otherwise; never fails the caller (no network, a self-hosted server without the field).
+is older, and nothing otherwise; never fails the caller (no network, a server without the field).
 Base URL from VAKYN_BASE_URL, default https://api.vakyn.com.
 """
 

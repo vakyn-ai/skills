@@ -32,7 +32,7 @@ BANNED = [
     (r"(?i)\bSystem One\b", "say System 1"),
     (r"(?i)\bjev-compatible\b", "VAKYN is its own HTTP API, not Jev-compatible (owner, 2026-11-17)"),
     (r"(?i)\bcoming soon\b|\bin development\b", "no planning words"),
-    (r"(?i)\bGGUF\b", "the release format is UQFF"),
+    (r"(?i)\bGGUF\b", "not public"),
     (r"(?i)\bfine-?tun", "no base model or fine-tune in public text"),
     (r"(?i)\bbeats GPT\b|\bbetter than GPT\b", "no vendor comparisons"),
     (r"/code/|/home/", "no local paths"),

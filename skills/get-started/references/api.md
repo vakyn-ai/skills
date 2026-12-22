@@ -59,7 +59,7 @@ There is no streaming and no batch endpoint: send independent requests concurren
       A level may be a string, object or list.
     - `noul`: optional `{"true": "...", "false": "..."}` to define what yes and no mean.
 - `evidence`: optional, `true` or 1–20 ([evidence](#evidence)).
-- No other fields. Questions in one request cannot see each other's answers; the state is read
+- Fields the server does not know are ignored, so check the spelling. Questions in one request cannot see each other's answers; the state is read
   once for all of them.
 
 ## Response
@@ -157,7 +157,7 @@ done. Full page: [vakyn.com/docs/estimate](https://vakyn.com/docs/estimate).
 ## Evidence
 
 Add `"evidence": true` (3 sentences per answer) or a number from 1 to 20 to the request. Each
-answer gains an `evidence` list, best first; nothing else changes. Works on every question type.
+answer gains an `evidence` list, best first; nothing else changes. Works on noul, choice, score and extract questions.
 Full page: [vakyn.com/docs/evidence](https://vakyn.com/docs/evidence).
 
 ```json

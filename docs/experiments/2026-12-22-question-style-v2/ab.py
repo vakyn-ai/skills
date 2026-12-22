@@ -1,19 +1,35 @@
-"""A/B tests on the live VAKYN server.
+"""A/B tests on VAKYN Cloud.
 
 Test 1: how a question refers to a state field (state.x vs `x` vs plain words vs bare key).
 Test 2: plain vs structured vs long-string option descriptions in a choice.
-Sequential requests (concurrency 1) so load does not move the numbers.
+Requests are sent one at a time.
 """
-import json, os, urllib.request, statistics as st
+import json, os, time, urllib.error, urllib.request, statistics as st
 
-BASE = os.environ.get("VAKYN_BASE_URL", "http://127.0.0.1:8080")
+BASE = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
+MODEL = os.environ.get("VAKYN_MODEL", "vakyn-latest")
 KEY = os.environ["VAKYN_API_KEY"]
+LOG = os.environ.get("VAKYN_LOG")  # optional: append each request and response to this JSONL file
 
 def ask(state, questions):
-    req = urllib.request.Request(f"{BASE}/v1/systemone",
-        data=json.dumps({"model": "jev-latest", "state": state, "questions": questions}).encode(),
-        headers={"content-type": "application/json", "authorization": f"Bearer {KEY}"})
-    return json.loads(urllib.request.urlopen(req, timeout=120).read())["answers"]
+    body = {"model": MODEL, "state": state, "questions": questions}
+    for _ in range(8):
+        req = urllib.request.Request(f"{BASE}/v1/systemone", data=json.dumps(body).encode(),
+            headers={"content-type": "application/json", "authorization": f"Bearer {KEY}"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.loads(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503):
+                raise
+            time.sleep(float(e.headers.get("retry-after") or 5))
+    else:
+        raise RuntimeError("too many retries")
+    if LOG:
+        with open(LOG, "a") as f:
+            f.write(json.dumps({"request": body, "response": data}) + "\n")
+    return data["answers"]
 
 PROPS = [  # (question template with {X}, positive text, negative text)
     ("Does {X} ask for money back?", "I was charged twice, please give me my money back.",

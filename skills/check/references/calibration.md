@@ -60,23 +60,23 @@ Script for their project: [calibration.py](../examples/calibration.py) (standard
 
 ```text
 group         records  mean confidence         share right     gap  95% range of observed
-[0.00, 0.50]        3             0.44                0.67   -0.23  0.21 to 0.94  too few
-(0.50, 0.70]        7             0.61                0.43   +0.18  0.16 to 0.75  too few
-(0.70, 0.80]        4             0.77                0.25   +0.52  0.05 to 0.70  too few
-(0.80, 0.90]        4             0.85                0.75   +0.10  0.30 to 0.95  too few
-(0.90, 0.95]        4             0.94                0.75   +0.19  0.30 to 0.95  too few
-(0.95, 1.00]       57             1.00                0.98   +0.01  0.91 to 1.00
+[0.00, 0.50]       11             0.38                0.45   -0.08  0.21 to 0.72  too few
+(0.50, 0.70]        7             0.61                0.71   -0.11  0.36 to 0.92  too few
+(0.70, 0.80]       16             0.76                0.75   +0.01  0.51 to 0.90  too few
+(0.80, 0.90]       18             0.86                0.94   -0.09  0.74 to 0.99  too few
+(0.90, 0.95]       17             0.94                1.00   -0.06  0.82 to 1.00  too few
+(0.95, 1.00]       10             0.97                1.00   -0.03  0.72 to 1.00  too few
 
-Calibration error (weighted mean gap): 0.075 over 79 records.
-Plain words: stated confidence is off by about 7 points, on average, from how often VAKYN is right; on balance confidence sits above accuracy (too sure by 6 points).
-5 group(s) have fewer than 30 records: their share can move a lot with more labels (see the 95% range). Do not read calibration from those groups.
+Calibration error (weighted mean gap): 0.060 over 79 records.
+Plain words: stated confidence is off by about 6 points, on average, from how often VAKYN is right; on balance confidence sits below accuracy (too modest by 5 points).
+6 group(s) have fewer than 30 records: their share can move a lot with more labels (see the 95% range). Do not read calibration from those groups.
 ```
 
-How to read it: only the top group has enough records. There, 0.95 and above was right 56 times in
-57, which matches. Below 0.95 every group is too small: the gaps look large, but their 95% ranges
-are wide (0.25 right at 0.77 could be anything from 0.05 to 0.70). The honest summary is "above 0.95
-it holds on this sample; below it, we do not know yet; label more records with confidence under
-0.95". The 7-point calibration error comes mostly from those small groups, so it is not a finding.
+How to read it: no group has enough records. Most gaps are negative (VAKYN was right more often
+than it said), but every 95% range is wide: 0.94 right at 0.86 could be anything from 0.74 to
+0.99. The honest summary is "on this sample confidence does not look too high, but no group is big
+enough to say how well it is calibrated; label more records". The 6-point calibration error comes
+from those small groups, so it is not a finding.
 
 ## Mistakes to avoid
 

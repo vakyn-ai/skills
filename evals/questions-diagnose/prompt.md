@@ -7,7 +7,7 @@ allowed_tools: [Read, Write, Glob, Grep, Skill]
 ---
 
 VAKYN gave us an answer I don't trust. This customer clearly has a broken lamp, but VAKYN is
-torn between "damaged" and "defective" and only 0.37 confident. Our returns team needs this
+torn between "damaged" and "defective" and only 0.52 confident. Our returns team needs this
 right. Why did this happen, and how do I fix the request? Save the fixed request as a JSON file in
 this folder.
 
@@ -35,10 +35,10 @@ Response:
 
 ```json
 {
-  "model": "VAKYN-4B",
+  "model": "vakyn-2",
   "answers": {
-    "return_reason": {"type": "choice", "choice": "defective", "confidence": 0.37,
-      "probabilities": {"damaged": 0.38, "defective": 0.53, "not_as_described": 0.09, "changed_mind": 0.0},
+    "return_reason": {"type": "choice", "choice": "defective", "confidence": 0.52,
+      "probabilities": {"damaged": 0.31, "defective": 0.64, "not_as_described": 0.04, "changed_mind": 0.02},
       "stats": {}}
   }
 }

@@ -84,18 +84,18 @@ Field shapes and limits: [API reference](../get-started/references/api.md). Code
 
 | File | What it is |
 |---|---|
-| [support-tools.openai.json](examples/support-tools.openai.json) → [request](examples/support-tools.request.json) | OpenAI tools, support assistant; real answer `refund_charge` 0.98 after an invoice lookup |
-| [support-tools-vague.request.json](examples/support-tools-vague.request.json) | "it doesnt work again": `ask_user` at 0.41, under the threshold, so the chat model decides |
-| [it-helpdesk-tools.anthropic.json](examples/it-helpdesk-tools.anthropic.json) → [request](examples/it-helpdesk-tools.request.json) | Anthropic tools, IT helpdesk; `reset_mfa` 0.93 |
-| [tracker-tools.mcp.json](examples/tracker-tools.mcp.json) → [request](examples/tracker-tools.request.json) | MCP `tools/list`, issue tracker; `create_issue` 0.98 when no open issue matches |
-| [tool-groups.request.json](examples/tool-groups.request.json) | Stage one of a two-stage pick over 312 tools; `calendar` 0.99 |
+| [support-tools.openai.json](examples/support-tools.openai.json) → [request](examples/support-tools.request.json) | OpenAI tools, support assistant; real answer `refund_charge` 0.99 after an invoice lookup |
+| [support-tools-vague.request.json](examples/support-tools-vague.request.json) | "it doesnt work again": `ask_user` at 0.87, over the 0.8 threshold, so the assistant asks first |
+| [it-helpdesk-tools.anthropic.json](examples/it-helpdesk-tools.anthropic.json) → [request](examples/it-helpdesk-tools.request.json) | Anthropic tools, IT helpdesk; `reset_mfa` 0.97 |
+| [tracker-tools.mcp.json](examples/tracker-tools.mcp.json) → [request](examples/tracker-tools.request.json) | MCP `tools/list`, issue tracker; `create_issue` 1.00 when no open issue matches |
+| [tool-groups.request.json](examples/tool-groups.request.json) | Stage one of a two-stage pick over 312 tools; `calendar` 0.98 |
 | [ticket-triage.prompt.txt](examples/ticket-triage.prompt.txt) → [ticket-triage.md](examples/ticket-triage.md) | A triage prompt, its sort table, [request](examples/ticket-triage.request.json) and code |
-| [schema-pydantic-before.py](examples/schema-pydantic-before.py) → [schema_pydantic_after.py](examples/schema_pydantic_after.py) | OpenAI structured output with Pydantic → [request](examples/schema-pydantic.request.json); blank labels with 40 parcels due: `shipping_label` 1.00, urgent, sentiment 1 |
-| [schema-zod-before.ts](examples/schema-zod-before.ts) → [schema_zod_after.ts](examples/schema_zod_after.ts) | Zod + `generateObject` → [request](examples/schema-zod.request.json); a phone number spelled in words: `needs_edit` 0.90, `contact_details` |
+| [schema-pydantic-before.py](examples/schema-pydantic-before.py) → [schema_pydantic_after.py](examples/schema_pydantic_after.py) | OpenAI structured output with Pydantic → [request](examples/schema-pydantic.request.json); blank labels with 40 parcels due: `shipping_label` 0.96, urgent (0.98), sentiment unsure (0.59), left to the chat model |
+| [schema-zod-before.ts](examples/schema-zod-before.ts) → [schema_zod_after.ts](examples/schema_zod_after.ts) | Zod + `generateObject` → [request](examples/schema-zod.request.json); a phone number spelled in words: `needs_edit` 0.81, `contact_details` |
 | [tool_pick_openai.py](examples/tool_pick_openai.py) | Python + OpenAI SDK template, side by side, `--dry` runs VAKYN alone |
 | [tool_pick_anthropic.ts](examples/tool_pick_anthropic.ts) | TypeScript + Anthropic SDK template, same shape |
 
-Answers quoted here come from a running VAKYN 4B.
+Answers quoted here come from VAKYN v2.
 
 ## Rules
 

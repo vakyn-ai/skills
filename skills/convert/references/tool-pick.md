@@ -35,9 +35,10 @@ Read the tool list first: [OpenAI](openai-tools.md), [Anthropic](anthropic-tools
 "ask_user": "The request does not say what is wrong or what is wanted (\"it doesn't work\"); ask the customer first"
 ```
 
-Without them VAKYN must pick a tool even for "thanks!" or "it doesn't work". Give `ask_user` a short
-quoted example of a vague request: on a running VAKYN 4B, "can you help" went from `none` (0.55)
-to `ask_user` (0.89) once the description carried one, while clear requests kept their tools.
+Without them VAKYN must pick a tool even for "thanks!" or "it doesn't work". On VAKYN v2, "can you
+help" went to `ask_user` with or without a quoted example in its description (confidence 0.78
+without, 0.55 with, `none` taking most of the rest). Test the `ask_user` wording on a few vague
+requests from the person's logs before relying on it.
 
 ## 3. Build the state
 

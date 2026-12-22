@@ -40,16 +40,18 @@ Use a structure when an option needs more than a label:
 ```
 
 Full request: [structured-options.request.json](../examples/structured-options.request.json).
-"The card on file expired, how do I update it?" went to `other` (0.85) with plain one-line
-descriptions ("Charges, invoices and refunds") and to `billing` (1.00) with the structured ones,
-because "failed payments" is listed under billing.
+On VAKYN v2, "The card on file expired, how do I update it?" went to `other` (0.95) with plain
+one-line descriptions ("Charges, invoices and refunds") and to `billing` with the structured ones,
+which list "failed payments" under billing. The structured pick was narrow: `billing` 0.35,
+`other` 0.30.
 
-Measured on 20 hard routing messages over 5 teams (VAKYN-4B Q8_0, one RTX PRO 6000-class GPU (NVIDIA Blackwell, GB202), one request at
-a time): structured 18/20 right, the same words as one long string 17/20, plain one-line
-descriptions 16/20. The sample is small, and most of the gain comes from the extra includes and
-not information, not from the format. Write the information first; use a structure when it makes
-the boundary easier to read. Scripts and results:
-`docs/experiments/2026-10-11-question-style/` in the skills repository.
+Measured on 20 hard routing messages over 5 teams (VAKYN v2 on VAKYN Cloud, one request at a
+time): structured 18/20 right, the same words as one long string 18/20, plain one-line
+descriptions 13/20. The long string also gave the right team more probability on average (0.79,
+against 0.70 structured and 0.65 plain). The sample is small, and the gain comes from the extra
+includes and not information, not from the format. Write the information first; use a structure
+when it makes the boundary easier to read. Scripts and results:
+`docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
 
 Never send an empty description (`""`, `null`, `{}`, `[]`): the model then sees only the name.
 
@@ -105,7 +107,17 @@ The question's name (`refund`, `team`) is never sent to the model; it is only th
 reads. Everything the model needs to know about the question goes in `instructions`.
 
 `instructions` may also be an object, such as `{"question": "…", "note": "store credit counts as
-money back"}`, when a reading rule or a definition sits next to the question. On "The kettle
+money back"}`, when a definition sits next to the question. For a `noul`, a reading rule that
+moves the line between yes and no belongs in the `true` / `false` criteria: in this test it
+moved the answer most. On "The kettle
 leaks. I'd be happy with store credit instead of a new one.", "Does the customer's message ask
-for money back?" gave `noul` 0.05 alone and 0.84 with that note (VAKYN 4B). A note still serves
-one question: a rule that says "X or Y" makes it two.
+for money back?" got these answers from VAKYN v2:
+
+| Where the rule "store credit counts as money back" was | `noul` |
+|---|---|
+| Nowhere | 0.07 |
+| As a `note` in an `instructions` object | 0.19 |
+| As a second sentence in the `instructions` string | 0.56 |
+| In `criteria.true`: "Asks for money back in any form: a refund, a chargeback or store credit" | 0.92 |
+
+A rule still serves one question: a rule that says "X or Y" makes it two.

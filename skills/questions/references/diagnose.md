@@ -44,7 +44,7 @@ Check the request for each cause, in this order. More than one can apply.
 
 Two or three plain lines per cause:
 
-> **Cause:** no option fits a partnership pitch, so VAKYN had to pick a team; `product` won at 0.95.
+> **Cause:** no option fits a partnership pitch, so VAKYN had to pick a team; `access` won at 0.69.
 > **Change:** added `other` with a description of what it covers, and described every team.
 > **Expect:** off-topic messages land in `other`; route `other` to a person in code.
 

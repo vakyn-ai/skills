@@ -87,7 +87,7 @@ Bare option codes on a bank's support messages:
 64 labeled cases in [cases.sample.jsonl](examples/cases.sample.jsonl), and a first round in
 [intent.v2.request.json](examples/intent.v2.request.json): every group of misses came from the bare
 codes, so the one rule is a description for every code, keys unchanged. Real VAKYN answers for
-both wordings, recorded on an earlier VAKYN version, are stored in
+both wordings, recorded on VAKYN v2, are stored in
 [answers.sample.jsonl](examples/answers.sample.jsonl), so the whole loop runs with no key
 (`--replay`, [walk-through](references/loop.md#example-sample-files)).
 

@@ -276,17 +276,17 @@ class SampleReplay(unittest.TestCase):
         self.addCleanup(lambda: key is None or os.environ.__setitem__("VAKYN_API_KEY", key))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            # the stored answers were recorded on an earlier VAKYN version: --replay scores them as recorded
+            # the stored answers were recorded on vakyn-2: --replay scores them as recorded
             self.assertEqual(optimize.main(["start", "--request", str(EXAMPLES / "intent.v1.request.json"),
                                             "--cases", str(EXAMPLES / "cases.sample.jsonl"), "--rounds", "1",
                                             "--replay", "--run", str(run)]), 0)
             optimize.main(["try", "--candidate", str(EXAMPLES / "intent.v2.request.json"), "--run", str(run)])
             self.assertEqual(optimize.main(["finish", "--run", str(run)]), 0)
         self.assertIn("Calls used: 0.", out.getvalue())
-        self.assertIn("accuracy 0.477 (21 of 44)", out.getvalue())
-        self.assertIn("accuracy 0.955 (42 of 44)", out.getvalue())
-        self.assertIn("accuracy 0.650 (13 of 20)", out.getvalue())
-        self.assertIn("accuracy 0.850 (17 of 20)", out.getvalue())
+        self.assertIn("accuracy 0.682 (30 of 44)", out.getvalue())
+        self.assertIn("accuracy 0.977 (43 of 44)", out.getvalue())
+        self.assertIn("accuracy 0.750 (15 of 20)", out.getvalue())
+        self.assertIn("accuracy 0.950 (19 of 20)", out.getvalue())
         self.assertIn("Verdict: PROMOTE", out.getvalue())
 
     def test_replay_never_calls(self):

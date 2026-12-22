@@ -28,7 +28,7 @@ request id, the input (or its hash and where it is kept), a hash per question, *
 its probabilities** (a pick alone cannot be re-thresholded), the policy version and its hash, the
 outcome and the reason. The same line serves the audit, the replay and the
 [tuning](tuning.md) of the next version. Sample: [answers.sample.jsonl](../examples/answers.sample.jsonl)
-(100 support tickets, real answers from a VAKYN-4B).
+(100 support tickets, real answers from VAKYN v2).
 
 ## Steps
 
@@ -59,32 +59,38 @@ team cut-off drops to 0.7.
 
 ```text
 Stored: 100 cases, step route_ticket, decided under routing-v1 (9a3a3f4846ec): 100
-Models in the stored answers: VAKYN-4B
+Models in the stored answers: vakyn-2
 Replaying with: routing-v2 (07d0974eccfd). No model calls.
 
-Outcome changed: 7/100 cases (7%)
-     triage -> refunds   4
-     triage -> access    2
-   shipping -> refunds   1
+Outcome changed: 21/100 cases (21%)
+     triage -> refunds   12
+     triage -> shipping  4
+     triage -> product   3
+     triage -> billing   1
+     triage -> access    1
 
 Changed cases (stored outcome and reason -> new outcome and reason):
-  t021  triage (team access 0.79 < 0.8)
-        -> access (team access 0.79 >= 0.7)
-  t060  triage (team billing 0.37 < 0.8)
-        -> refunds (wants_refund 1.00 >= 0.8, from any team)
-  t068  triage (team access 0.78 < 0.8)
-        -> access (team access 0.78 >= 0.7)
-  t081  shipping (team shipping 1.00 >= 0.8)
-        -> refunds (wants_refund 1.00 >= 0.8, from any team)
+  t013  triage (team other 0.43)
+        -> refunds (wants_refund 0.97 >= 0.8, from any team)
+        {"message": "I upgraded by mistake. Can you move me back and
+  t018  triage (team access 0.75 < 0.8)
+        -> access (team access 0.75 >= 0.7)
+        {"message": "Please give my colleague Dana admin rights on o
+  t060  triage (team billing 0.34 < 0.8)
+        -> refunds (wants_refund 0.96 >= 0.8, from any team)
+        {"message": "The order never arrived so I want my money back
+  t068  triage (team product 0.74 < 0.8)
+        -> product (team product 0.74 >= 0.7)
+        {"message": "After the update I can sign in but every page i
   ...
 ```
 
-How to read it: two edits, two kinds of change. The refund rule moves five refund requests that
-VAKYN was unsure how to route ("The order never arrived so I want my money back", t060) to the
-refunds desk. The lower cut-off sends two tickets straight to `access`; one of them, t068 ("After
-the update I can sign in but every page is blank"), is a product bug. Whether the version is better
-is for the labels to say: [tuning](tuning.md#example-sample-files) shows `routing-v2` is not
-promoted and a version with only the refund edit is.
+How to read it: two edits, two kinds of change. The refund rule moves twelve tickets that VAKYN
+reads as asking for money back but was unsure how to route ("The order never arrived so I want my
+money back", t060) to the refunds desk. The lower cut-off sends nine tickets straight to a team, such as t068 ("After the
+update I can sign in but every page is blank") to `product`. Whether the version is better is for
+the labels to say: [tuning](tuning.md#example-sample-files) shows that neither `routing-v2` nor a
+version with only the refund edit is promoted.
 
 Replaying 20,000 stored decisions took 0.16 seconds on a desktop machine. A replay sends no
 requests, so it spends nothing; recording the answers in the first place is what costs balance.

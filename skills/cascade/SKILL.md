@@ -60,13 +60,13 @@ Shared material: [API reference](../get-started/references/api.md), [HTTP guide]
 
 ## Examples
 
-| File | What it is | Answer from a running VAKYN 4B |
+| File | What it is | Answer from VAKYN v2 |
 |---|---|---|
-| [supported.request.json](examples/supported.request.json) | a correct, reworded refund answer | `supported` 1.00 |
-| [invented-number.request.json](examples/invented-number.request.json) | the same answer plus "within 3 business days" | `unsupported` 0.91 |
+| [supported.request.json](examples/supported.request.json) | a correct, reworded refund answer | `supported` 0.86 |
+| [invented-number.request.json](examples/invented-number.request.json) | the same answer plus "within 3 business days" | `unsupported` 1.00 |
 | [cannot-answer.request.json](examples/cannot-answer.request.json) | "yes, pay by bank transfer"; no article mentions it | `cannot_answer_from_sources` 0.94 |
 | [per-claim.request.json](examples/per-claim.request.json) | five sentences, one invented discount | `unsupported` 1.00; that sentence `not_in_sources` 1.00 |
-| [compare.request.json](examples/compare.request.json) | side by side: cheap export answer vs the expensive one | `draft_incomplete` 0.94 |
+| [compare.request.json](examples/compare.request.json) | side by side: cheap export answer vs the expensive one | `draft_incomplete` 0.80 |
 | [cascade.py](examples/cascade.py), [cascade.ts](examples/cascade.ts) | the cascade with an OpenAI-style client; `--demo` needs no chat-model key | |
 | [cost_summary.py](examples/cost_summary.py) on [cascade.sample.jsonl](examples/cascade.sample.jsonl) | routes, quality checks, tokens and cost per 1,000 requests | |
 

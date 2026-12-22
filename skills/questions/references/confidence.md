@@ -11,9 +11,11 @@ It does not say whether the answer is right.
 
 ## Confidence is not accuracy
 
-- A badly asked question gets a confident answer to the wrong question. With no "other" option, a
-  partnership pitch went to the `product` team at confidence 0.95
-  ([no-escape](../examples/no-escape.md)). Fix the question first, then set thresholds.
+- A badly asked question can get a confident answer to the wrong question. With the price and
+  delivery rules inside the question, VAKYN picked a kettle over budget at confidence 0.77
+  ([rules-in-code](../examples/rules-in-code.md)). With no "other" option, a partnership pitch
+  went to the sign-in team ([no-escape](../examples/no-escape.md)). Fix the question first, then
+  set thresholds.
 - Low confidence is a signal about the request as often as about the input. Many unsure answers
   usually mean overlapping options, a missing escape option or missing evidence. Read
   [diagnose](diagnose.md) before lowering a threshold.

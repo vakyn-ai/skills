@@ -48,21 +48,21 @@ Adapt the wording to the domain: "help articles" for support, "the contract" for
 "the invoice" for extraction (there, `draft` is the extracted fields written as sentences:
 "Invoice total: 1,240.00 EUR. Due date: 2026-11-02.").
 
-## Answers from a running VAKYN 4B
+## Answers from VAKYN v2
 
 Sources: two help articles for a fictional invoicing app (refunds, plan changes).
 
 | Draft | Request | Answer |
 |---|---|---|
-| Correct, reworded ("within 14 days… full amount back on your card") | [supported](../examples/supported.request.json) | `supported` 1.00 |
-| Correct, plus an invented number ("back on your card within 3 business days") | [invented-number](../examples/invented-number.request.json) | `unsupported` 0.91 |
+| Correct, reworded ("within 14 days… full amount back on your card") | [supported](../examples/supported.request.json) | `supported` 0.86 |
+| Correct, plus an invented number ("back on your card within 3 business days") | [invented-number](../examples/invented-number.request.json) | `unsupported` 1.00 |
 | "Yes, you can pay by bank transfer" when no article mentions it | [cannot-answer](../examples/cannot-answer.request.json) | `cannot_answer_from_sources` 0.94 |
 | Five sentences, one invented discount | [per-claim](../examples/per-claim.request.json) | `unsupported` 1.00; the discount sentence `not_in_sources` 1.00 |
 
-What changed while testing: with "Every **fact** in the draft…", a correct draft with one added
-sentence ("You will also get a confirmation email.") got `supported` at 0.49. Rewording both
-options to "every sentence" / "at least one sentence" moved it to `unsupported` 0.64; the four
-cases above did not change. Name the unit the question should look at.
+Wording tested: a correct draft with one added sentence ("You will also get a confirmation
+email.") gets `unsupported` whether the options say "every **fact**" (0.97) or "every sentence" /
+"at least one sentence" (0.98). The templates keep "sentence": it names the unit the question
+looks at, and the per-sentence questions below use the same unit.
 
 ## Long drafts: one question per sentence
 
@@ -71,8 +71,8 @@ sentences (the templates start at 4, a setting), add one `choice` per sentence *
 request**:
 
 1. Split the draft into sentences in code. Join very short ones ("Yes.", "Sure!") to the next:
-   alone they state nothing. Tested: "Yes." asked alone got `not_in_sources` at 0.28, which would
-   escalate a good draft.
+   alone they state nothing. Tested: "Yes." asked alone got `not_in_sources` (confidence 0.51), which
+   would escalate a good draft.
 2. Put them in the state as `claims: {"c1": …, "c2": …}` and ask, per key:
    `Is the sentence in state.claims.c3 backed by state.sources?` with `supported` / `contradicted`
    / `not_in_sources`.

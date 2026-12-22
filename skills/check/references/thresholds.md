@@ -74,14 +74,14 @@ Tuning part, 56 records:
 
 | Threshold | Answered | Coverage | Errors | Error rate | Could be up to (95%) |
 |---|---|---|---|---|---|
-| ≥ 0.80 | 47 | 84% | 3 | 6.4% | 15.7% |
-| ≥ 0.90 | 44 | 79% | 2 | 4.5% | 13.6% |
-| ≥ 0.95 | 43 | 77% | 1 | 2.3% | 10.6% |
-| ≥ 0.99 | 33 | 59% | 0 | 0.0% | 8.7% |
+| ≥ 0.80 | 34 | 61% | 1 | 2.9% | 13.2% |
+| ≥ 0.85 | 26 | 46% | 1 | 3.8% | 17.0% |
+| ≥ 0.90 | 20 | 36% | 0 | 0.0% | 13.9% |
+| ≥ 0.95 | 13 | 23% | 0 | 0.0% | 20.6% |
 
-Chosen: ≥ 0.99, so 59% go through automatically and 41% go to the unsure path. The held-out 23
-records: 16 answered, 0 wrong. But 33 answered records cannot prove 2%; the true rate could be up
-to 8.7%. Say so, and ask for more labels before relying on it.
+Chosen: ≥ 0.90, so 36% go through automatically and 64% go to the unsure path. The held-out 23
+records: 9 answered, 0 wrong. But 20 answered records cannot prove 2%; the true rate could be up
+to 13.9%. Say so, and ask for more labels before relying on it.
 
 ## When one kind of mistake costs more
 
@@ -108,30 +108,32 @@ option ([which number](#which-number-to-threshold)).
 
 [safety-labeled.sample.jsonl](../examples/safety-labeled.sample.jsonl): 60 product messages, one
 `noul` ("Does the customer's message in state.message describe a product that could hurt
-someone?") answered by VAKYN-4B, labeled by a person; 34 are real safety issues. The person's
+someone?") answered by VAKYN v2, labeled by a person; 34 are real safety issues. The person's
 costs: clearing a real safety issue 50, a false flag to the safety team 2, a person reading one
 message 1. `python3 thresholds.py safety-labeled.sample.jsonl --cost-missed 50 --cost-false-flag 2 --cost-review 1`:
 
 ```text
 noul, cut-offs by cost (clearing a real yes 50, a false flag 2, a review 1); tuning part, 42 records
   clear at <=  flag at >=  cleared but yes  flagged but no  to a person  total cost
-         0.2        0.5                0               1            1           3
-         0.3        0.5                0               1            1           3
-         0.4        0.5                0               1            1           3
-        0.05        0.5                0               1            2           4
-         0.1        0.5                0               1            2           4
-         0.2        0.8                0               0            7           7  <- starting values
-Chosen: clear at noul <= 0.2, flag at noul >= 0.5, a person in between.
-Held-out check (18 records): 0 cleared but yes, 0 flagged but no, 1 to a person; cost 1 (starting values 0.2 / 0.8: 2).
+        0.02        0.5                0               1           17          19
+        0.02        0.6                0               1           17          19
+        0.02        0.7                0               1           18          20
+        0.02        0.8                0               1           19          21
+        0.01        0.5                0               1           20          22
+         0.2        0.8                1               1            8          60  <- starting values
+Chosen: clear at noul <= 0.02, flag at noul >= 0.5, a person in between.
+Held-out check (18 records): 0 cleared but yes, 0 flagged but no, 7 to a person; cost 7 (starting values 0.2 / 0.8: 54).
 Only 24 real yes cases in the tuning part: the low cut-off rests on very few of them. Label more.
 ```
 
 How to read it: a false flag is cheap, so the flag side drops to 0.5 and the safety team sees a
-few harmless messages ("The watch strap broke", 0.70). Clearing is the costly side. The tuning part
-has nothing between 0.2 and 0.4 to tell those cut-offs apart, so the lower one is kept; on the
-held-out part that is what sends "The trampoline net has a tear near the zip" (0.28, a real safety
-issue) to a person instead of clearing it. With 24 real yes cases, the miss rate on the clear side
-could still be up to about 12%: label more real safety reports before trusting it.
+few harmless messages ("The headphones hurt my ears after a few hours", 0.82). Clearing is the
+costly side, and a real safety issue sits as low as 0.04 on the tuning part ("The garden lights
+flicker during rain"), so the clear side drops to 0.02 and 17 of the 42 messages go to a person. On the held-out part the starting values would have cleared "Hair dryer
+cuts out after five minutes and then comes back on" (0.13, a real safety issue); the chosen pair
+sends it to a person. No single cut-off meets a 2% error rate on this question, so the script
+prints that first; the costs still pick a pair. With 24 real yes cases, the miss rate on the clear
+side could still be up to about 12%: label more real safety reports before trusting it.
 
 ## In code
 

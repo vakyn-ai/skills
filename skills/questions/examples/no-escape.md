@@ -5,12 +5,12 @@
 A partnership pitch arrives through the support form. The request asks "Which team?" with three
 teams and one-word descriptions.
 
-**Weak answer:** `product` at confidence 0.95 (billing 0.01, access 0.03, product 0.97).
+**Weak answer:** `access` at confidence 0.54 (billing 0.04, access 0.69, product 0.27).
 
 **What was wrong**
 
 - No escape option. The message is not a support request, but VAKYN had to pick one of three
-  teams. It picked the closest one, and picked it with high confidence.
+  teams. It sent a partnership pitch to the sign-in team, with 0.69 of the probability on it.
 - Labels instead of descriptions. `"product": "Product"` says nothing about what belongs there.
 - The question did not name its subject, and the state was a bare string.
 
@@ -21,7 +21,8 @@ teams and one-word descriptions.
 - Gave each team a one-line description of what it handles.
 - Put the text under `state.message` and asked "Which support team should handle state.message?".
 
-**Fixed answer:** `other` at confidence 1.00.
+**Fixed answer:** `other` at confidence 0.99.
 
-**Takeaway:** confidence 0.95 on the weak request was not a sign the answer was right. Fix the
-options before you trust or threshold confidence. Route `other` to a person in code.
+**Takeaway:** every option in the weak request was wrong, so no confidence could make its answer
+right. Fix the options before you trust or threshold confidence. Route `other` to a person in
+code.

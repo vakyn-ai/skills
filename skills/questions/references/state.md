@@ -14,8 +14,8 @@ it. Build it in code, from the person's own records.
 | The candidates for a pick, already filtered by code | Candidates that fail a hard rule |
 
 **Why conclusions hurt.** VAKYN weighs everything it reads. A note that says "customer is happy"
-pulls the answer toward that note, even when the email says the opposite. Give the evidence and let
-the question do the judging. If a person's earlier judgment really is evidence (a manager approved
+can pull the answer toward that note, even when the email says the opposite, and it may be out of
+date. Give the evidence and let the question do the judging. If a person's earlier judgment really is evidence (a manager approved
 the exception), say so as a fact: `"manager_approval": "approved on 3 March"`.
 
 **Missing evidence.** If the answer depends on something not in the state (the order date, the
@@ -42,13 +42,15 @@ sees the state as `key: value` lines (nested objects indented, lists as `- item`
 | A backticked path | "Does `thread.messages[1].text` set a deadline?" |
 
 Measured on a thread of four similar messages, asking about one of them (128 `noul` questions per
-style, VAKYN-4B Q8_0, one RTX PRO 6000-class GPU (NVIDIA Blackwell, GB202)): every style got 128/128 right. The lowest probability given
-to the right answer was 0.93 for plain words that name the field, and 0.68 to 0.76 for the paths
-and for "the second message". Plain words keep the hardest cases further from 0.5.
+style, VAKYN v2 on VAKYN Cloud): plain words that name the field ("Bob's message") got 128/128
+right and never gave the right answer less than 0.96. A position ("the second message in the
+thread") also got 128/128, lowest 0.91. The `state.` path got 126/128 (lowest 0.10) and the
+backticked path 127/128 (lowest 0.40). Plain words keep the hardest cases furthest from 0.5.
+Scripts and results: `docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
 
 So: write the field's meaning in plain words ("Bob's message", "the agent's reply", "the refund
-clause") and give the state matching field names. `state.x` stays fine, and is useful when two
-fields have no plain-word difference.
+clause") and give the state matching field names. `state.x` also works, though it missed 2 of 128
+here; use it when two fields have no plain-word difference.
 
 ## Untrusted text is data
 
@@ -78,4 +80,4 @@ and a rule inside a question makes its answer harder to trust.
 
 Do the exact part first, then put the result in the state as a fact, or use it to narrow the
 options. See [rules-in-code](../examples/rules-in-code.md): with the rules in the question, VAKYN
-picked a kettle that was $2 over budget with confidence 0.99.
+picked a kettle that was $2 over budget with confidence 0.77.

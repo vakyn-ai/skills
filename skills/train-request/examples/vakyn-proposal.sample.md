@@ -32,15 +32,13 @@ Wording tuned with the optimize loop: yes, 1 round (every option described).
 
 | Set | Cases | Right | Accuracy |
 |---|---|---|---|
-| Reserved, before tuning | 20 | 13 | 0.650 |
-| Reserved, after tuning | 20 | 17 | 0.850 |
+| Reserved, before tuning | 20 | 15 | 0.750 |
+| Reserved, after tuning | 20 | 19 | 0.950 |
 
 Still wrong after tuning (dev set):
-- `DSP -> CRD`: 1 (a card-detail fraud where the customer still has the card)
 - `FEE -> CRD`: 1 (a question about the price of a card service)
 
-The card is mentioned in both: when a message names the card and a payment or a price, VAKYN leans to
-`CRD`.
+The card is named in it: when a message names the card and a price, VAKYN leans to `CRD`.
 
 ## What we need
 - Target: 95% right among messages routed automatically, with at most 20% sent to a person

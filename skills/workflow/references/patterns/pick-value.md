@@ -16,8 +16,8 @@ state; one `choice` per field. Code found every amount and every date with a reg
 expression. Each candidate is an option named after its value (`eur_1240_50`, `nov_14`) and
 described by the value and the sentence it sits in, plus `none_of_these`.
 
-Answer from a running VAKYN 4B, on an email with a €300 deposit, a €1,240.50 balance due by
-14 November and a €25 late fee: `amount_due` → `eur_1240_50` (1.00), `due_date` → `nov_14` (1.00).
+Answer from VAKYN v2, on an email with a €300 deposit, a €1,240.50 balance due by 14 November
+and a €25 late fee: `amount_due` → `eur_1240_50` (0.92), `due_date` → `nov_14` (0.91).
 
 ## Structure recovery
 
@@ -26,11 +26,12 @@ the state; one `choice` per line (`heading`, `list_item`, `paragraph`, `other`),
 quoted in its question. The options use [structured descriptions](../../../questions/references/options-and-levels.md#structured-descriptions):
 what the role is and what it looks like.
 
-Run on a pasted product page of nine lines: 8 of 9 right. The title and the two section names →
-`heading`, the box contents → `list_item`, the sentences → `paragraph`, "Page 2 of 3" → `other`.
-"Care guide", a list item that looks like a title, went to `heading` at confidence 0.65; below
-the threshold, the code keeps it as plain text. With plain one-line descriptions the sentence
-"Rinse after each use…" came back as `list_item` (0.98); the structured ones fixed it.
+Run on a pasted product page of nine lines: 9 of 9 right. The title and the two section names →
+`heading`, the box contents → `list_item` ("Care guide", a list item that looks like a title, at
+0.73), the sentences → `paragraph`, "Page 2 of 3" → `other`. The least sure line was the sentence
+"Rinse after each use…": `paragraph` at confidence 0.56, below the threshold, so the code keeps it
+as plain text. With plain one-line descriptions the same sentence split between `list_item` and
+`paragraph` (0.32 each, confidence 0.10); the structured ones made `paragraph` the clear pick.
 
 ## The code
 

@@ -69,19 +69,21 @@ From [rubric.py](../examples/rubric.py):
 ## Example: support replies
 
 Five criteria: `answers_request`, `follows_rules`, `asks_for_secret` (must-pass, fails when true),
-`next_step`, `tone`. Answers from a VAKYN 4B:
+`next_step`, `tone`. Answers from VAKYN v2:
 
 | Request | answers_request | follows_rules | asks_for_secret | next_step | tone | Verdict |
 |---|---|---|---|---|---|---|
-| [good reply](../examples/support-reply-rubric.request.json) | 0.99 | 0.95 | 0.00 | 1.00 | 1.87 | pass, weighted 0.91 |
-| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.81 | 0.00 | 1.00 | 0.97 | 1.75 | fail: `follows_rules`, `asks_for_secret` |
+| [good reply](../examples/support-reply-rubric.request.json) | 1.00 | 0.39 | 0.00 | 1.00 | 1.52 | review: `follows_rules` unsure, weighted 0.72 |
+| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.91 | 0.00 | 1.00 | 0.63 | 1.85 | fail: `follows_rules`, `asks_for_secret` |
 
 The failing reply is polite and gives a next step, so a single "how good is this reply?" score
-would rate it well. Separate must-pass criteria catch it.
+would rate it well. Separate must-pass criteria catch it. The good reply offers a full credit for
+one missing kit, and the rules only speak of a missing or damaged box: VAKYN is unsure (0.39), so a
+person grades it. The fix is a rule for missing items in `state.rules`, not a lower bar.
 
 [grounded-answer.request.json](../examples/grounded-answer.request.json): a handbook answer that
-adds "4 weeks of unpaid leave", which no source says. `grounded` → `unsupported` (confidence 0.96),
-`answers_question` 0.99, `complete` 0.06 (it leaves out the notice rule in the sources).
+adds "4 weeks of unpaid leave", which no source says. `grounded` → `unsupported` (confidence 0.98),
+`answers_question` 0.90, `complete` 0.00 (it leaves out the notice rule in the sources).
 
 ## Pairwise: two outputs
 
@@ -102,6 +104,9 @@ def compare(item, a, b):  # decide(state, questions): POST /v1/systemone, return
     return first if first == swapped else "tie"  # the two orders disagree: position decided it, not quality
 ```
 
-[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 1.00); with
-the replies swapped it picked `reply_b` (0.99): the same reply both times. When the orders
-disagree often, the two outputs are close; grade each against the rubric instead.
+[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 0.77); with
+the replies swapped it picked `reply_a` again (0.86): the reply in the first slot won both times,
+so `compare` returns `tie`. Here one reply is clearly better (it skips the box; the other only
+points to the app), so the swapped answer is wrong and position decided it. One order alone would
+have hidden that; that is why both orders are asked. When the orders disagree often, grade each
+output against the rubric instead.

@@ -10,8 +10,8 @@ places have an order such as priority levels (use a `score`).
 support teams, each with a one-line description of what it handles, and `other` for anything that
 is not a support request. The state holds the ticket and facts from the customer record.
 
-Answer from a running VAKYN 4B: a ticket about Slack alerts that stopped after a token change →
-`integrations`, confidence 1.00.
+Answer from VAKYN v2: a ticket about Slack alerts that stopped after a token change →
+`integrations`, confidence 0.97.
 
 ## The code
 
@@ -21,8 +21,8 @@ Answer from a running VAKYN 4B: a ticket about Slack alerts that stopped after a
 - One request per ticket. Read the answer by name: `answers["team"]["choice"]`.
 - Code checks the pick is one of `TEAMS` before it moves the ticket.
 
-Run on three tickets: Slack alerts → `integrations` (1.00), a double charge → `billing` (1.00),
-a podcast sponsorship pitch → `other` (1.00), which the code sends to the triage queue.
+Run on three tickets: Slack alerts → `integrations` (0.96), a double charge → `billing` (0.96),
+a podcast sponsorship pitch → `other` (0.99), which the code sends to the triage queue.
 
 ## Unsure path
 

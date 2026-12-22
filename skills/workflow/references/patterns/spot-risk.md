@@ -10,9 +10,8 @@ safety issue, a public complaint. A message can carry several risks at once.
 order in the state; one `noul` per risk, each with `true` / `false` descriptions that draw the
 policy line ("Mentions a lawyer, court, a claim, or reporting the company to an authority").
 
-Answer from a running VAKYN 4B for "The heater … started smoking … the plug is melted … I want a
-full refund": `refund_demand` 1.00, `safety_issue` 0.99, `legal_threat` 0.00,
-`public_complaint` 0.00.
+Answer from VAKYN v2 for "The heater … started smoking … the plug is melted … I want a full
+refund": `refund_demand` 0.97, `safety_issue` 0.95, `legal_threat` 0.10, `public_complaint` 0.08.
 
 ## The code
 

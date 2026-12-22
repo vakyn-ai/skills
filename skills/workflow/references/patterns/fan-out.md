@@ -14,10 +14,12 @@ plus one question per branch, all over the same message. No question sees anothe
 each branch question **states its premise**: "Suppose the customer's message is about billing.
 Which billing topic is it about? If it is not about billing at all, pick not_billing."
 
-Answer from a running VAKYN 4B: "Our company card expired last week and the renewal payment
-failed…" → team `billing` (1.00), billing topic `payment_failed` (1.00).
+Answer from VAKYN v2: "Our company card expired last week and the renewal payment failed…" →
+billing topic `payment_failed` (0.87), but team `billing` only at confidence 0.37, with `other`
+at 0.43 next to it. Below `MIN_CONFIDENCE` the code sends the message to the triage queue, so
+the sure billing topic is not used: the team answer decides.
 
-The same request also answered the bug question with `bug_blocks_work` 2.45 on that billing
+The same request also answered the bug question with `bug_blocks_work` 2.77 on that billing
 message. That answer is about a premise that is false here; the code never reads it.
 
 ## The code
@@ -28,9 +30,9 @@ message. That answer is about a premise that is false here; the code never reads
 - Code reads `team` first, then only the answer for that branch. The other answers are ignored,
   however sure or unsure they look.
 
-Run on three messages: expired card → `billing/payment_failed`; "nobody on our team can sign
-in" → `access/urgent` (`locked_out_everyone` 1.00); PDF export crashes → `product_queue` (bug
-level 2.23, below the 2.5 urgent cut).
+Run on three messages: expired card → `triage_queue` (team unsure, as above); "nobody on our team
+can sign in" → `access/urgent` (`locked_out_everyone` 0.98); PDF export crashes → `product/urgent`
+(bug level 2.58, above the 2.5 urgent cut).
 
 ## Unsure path
 
