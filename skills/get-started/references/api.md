@@ -89,7 +89,8 @@ the request named `vakyn-latest` or left `model` out.)
   Round or threshold it in code; the top level is `max(probabilities)`.
 - Values are rounded to 2 decimals. Answers are not sampled: sent one at a time, the same request
   gives the same numbers. With several requests in flight they can move, most on unsure answers
-  (measured up to 0.10 on a 0.56 answer with 4 in flight; sure answers barely moved). Keep
+  (one request, 5 calls alone and 5 with 4 in flight: an unsure noul moved between 0.56 and 0.66,
+  a score by 0.02, and the sure answers at 0 and 1 did not move; no answer crossed 0.5). Keep
   thresholds away from knife-edges, and compare stored answers with a tolerance, never for exact
   equality.
 
