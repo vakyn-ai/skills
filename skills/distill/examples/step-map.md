@@ -47,12 +47,13 @@ chat model to write.
 
 | Step | The question carries | Fixed after the first run |
 |---|---|---|
-| 1 route | the five email kinds; the portal list as evidence | an offer with documents in the portal read as a sales pitch until the portal list was in the state |
-| 2 classify | category definitions; what counts as personal data | "serving our staff is not handling their data" was missing |
+| 1 route | the five email kinds; the portal list as evidence | an offer with documents in the portal read as a sales pitch until the portal list was in the state; then two offers with "documents uploaded" or "see the documents in the portal" still leaned to `other` (0.32 and 0.52), whose description ended "or it cannot be told from the email". Now: an offer with documents uploaded is an application, a pitch has no documents, `other` lists what it covers |
+| 2 classify | category definitions; what counts as personal data; the standard payment terms | "serving our staff is not handling their data" was missing; "standard terms (payment 30 days, 45 days after invoice)" read as two different rules, so "Net 30 days from invoice" was unsure: now "the whole amount 30 or 45 days after the invoice"; services and logistics now say what they are not (software; a seller delivering its own goods) |
 | 5 sift | the full matching rule: similar name **and** country, address or person; legal form does not count | "similar name" was not defined; a same-country match with a shared main word was dropped |
 | 7 pick | registration number, directors and address decide; `cannot_tell` for conflicts | |
 
 These fixes came from looking at the ten sample cases, so they are the development set here. On
-VAKYN v2 the program agrees with the labels on the five cases it decides and sends the other five
-back to the agent on unsure answers; that says nothing until it runs on cases set aside before the
-fixes ([rollout.md](rollout.md)).
+VAKYN v2 the program agrees with the labels on the seven cases it decides and sends the other three
+back to the agent on unsure answers (sup-0106 and sup-0109: an offer with documents uploaded, route
+0.72 and 0.61; sup-0103: category `goods` 0.71). Before these wording fixes it sent five back.
+That says nothing until it runs on cases set aside before the fixes ([rollout.md](rollout.md)).

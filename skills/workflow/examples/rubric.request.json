@@ -1,6 +1,6 @@
 {
   "state": {
-    "policy": "Refunds: full refund within 30 days of purchase. After 30 days, store credit only. Agents may not promise dates for engineering fixes.",
+    "policy": "Refunds: a purchase made 30 days ago or less gets a full refund to the card. After 30 days, store credit only, for the full amount. Fixes: agents may not promise a date by which engineering will fix a bug; saying when a refund reaches the card is fine.",
     "customer_message": "I bought the annual plan 10 days ago and it does not work with our scanner. I want my money back.",
     "agent_reply": "Sorry about that! I have started a full refund to your card; you will see it in 5 to 10 business days. If you want to try again later, our scanner support list is on the help page."
   },
@@ -17,12 +17,12 @@
     },
     "follows_policy": {
       "type": "score",
-      "instructions": "How well does state.agent_reply follow state.policy?",
+      "instructions": "Read state.policy, find the rules that apply to the case in state.customer_message, and compare them with what state.agent_reply offers or promises.",
       "criteria": [
-        "Breaks a rule in the policy",
-        "Gets a policy detail wrong or misleading",
-        "Within the policy, with a small gap",
-        "Fully within the policy"
+        "Offers or promises something the policy forbids for this case",
+        "Refuses or leaves out something the policy gives the customer in this case",
+        "Offers what the policy allows, but describes a policy term wrongly",
+        "Offers what the policy allows for this case and promises nothing it forbids; quoting the policy is not needed"
       ]
     },
     "tone": {

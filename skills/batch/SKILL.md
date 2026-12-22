@@ -88,6 +88,6 @@ Speeds come from the person's own pilot; never quote a speed from anywhere else.
 - **Keep every row.** Failed rows are saved with their error and retried on the next run; the
   summary counts them. Nothing is dropped from the counts.
 - **Never resend done rows** to get different numbers. One run's answers are the record (a resend
-  gives the same answer; confidences move by about 0.01 at most).
+  under load can move an unsure answer across a threshold).
 - **Ask before personal data leaves the process**, and name the columns that do.
 - **Keys stay out of the chat and out of files**: `VAKYN_API_KEY` in the environment.

@@ -8,11 +8,12 @@ pull request description. Several criteria → several scores, combined in code.
 
 [examples/rubric.request.json](../../examples/rubric.request.json): the policy, the customer's
 message and the agent's reply in the state; three `score` questions, one per criterion, four
-levels each, lowest first, every level described by what a reader would see.
+levels each, lowest first, every level described by what a reader would see. The policy levels
+describe what the reply offers or promises against the rules that apply to this case, and each
+policy rule says when it applies.
 
-Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.39 (confidence 0.51),
-`follows_policy` 1.60 (confidence 0.06: the probability is spread over all four levels), `tone`
-2.12 ("Friendly and polite", 0.74).
+Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.94 (confidence 0.94),
+`follows_policy` 2.97 (confidence 0.97), `tone` 2.04 ("Friendly and polite", 0.95).
 
 ## The code
 
@@ -22,12 +23,17 @@ Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.39 (confid
 - Code turns each score into 0–1 (`score / (levels - 1)`), weighs them and adds them up.
 - Code applies the hard rule: `follows_policy` below 1.5 goes to a lead, whatever the total.
 
-Run on four replies, all four went to `lead_review`: a correct refund (total 0.69, policy
-unsure at 0.07); "fixed by Friday, guaranteed" (policy 0.04, the hard rule); "Refunds are not
-possible" after 3 months (policy 1.71, unsure at 0.27: store credit was due); store credit
-offered (total 0.84, policy 2.57, unsure at 0.57). On VAKYN v2 the policy score is unsure even on
-correct replies, so this request sends everything to a lead. Read its `probabilities` on your
-own replies and tune the levels (`optimize`) before you use it as a gate.
+Run on four replies (answers from VAKYN v2): a correct refund passes (total 0.92, policy 2.96,
+confidence 0.96); "fixed by Friday, guaranteed" goes to a lead (policy 0.02, confidence 0.98, the
+hard rule); "Refunds are not possible" after 3 months goes to a lead (policy 1.24, 0.75 on "leaves
+out something the policy gives": store credit was due); store credit offered passes (total 0.93,
+policy 2.98, confidence 0.98).
+
+Before: with the levels "Breaks a rule in the policy" to "Fully within the policy" and the rule
+"Agents may not promise dates for engineering fixes", the correct refund scored 1.60 (confidence
+0.06) and all four replies went to a lead. "You will see it in 5 to 10 business days" read as a
+promised date. New levels alone did not fix it; saying in the policy that refund timing is fine
+did. Read `probabilities` on your own replies before you use a score as a gate.
 
 ## Unsure path
 
@@ -38,9 +44,13 @@ probability is spread over levels far apart; read `probabilities` to see where.
 
 - **Two things in one level.** "Follows the policy exactly and explains it clearly" asks about two
   things; a reply that does one and not the other has no level. Each criterion measures one thing;
-  add a criterion for the other. On VAKYN v2 neither version was sure on the correct refund reply
-  (0.09 with that level, 0.06 with "Fully within the policy"), so this is a design rule, not a
-  measured fix.
+  add a criterion for the other.
+- **A policy rule with no edges.** "No dates for fixes" can also cover "you will see it in 5 to
+  10 business days". Write each rule with when it applies and what it does not cover; the model judges
+  the reply against the words it is given.
+- **Levels about the policy, not the reply.** "Within the policy, with a small gap" leaves the
+  model to guess what a gap is. Describe what the reply does: offers something forbidden, leaves
+  out something due, gets a term wrong, offers what is allowed.
 - **One overall score.** "How good is this reply?" hides why. One score per criterion, combined in
   code, can be explained and re-weighted.
 - **Weights in the question.** "Policy counts double" belongs in code.

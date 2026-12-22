@@ -14,9 +14,9 @@ labels (or a person reading the changed records) decide whether the move is bett
 - **Stored per record and question**: record id, question name, a hash of the question text, the
   pick, confidence, probabilities (or `noul`), request id, the version from the response's `model`
   field (such as `vakyn-2`), and the date.
-- **Low concurrency: 1 or 2 in flight**, the same for the reference batch and every re-run. The same
-  input gives the same answer, but confidences can move by about 0.01 between calls (see the
-  [API reference](../../get-started/references/api.md)): never expect identical scores.
+- **Low concurrency: 1 or 2 in flight**, the same for the reference batch and every re-run. Sent one
+  at a time, the same input gives the same numbers; with more in flight, unsure answers can move
+  (see the [API reference](../../get-started/references/api.md)): never expect identical scores.
 
 ## When to re-run it
 
@@ -40,7 +40,7 @@ Per question:
 | Changed records | biggest move first, with old and new pick and confidence |
 
 **Noise tolerance**: with the same pick and every probability within the tolerance (0.05 by
-default; confidences can move by about 0.01 between calls), a record counts as unchanged. A pick that flips within the
+default, for runs at 1 or 2 in flight), a record counts as unchanged. A pick that flips within the
 tolerance is a near tie: listed apart, to check by hand.
 
 **Pass or fail** against limits the person sets: share of picks changed, mean change, share

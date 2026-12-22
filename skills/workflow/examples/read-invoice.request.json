@@ -1,0 +1,38 @@
+{
+  "state": "INVOICE\nNorthwind Office Supply Co.\n1200 Harbor Way, Springfield\n\nInvoice number: NW-20417\nInvoice date: December 1, 2026\nDue date: December 31, 2026\nBill to: Lumen Dental Group, 48 Alder St, Springfield\n\nPrinter paper, 10 cases at $42.00: $420.00\nToner cartridge, 4 at $89.50: $358.00\nDesk chairs, 2 at $215.00: $430.00\nDelivery: $35.00\n\nSubtotal: $1,243.00\nSales tax (8%): $99.44\nTotal due: $1,342.44\n\nPayment terms: net 30.",
+  "questions": {
+    "supplier": {
+      "type": "span",
+      "instructions": "The name of the company that issued the invoice"
+    },
+    "invoice_number": {
+      "type": "span",
+      "instructions": "The invoice number"
+    },
+    "due_date": {
+      "type": "datetime",
+      "instructions": "The date the payment is due"
+    },
+    "line_amounts": {
+      "type": "list",
+      "item_type": "number",
+      "instructions": "Every charge on the invoice that has its own line (goods, services, fees, delivery): the amount that line adds to the subtotal, usually the last amount on the line. Not unit prices, not the subtotal, tax or total"
+    },
+    "subtotal": {
+      "type": "number",
+      "instructions": "The subtotal: the line items added up, before tax"
+    },
+    "tax": {
+      "type": "number",
+      "instructions": "The sales tax amount charged"
+    },
+    "total": {
+      "type": "number",
+      "instructions": "The total amount due"
+    },
+    "charges_tax": {
+      "type": "noul",
+      "instructions": "Does the invoice charge sales tax?"
+    }
+  }
+}

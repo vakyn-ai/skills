@@ -1,6 +1,6 @@
 ---
 name: workflow
-description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, Python or TypeScript code, batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, rerank or best match, risk flags, form steps, fan-out, extracting a value or date by picking instead of generating, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence."
+description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, Python or TypeScript code, batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, rerank or best match, risk flags, form steps, fan-out, extracting a value or date by picking instead of generating, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence, or reading an invoice's values (extract) and checking the sums in code."
 ---
 
 # VAKYN workflow: design something new
@@ -8,7 +8,7 @@ description: "Design a new VAKYN decision workflow from a plain-language task: q
 The person describes a task in plain words ("someone reads every returns email and decides what
 happens to it"). You turn it into a working decision workflow: the questions, a state builder
 (what evidence, from where), the code, and what happens when VAKYN is unsure. Start from the
-closest of thirteen patterns; each has a request and code that were run on VAKYN v2.
+closest of fifteen patterns; each has a request and code that were run on VAKYN v2.
 
 Shared material: [fit check](../get-started/references/fit-check.md),
 [API reference](../get-started/references/api.md),
@@ -33,6 +33,7 @@ writing each question.
 | Rank or filter items many ways without asking again | [judgments as data](references/patterns/reusable-judgments.md) | one `score` or `noul` per dimension, stored |
 | Investigate a list of items (search hits, alerts) and open only what could change the outcome | [triage first, stop early](references/patterns/triage-first.md) | one `noul` per item in one request, then code |
 | Check a structured output field by field against the evidence it cites | [check each field](references/patterns/check-fields.md) | one `choice` per field: supported / contradicted / not in evidence |
+| Read the values a document states (invoice lines, tax, total, dates) and check the sums | [read and check](references/patterns/read-and-check.md) | extract `span`, `number`, `datetime`, `list` + a `noul`, sums in code |
 | Several of these in a row | [compose patterns](references/compose.md) | |
 
 Writing replies, summaries or tool arguments is not a decision: that stays with a chat model or a
@@ -42,8 +43,9 @@ existing prompt or tool-calling app is the `convert` skill.
 The same request can also read values out of the document
 ([extract](../get-started/references/api.md#extract): a span, number, date, duration or list) and
 [estimate](../get-started/references/api.md#estimate) a number the text does not state, next to the
-decisions. Line items read as a `list` can miss lines on invoices and tables: check in code that
-they sum to the total, and send mismatches to a person.
+decisions ([read and check](references/patterns/read-and-check.md)). Line items read as a `list`
+can miss lines on invoices and tables: check in code that they sum to the total, and send
+mismatches to a person.
 
 ## Steps
 
@@ -103,6 +105,7 @@ they sum to the total, and send mismatches to a person.
 | judgments as data | [judgments.request.json](examples/judgments.request.json) | [judgments.py](examples/judgments.py) |
 | triage first | [triage-first.request.json](examples/triage-first.request.json) | [triage_first.py](examples/triage_first.py) |
 | check each field | [check-fields.request.json](examples/check-fields.request.json) | [check_fields.py](examples/check_fields.py) |
+| read and check | [read-invoice.request.json](examples/read-invoice.request.json) | [read_invoice.py](examples/read_invoice.py) |
 
 ## Rules
 

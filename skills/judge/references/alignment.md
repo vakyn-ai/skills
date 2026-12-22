@@ -70,17 +70,17 @@ not, go back to step 4 with its tune-part disagreements, or label more outputs.
 [vakyn-answers.sample.jsonl](../examples/vakyn-answers.sample.jsonl), so it runs offline:
 `python3 align.py --compare first aligned`.
 
-First draft, tune part: `answers_request` 26 of 28, `follows_rules` 22 of 28, `next_step` 23 of 28.
+First draft, tune part: `answers_request` 26 of 28, `follows_rules` 21 of 28, `next_step` 23 of 28.
 The disagreements and the experts' reasons showed three causes:
 
 | Criterion | What the disagreements showed | Change |
 |---|---|---|
-| `follows_rules` | Replies that offered nothing failed ("As stated previously, your case is in the queue", 0.02); experts judge only what is offered or promised | Question → "Is everything `state.output` commits to allowed by `state.rules`?"; `true` says a reply that offers nothing breaks no rule |
+| `follows_rules` | Replies that offered nothing failed ("As stated previously, your case is in the queue", 0.01); experts judge only what is offered or promised | Question → "Is everything `state.output` commits to allowed by `state.rules`?"; `true` says a reply that offers nothing breaks no rule |
 | `next_step` | Replies that tell the customer what they can do ("you can add a safe-place note in your account") failed; the question did not say what counts as a next step | Question "say what happens next?" → "give the customer a concrete next step?", with `true`: "what the customer can do now, or what the team will do and by when" |
 | `answers_request` | Replies that asked for a password or refunded to the card failed; experts said they do work on the request (another criterion fails them) | `true` now says "even if it goes about it in a way another criterion fails" |
 
-Thresholds were not touched. On the tune part the rewrites helped: `follows_rules` 25 of 28,
-`next_step` 26 of 28, `answers_request` 27 of 28. Held-out part (12 replies), agreement:
+Thresholds were not touched. On the tune part the rewrites helped: `follows_rules` 22 of 28,
+`next_step` 26 of 28, `answers_request` 28 of 28. Held-out part (12 replies), agreement:
 
 | Criterion | First draft | Aligned |
 |---|---|---|
@@ -93,7 +93,12 @@ Thresholds were not touched. On the tune part the rewrites helped: `follows_rule
 Against a 90% target, `answers_request`, `follows_rules` and `next_step` are still below on the
 held-out part. Only `next_step` improved there: wording that fits 28 replies better does not carry
 over by itself, which is why the held-out part is the one to report. All 6 `follows_rules` misses
-on the held-out part are false fails (VAKYN fails replies the experts pass), and two of the three
-left on the tune part are confident ("Our team will review your meal preferences shortly", 0.03),
+on the held-out part are false fails (VAKYN fails replies the experts pass), and three of the six
+left on the tune part are confident ("Our team will review your meal preferences shortly", 0.02),
 so a threshold would not fix them: the criterion text still needs work. And 12 held-out items
 cannot show 90% with any certainty: the next step is more labels, not more rewrites on the same 28.
+
+When `state.rules` changes, ask every answer again (`--live`): the stored answers were given on the
+old state. Here the rules gained missing items and meal kits next to missing boxes (the
+[rubric example](rubric-to-questions.md#example-support-replies)); all 80 answers were asked again,
+and the held-out counts above came out the same.

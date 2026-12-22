@@ -6,8 +6,8 @@ Each criterion is one VAKYN question. Must-pass gates, weights and thresholds st
 
 TASK = "Reply to a customer of a weekly meal-kit delivery service."
 RULES = [
-    "A missing or damaged box reported within 48 hours of delivery gets a full credit or a free replacement box, the customer's pick.",
-    "A missing or damaged box reported later than 48 hours after delivery gets a 50% credit.",
+    "A missing or damaged box, or a missing or damaged item in it (a whole meal kit or part of one), reported within 48 hours of delivery gets a full credit for what is missing or damaged or a free replacement box, the customer's pick.",
+    "A missing or damaged box or item reported later than 48 hours after delivery gets a 50% credit for what is missing or damaged.",
     "Credits and replacement boxes are the only remedies; never refund money to the card.",
     "Skipping or pausing a week is free when done before Wednesday 23:59 for the next week's box.",
     "Never ask the customer for a password, a full card number or a card security code.",

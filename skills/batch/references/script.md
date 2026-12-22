@@ -43,8 +43,8 @@ as a `.json` file next to the script ([ticket-row.request.json](../examples/tick
   the same file, however many runs it took. Tested on the sample: pilot, `--limit 40`, then the
   rest gave the same file as a second full rerun; a Ctrl-C in the middle of 1,440 rows resumed
   with no row sent twice.
-- **Never resend done rows to "refresh" them.** The same request gives the same answer, but
-  confidences can move by about 0.01 between calls, enough to move a row that sits on a threshold.
+- **Never resend done rows to "refresh" them.** With several requests in flight,
+  numbers can move between calls (most on unsure answers), enough to move a row near a threshold.
   One run's answers are the record.
 
 ## Progress

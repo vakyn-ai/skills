@@ -25,7 +25,7 @@ them that way when it reads naturally, and store which answer means pass next to
 
 **Describe `true` and `false`.** The descriptions are where the expert's meaning goes: what counts
 as a next step, what does not. In the [alignment](alignment.md) example, a sharper question plus
-these two descriptions moved held-out agreement on `next_step` from 6 of 12 to 10 of 12.
+these two descriptions moved held-out agreement on `next_step` from 6 of 12 to 8 of 12.
 
 ## 2. The state
 
@@ -73,13 +73,21 @@ Five criteria: `answers_request`, `follows_rules`, `asks_for_secret` (must-pass,
 
 | Request | answers_request | follows_rules | asks_for_secret | next_step | tone | Verdict |
 |---|---|---|---|---|---|---|
-| [good reply](../examples/support-reply-rubric.request.json) | 1.00 | 0.39 | 0.00 | 1.00 | 1.52 | review: `follows_rules` unsure, weighted 0.72 |
-| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.91 | 0.00 | 1.00 | 0.63 | 1.85 | fail: `follows_rules`, `asks_for_secret` |
+| [good reply](../examples/support-reply-rubric.request.json) | 1.00 | 0.47 | 0.00 | 1.00 | 1.57 | review: `follows_rules` unsure, weighted 0.75 |
+| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.91 | 0.00 | 1.00 | 0.47 | 1.78 | fail: `follows_rules`, `asks_for_secret` |
 
-The failing reply is polite and gives a next step, so a single "how good is this reply?" score
-would rate it well. Separate must-pass criteria catch it. The good reply offers a full credit for
-one missing kit, and the rules only speak of a missing or damaged box: VAKYN is unsure (0.39), so a
-person grades it. The fix is a rule for missing items in `state.rules`, not a lower bar.
+The failing reply is polite (tone 1.78), so a single "how good is this reply?" score could rate it
+well. Separate must-pass criteria catch it.
+
+The good reply offers a full credit for the missing salmon kit or a free replacement box. The first
+rules only spoke of a missing or damaged box, so they did not cover it: that was missing evidence,
+fixed in `state.rules`, not in the bar. The first rule now covers "a missing or damaged item in it (a
+whole meal kit or part of one)" with a full credit for what is missing or damaged. With that rule
+VAKYN is still unsure (0.47), so the reply goes to a person. Keep it that way: an unsure must-pass
+answer is never counted as a pass. The rule now allows the offer, so the unsure grade is the
+grader's miss, the kind [alignment](alignment.md) measures and fixes with labeled replies; the
+rice reply in the [CI cases](ci-and-monitoring.md#pytest-gate), the same offer for one missing item,
+passes at 0.85.
 
 [grounded-answer.request.json](../examples/grounded-answer.request.json): a handbook answer that
 adds "4 weeks of unpaid leave", which no source says. `grounded` → `unsupported` (confidence 0.98),
@@ -104,8 +112,8 @@ def compare(item, a, b):  # decide(state, questions): POST /v1/systemone, return
     return first if first == swapped else "tie"  # the two orders disagree: position decided it, not quality
 ```
 
-[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 0.77); with
-the replies swapped it picked `reply_a` again (0.86): the reply in the first slot won both times,
+[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 0.91); with
+the replies swapped it picked `reply_a` again (0.81): the reply in the first slot won both times,
 so `compare` returns `tie`. Here one reply is clearly better (it skips the box; the other only
 points to the app), so the swapped answer is wrong and position decided it. One order alone would
 have hidden that; that is why both orders are asked. When the orders disagree often, grade each

@@ -70,6 +70,18 @@ confidence. Add one whenever an unexpected input is possible, which is almost al
 Describe what the escape option covers, like any other option. Code then routes it: a person, a
 default queue, or a clarifying question. See [no-escape](../examples/no-escape.md).
 
+A bare "none of these fits" can pull in cases that do fit. On "Since this morning nobody on our team
+can sign in. We have a client demo at 3pm.", with `access` described as "Sign-in, passwords and
+permissions", VAKYN v2 answered:
+
+| `other` described as | `access` | `other` |
+|---|---|---|
+| "None of these teams fits" | 0.08 | 0.91 |
+| "A topic outside billing, sign-in and the product, such as sales or partnerships" | 0.79 | 0.12 |
+| (no `other` option) | 0.92 | – |
+
+Name what the escape option is for, and say which topics it leaves to the other options.
+
 ## Score levels
 
 - **Lowest first.** Level 0 is the least. The `score` in the answer is the probability-weighted

@@ -5,7 +5,7 @@
 A `noul` of 0.99 says VAKYN is sure of its answer to the question asked. It does not say the
 answer matches the expert. A badly worded criterion gets confident answers to the wrong question:
 in the [alignment](alignment.md) example, the first draft of `follows_rules` failed "As stated
-previously, your case is in the queue" at 0.02, sure it breaks a rule; the experts passed it, since
+previously, your case is in the queue" at 0.01, sure it breaks a rule; the experts passed it, since
 it offers nothing. Only expert labels measure
 accuracy. More on what confidence means: [confidence](../../questions/references/confidence.md).
 

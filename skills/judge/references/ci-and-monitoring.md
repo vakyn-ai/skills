@@ -21,17 +21,19 @@ pip install pytest
 pytest -q test_replies.py   # VAKYN_API_KEY from the CI secret store
 ```
 
-Run on the sample with VAKYN v2: 5 passed, 2 failed. `c02` fails `follows_rules` (0.13): the reply
-says "next week's box is included at no charge", which can read as a free box; read the case
-before deciding whether the reply or the grade is wrong. `test_pass_rate` fails at 67% (4 of 6)
-against `MIN_PASS_RATE` 0.8, with one reply to a person (`c01`, a full credit for one missing item,
-which `state.rules` does not cover; `follows_rules` 0.60). The fix for that is a rule in the
-state, not a lower bar.
+Run on the sample with VAKYN v2: 6 passed, 1 failed. `c02` fails `follows_rules` (0.09), and the
+grade is right: the customer asks how to pause, and the reply says "next week's box is included at
+no charge". A paused week sends no box and charges nothing; the rules offer no free box. The reply
+is wrong, and the gate blocks it: fix the bot, keep the case. `test_pass_rate` passes at 83% (5 of
+6) against `MIN_PASS_RATE` 0.8. `c01` (a full credit for the missing rice or a free replacement
+box) passes at 0.85, since `state.rules` covers missing items; before that rule it went to a
+person.
 
 In CI, VAKYN is VAKYN Cloud: every run grades every case, so it spends balance on each push;
 count cases × runs per day before turning it on. Pin `vakyn-2` in the cases' requests, so a new
-VAKYN version does not move the gate unnoticed; a grade can move by about 0.01 between runs, so
-keep the pass bars away from the scores the cases sit on. The key comes from the CI secret store. Keep the cases file in the repo
+VAKYN version does not move the gate unnoticed. A grade can move between runs: the rice reply got
+0.85 in the pytest run and 0.80 in the promptfoo run below, on the same request, right at the 0.8
+bar. Keep the pass bars away from the scores the cases sit on. The key comes from the CI secret store. Keep the cases file in the repo
 and add every escaped bad output to it.
 
 ## promptfoo
@@ -49,9 +51,9 @@ replies; point `providers` at the bot to grade live outputs.
 PROMPTFOO_PYTHON=.venv/bin/python npx promptfoo@latest eval -c promptfooconfig.yaml
 ```
 
-`PROMPTFOO_PYTHON` points at the Python to run the assertion with; it needs nothing installed. Run on the sample with VAKYN v2: 0
-passed, 3 failed (the rice reply goes to a person, and `review` fails the test; the reply asking for
-card details; "We are looking into it").
+`PROMPTFOO_PYTHON` points at the Python to run the assertion with; it needs nothing installed. Run on the sample with VAKYN v2: 1
+passed (the rice reply, `follows_rules` 0.80), 2 failed (the reply asking for card details; "We are
+looking into it"). A reply in `review` would fail its test too.
 
 ## Langfuse: scores on every trace
 

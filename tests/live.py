@@ -32,19 +32,100 @@ def post(body):
         return json.loads(r.read())
 
 
-def answer_ok(q, a):
+EXTRACT_TYPES = {"span", "number", "integer", "datetime", "duration", "list"}
+
+
+def citation_problem(c):
+    if c is None:
+        return None
+    if not (isinstance(c, dict) and isinstance(c.get("text"), str)
+            and isinstance(c.get("start"), int) and isinstance(c.get("end"), int) and 0 <= c["start"] <= c["end"]):
+        return f"citation is not {{start, end, text}}: {c!r}"
+    return None
+
+
+def evidence_problem(a, want):
+    if not want:
+        return None
+    ev = a.get("evidence")
+    if not isinstance(ev, list):
+        return "evidence was asked for but is missing"
+    limit = 3 if want is True else want
+    if len(ev) > limit:
+        return f"{len(ev)} evidence sentences, asked for at most {limit}"
+    for e in ev:
+        if citation_problem(e) or not 0 <= e.get("score", -1) <= 1:
+            return f"evidence entry is not {{start, end, text, score}}: {e!r}"
+    return None
+
+
+def extract_problem(q, a):
+    if q["type"] == "list":  # value is the array; each item carries its own confidence and citation
+        if not isinstance(a.get("value"), list) or not isinstance(a.get("items"), list):
+            return "list answer without a value array and items"
+        for item in a["items"]:
+            item_q = {"type": q.get("item_type", "span"), **{k: q[k] for k in ("minimum", "maximum") if k in q}}
+            p = extract_problem(item_q, {"type": item_q["type"], **item})
+            if p:
+                return f"list item: {p}"
+        return None
+    if not isinstance(a.get("confidence"), (int, float)) or not 0 <= a["confidence"] <= 1:
+        return "confidence not between 0 and 1"
+    if "value" not in a or "citation" not in a:
+        return "extract answer without value or citation"
+    if a["value"] is None:
+        return citation_problem(a["citation"])  # no value: the citation may be null or kept
+    if a["citation"] is None:
+        return "a value with no citation"
+    item_type, v = q["type"], a["value"]
+    if item_type in ("number", "integer") and not (isinstance(v, (int, float)) and not isinstance(v, bool)):
+        return f"{item_type} value {v!r} is not a number"
+    if item_type == "integer" and v != int(v):
+        return f"integer value {v!r} has a fraction"
+    if item_type in ("number", "integer") and not q.get("minimum", v) <= v <= q.get("maximum", v):
+        return f"value {v!r} outside minimum/maximum"
+    if item_type in ("span", "datetime", "duration") and not isinstance(v, str):
+        return f"{item_type} value {v!r} is not text"
+    return citation_problem(a["citation"])
+
+
+def estimate_problem(q, a):
+    try:
+        if q.get("unit") == "date":
+            ok = a["low"] <= a["value"] <= a["high"]  # ISO dates compare as text
+        else:
+            ok = all(isinstance(a[k], (int, float)) for k in ("value", "low", "high")) and a["low"] <= a["value"] <= a["high"]
+            ok = ok and q.get("min", a["low"]) <= a["low"] and a["high"] <= q.get("max", a["high"])
+    except (KeyError, TypeError):
+        return "estimate answer without value, low and high"
+    if not ok:
+        return f"estimate not low <= value <= high within min/max: {a.get('low')}, {a.get('value')}, {a.get('high')}"
+    if a.get("unit") != q.get("unit"):
+        return f"unit {a.get('unit')!r}, asked for {q.get('unit')!r}"
+    ranges = a.get("ranges")
+    if not ranges or not all(0 <= r.get("probability", -1) <= 1 for r in ranges):
+        return "estimate ranges missing or not probabilities"
+    return None
+
+
+def answer_ok(q, a, evidence=None):
     if a.get("type") != q["type"]:
         return "wrong answer type"
     if q["type"] == "noul":
-        return None if 0 <= a.get("noul", -1) <= 1 else "noul not a probability"
-    if q["type"] == "choice":
+        p = None if 0 <= a.get("noul", -1) <= 1 else "noul not a probability"
+    elif q["type"] == "choice":
         if a.get("choice") not in q["criteria"]:
             return f"choice {a.get('choice')!r} is not an offered option"
-        if set(a.get("probabilities", {})) - set(q["criteria"]):
-            return "probabilities name options that were not offered"
-        return None
-    levels = len(q["criteria"])
-    return None if 0 <= a.get("score", -1) <= levels - 1 else "score out of range"
+        p = "probabilities name options that were not offered" if set(a.get("probabilities", {})) - set(q["criteria"]) else None
+    elif q["type"] == "score":
+        p = None if 0 <= a.get("score", -1) <= len(q["criteria"]) - 1 else "score out of range"
+    elif q["type"] in EXTRACT_TYPES:
+        p = extract_problem(q, a)
+    elif q["type"] == "estimate":
+        return estimate_problem(q, a)  # estimate answers carry no evidence
+    else:
+        return f"unknown question type {q['type']!r}"
+    return p or evidence_problem(a, evidence)
 
 
 def main():
@@ -73,14 +154,15 @@ def main():
         problems = []
         for qid, q in body["questions"].items():
             a = res.get("answers", {}).get(qid)
-            p = "missing answer" if a is None else answer_ok(q, a)
+            p = "missing answer" if a is None else answer_ok(q, a, body.get("evidence"))
             if p:
                 problems.append(f"{qid}: {p}")
         if problems:
             failed += 1
             print(f"FAIL {rel}: " + "; ".join(problems))
         else:
-            short = {k: v.get("choice", v.get("noul", v.get("score"))) for k, v in res["answers"].items()}
+            short = {k: next((v[f] for f in ("choice", "noul", "score", "value") if f in v), None)
+                     for k, v in res["answers"].items()}
             print(f"ok   {rel} {short}")
     print(f"{len(files) - failed}/{len(files)} example requests answered")
     return 1 if failed else 0

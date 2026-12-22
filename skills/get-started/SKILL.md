@@ -108,8 +108,8 @@ When someone asks what VAKYN could make possible in their app and has no step in
 1. Check the key is set without printing it: `[ -n "$VAKYN_API_KEY" ] && echo set`. Not set →
    load `~/.config/vakyn/env`, or go back to [steps 1–3](#get-started). Base URL: `VAKYN_BASE_URL`,
    or `https://api.vakyn.com`. One request needs no cost estimate, but it does need a balance.
-2. Start from [examples/first-call.request.json](examples/first-call.request.json): one question of
-   each type over a short support ticket. Replace the state and questions with the person's own case.
+2. Start from [examples/first-call.request.json](examples/first-call.request.json): a noul, choice,
+   score, extract (`span`) and estimate over a short support ticket. Use the person's own case.
 3. Run the [pre-send checklist](references/checklist.md) on the request.
 4. Send it with what the machine has. Check first (`command -v curl python3 node`):
    - curl: [examples/first-call.sh](examples/first-call.sh)

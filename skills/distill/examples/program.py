@@ -74,25 +74,25 @@ class Result:
 # The agent's final output schema, compiled to questions: enum -> choice, bool -> noul.
 INTAKE_QUESTIONS = {
     "route": {"type": "choice", "instructions": "What kind of email is state.email? state.portal_documents lists what the sender uploaded to our supplier portal.", "criteria": {
-        "new_application": "A company asks to become our supplier: it offers to supply us and applies, or says its documents are in the portal",
+        "new_application": "A company offers to supply us and its documents are uploaded or in our portal, or it asks to become our supplier or bids for a contract",
         "existing_supplier_change": "A supplier already on file asks to change its details, bank account or contacts",
         "invoice_or_payment": "An invoice, a payment reminder or a question about a payment",
-        "sales_pitch": "Marketing that does not apply to become a supplier: a demo invitation, a discount, a newsletter",
-        "other": "None of these, or it cannot be told from the email"}},
-    "category": {"type": "choice", "instructions": "What will the company in state.email supply?", "criteria": {
-        "goods": "Physical products delivered to us: materials, parts, tools, packaging",
-        "services": "Work done on our sites or for our staff: cleaning, catering, maintenance, consulting",
-        "software": "Licenses, hosted tools or data services",
-        "logistics": "Transport, storage or customs handling of goods",
-        "unclear": "The email does not say what it will supply"}},
+        "sales_pitch": "Marketing with no documents uploaded: a demo invitation, a discount, a newsletter",
+        "other": "None of these: a job application, a complaint, spam, or too little text to tell"}},
+    "category": {"type": "choice", "instructions": "What does the company in state.email offer to supply us?", "criteria": {
+        "goods": "Physical products we buy, delivered to us: materials, parts, tools, equipment, packaging",
+        "services": "Work people do on our sites or for our staff: cleaning, catering, maintenance, consulting; not software",
+        "software": "Software licenses, hosted or cloud tools, data services",
+        "logistics": "Transport, storage or customs handling of goods we own; not a seller delivering its own products",
+        "unclear": "The email names no product or service"}},
     "handles_personal_data": {"type": "noul",
         "instructions": "Will the company in state.email handle personal data about our people (staff, customers)?",
         "criteria": {"true": "It will receive or store records about people: employee or customer records, payroll, HR data, contact lists",
                      "false": "It works with goods, premises, company data or anonymous figures; serving or meeting our staff is not handling their data"}},
     "nonstandard_terms": {"type": "noul",
-        "instructions": "Do the payment terms in state.payment_terms differ from our standard terms (payment 30 days, 45 days after invoice)?",
-        "criteria": {"true": "Shorter than 30 days, payment before delivery, a deposit or part paid in advance, or an early-payment discount",
-                     "false": "Payment 30 or 45 days after invoice, monthly or yearly invoicing included"}},
+        "instructions": "Do the payment terms in state.payment_terms differ from our standard terms? Standard: the whole amount is paid 30 or 45 days after the invoice.",
+        "criteria": {"true": "Some of the amount is due sooner than 30 days after the invoice or delivery: payment in advance or on delivery, a deposit or a share up front, terms shorter than 30 days, or an early-payment discount",
+                     "false": "The whole amount is due 30 or 45 days after the invoice or delivery (net 30, net 45), however often invoices are sent"}},
 }
 
 SIFT_RUBRIC = {

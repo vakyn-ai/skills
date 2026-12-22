@@ -20,7 +20,7 @@ VAKYN Cloud.
 | Streaming and batch | no streaming, no batch endpoint: send independent requests concurrently (a thread pool, `Promise.all`) | batch or streaming calls, `AsyncTypeSafeClient` with `asyncio.gather`; replace with bounded concurrency (`batch` skill for files and tables) |
 | Cost | per input token from a prepaid balance (output free, errors free); price from `GET /v1/models`, never from memory | code reading `usage.cost` or gateway cost metadata (no such field); `usage.input_tokens` is there |
 | Speed | measure it in the side-by-side run | timeouts sized for the old service (the TypeSafe SDKs used 10 s per attempt); set one on every call |
-| Answers | a different model: answers can differ from the old service; the same input gives the same answer, with confidences that can move by about 0.01 between calls | anything that assumes the same numbers; thresholds tuned on the old model must be checked again |
+| Answers | a different model: answers can differ from the old service; sent one at a time, the same input gives the same numbers; with requests in flight, unsure answers can move | anything that assumes the same numbers; thresholds tuned on the old model must be checked again |
 | Request id | the `x-vakyn-request-id` response header | logs keyed on the old provider's ids (`id`, `generationId`, the SDKs' `request_id`) |
 
 VAKYN also answers `extract` and `estimate` questions and can return `evidence` on the same call;

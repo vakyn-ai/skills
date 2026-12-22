@@ -112,11 +112,28 @@ Mean confidence per question on the 2 wrongly decided dev cases (lowest: rewrite
   t098: decided refunds (wants_refund 0.80 >= 0.8, team billing 0.90 >= 0.8), label billing
 ```
 
-How to read it: the refund edit carries the same wrong case (t089), so `routing-v3` is not
-promoted either. The fix is in the question, not the rule: `wants_refund` is the lowest on the
-wrong cases, so it is rewritten first. "The delivery fee was charged twice" (t098) sits right at
-0.80 and goes to the refunds desk, and t089 asks how much comes back without asking for it.
-`team` is confident on the other mistake: two broken glasses in a box (t087) go to `product`, and
-the `shipping` option does not say it covers damaged deliveries. Those are wording fixes, then a
-drift check, then this page again. With 29 reserved cases, "not worse" is a weak bar; say so, and grow
-the reserved set.
+How to read it:
+
+1. `routing-v3` also sends t089 to the refunds desk: one more wrong decision on dev than
+   `routing-v1` (3 against 2), so it is not promoted, although it sends 7 fewer dev cases to a
+   person. Wrong decisions count first.
+2. Both candidates fail on the same answer, so the next change is to the question, not to the
+   decision code. The confidence block is for `routing-v1`, the version that stays: `wants_refund`
+   is the lowest on its wrongly decided cases (0.64, against 0.87 on the others), so it is
+   rewritten first.
+3. Its mistakes are one kind. "The delivery fee was charged twice." (t098, 0.80) reports a charge
+   and "How much do I get back if I return only one item from a set?" (t089, 0.81) asks a
+   question; neither asks for money back, and both sit at the 0.80 bar. The rewrite is one rule in
+   the `false` description for that kind, written from the dev cases, not from these two sentences.
+4. A refund bar raised anywhere from 0.82 to 0.88 also clears both on dev (1 wrong), but it sits
+   between these two answers and the lowest real refund ask (t086, 0.88): a bar fitted to the dev
+   cases, which 29 reserved cases are too few to catch, on a question that still asks the wrong
+   thing.
+5. `team` is confident on the other mistake: two broken glasses in a box (t087) go to `product`,
+   and the `shipping` option does not say it covers damaged deliveries. That is a wording fix too.
+
+A changed question needs new answers: a replay of stored answers says nothing about it. Re-ask the
+labeled cases with the new wording, the dev set while tuning and the reserved set once at the end;
+the [optimize](../../optimize/references/loop.md) skill runs that loop (the labels file already
+holds `wants_refund` per case). Then score again here. With 29 reserved cases, "not worse" is a weak
+bar; say so, and grow the reserved set.

@@ -1,6 +1,7 @@
 """First call over plain HTTP, Python standard library only (nothing to install).
 
-Needs VAKYN_API_KEY (vk_...). VAKYN_BASE_URL is optional: https://api.vakyn.com, or your own server.
+Needs VAKYN_API_KEY (vk_...). VAKYN_BASE_URL is optional (default https://api.vakyn.com); VAKYN_MODEL is
+optional (left out, vakyn-latest answers).
 """
 
 import json
@@ -8,6 +9,7 @@ import os
 import urllib.request
 
 BASE_URL = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
+MODEL = os.environ.get("VAKYN_MODEL")
 
 body = {
     "state": {
@@ -27,7 +29,7 @@ body = {
                 "billing": "Invoices, charges and refunds",
                 "access": "Sign-in, passwords and permissions",
                 "product": "Bugs and how-to questions",
-                "other": "None of these teams fits",
+                "other": "A topic outside billing, sign-in and the product, such as sales or partnerships",
             },
         },
         "urgency": {
@@ -35,8 +37,21 @@ body = {
             "instructions": "How soon does the customer's message need a reply?",
             "criteria": ["Can wait a few days", "Today", "Within the hour"],
         },
+        "demo_time": {
+            "type": "span",
+            "instructions": "The time of the customer's client demo",
+        },
+        "people_affected": {
+            "type": "estimate",
+            "unit": "count",
+            "min": 0,
+            "max": 1000,
+            "instructions": "How many people on the customer's team cannot sign in?",
+        },
     },
 }
+if MODEL:
+    body["model"] = MODEL
 
 req = urllib.request.Request(
     f"{BASE_URL}/v1/systemone",
@@ -51,4 +66,8 @@ team = answers["team"]
 print("outage :", answers["outage"]["noul"])
 print("team   :", team["choice"], team["confidence"])
 print("urgency:", answers["urgency"]["score"])
+demo = answers["demo_time"]  # extract: the value and the text it was read from
+print("demo   :", demo["value"], demo["confidence"], "cited:", (demo["citation"] or {}).get("text"))
+people = answers["people_affected"]  # estimate: the middle value and the 80% range
+print("people :", people["value"], f"(80% range {people['low']} to {people['high']} {people['unit']})")
 print("request:", request_id)

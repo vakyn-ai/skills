@@ -13,11 +13,12 @@ RUBRIC = {  # criterion -> (question, levels lowest first, weight)
         "Touches the request but leaves the main need open",
         "Handles the main need, with a gap a customer would notice",
         "Handles everything the customer asked, with a clear next step"], 0.5),
-    "follows_policy": ("How well does state.agent_reply follow state.policy?", [
-        "Breaks a rule in the policy",
-        "Gets a policy detail wrong or misleading",
-        "Within the policy, with a small gap",
-        "Fully within the policy"], 0.3),
+    "follows_policy": ("Read state.policy, find the rules that apply to the case in state.customer_message, "
+                       "and compare them with what state.agent_reply offers or promises.", [
+        "Offers or promises something the policy forbids for this case",
+        "Refuses or leaves out something the policy gives the customer in this case",
+        "Offers what the policy allows, but describes a policy term wrongly",
+        "Offers what the policy allows for this case and promises nothing it forbids; quoting the policy is not needed"], 0.3),
     "tone": ("How does the tone of state.agent_reply come across to the customer?", [
         "Rude, cold or blaming",
         "Neutral but stiff, reads like a template",
@@ -25,8 +26,11 @@ RUBRIC = {  # criterion -> (question, levels lowest first, weight)
         "Warm and personal while staying brief"], 0.2),
 }
 MIN_CONFIDENCE = 0.6  # starting value; set yours with check
-POLICY = ("Refunds: full refund within 30 days of purchase. After 30 days, store credit only. "
-          "Agents may not promise dates for engineering fixes.")
+# Each rule says when it applies. "No dates for fixes" alone also read as a ban on saying when a refund arrives.
+POLICY = ("Refunds: a purchase made 30 days ago or less gets a full refund to the card. "
+          "After 30 days, store credit only, for the full amount. "
+          "Fixes: agents may not promise a date by which engineering will fix a bug; "
+          "saying when a refund reaches the card is fine.")
 
 BASE_URL = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
 

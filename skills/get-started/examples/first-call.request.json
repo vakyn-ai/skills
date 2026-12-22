@@ -16,13 +16,24 @@
         "billing": "Invoices, charges and refunds",
         "access": "Sign-in, passwords and permissions",
         "product": "Bugs and how-to questions",
-        "other": "None of these teams fits"
+        "other": "A topic outside billing, sign-in and the product, such as sales or partnerships"
       }
     },
     "urgency": {
       "type": "score",
       "instructions": "How soon does the customer's message need a reply?",
       "criteria": ["Can wait a few days", "Today", "Within the hour"]
+    },
+    "demo_time": {
+      "type": "span",
+      "instructions": "The time of the customer's client demo"
+    },
+    "people_affected": {
+      "type": "estimate",
+      "unit": "count",
+      "min": 0,
+      "max": 1000,
+      "instructions": "How many people on the customer's team cannot sign in?"
     }
   }
 }

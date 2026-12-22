@@ -87,9 +87,11 @@ the request named `vakyn-latest` or left `model` out.)
 - `choice`: the top option, its `confidence`, and `probabilities` over every option.
 - `score`: the probability-weighted level (fractional), the `legend`, and `probabilities` per level.
   Round or threshold it in code; the top level is `max(probabilities)`.
-- Values are rounded to 2 decimals. Answers are not sampled: the same input gives the same answer,
-  but confidences and evidence scores can move by about 0.01 between calls. Keep thresholds away
-  from knife-edges, and compare stored answers with a small tolerance, never for exact equality.
+- Values are rounded to 2 decimals. Answers are not sampled: sent one at a time, the same request
+  gives the same numbers. With several requests in flight they can move, most on unsure answers
+  (measured up to 0.10 on a 0.56 answer with 4 in flight; sure answers barely moved). Keep
+  thresholds away from knife-edges, and compare stored answers with a tolerance, never for exact
+  equality.
 
 ## Extract
 

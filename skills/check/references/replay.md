@@ -99,8 +99,8 @@ requests, so it spends nothing; recording the answers in the first place is what
 
 - **Storing only the pick or the outcome.** A new threshold needs the probabilities.
 - **Replaying across a question change.** Stale answers give confident nonsense; check the hashes.
-- **Comparing a re-asked answer exactly.** The same input gives the same answer, but confidences can
-  move by about 0.01 between calls. A case that sits within 0.01 of a threshold can flip when it is
-  asked again; compare re-asked answers with a small tolerance (drift check), never digit by digit.
+- **Comparing a re-asked answer exactly.** Sent one at a time, the same input gives the same numbers, but
+  with requests in flight an unsure answer can move by up to about 0.1. A case near a threshold can
+  flip when it is asked again; compare re-asked answers with a small tolerance (drift check), never digit by digit.
 - **Thresholds as literals in code.** Nobody can tell which version decided a case.
 - **Promoting because outcomes changed.** Changed is not better; labels decide.

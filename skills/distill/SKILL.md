@@ -76,17 +76,18 @@ patterns, and the `check` pages for
 | [sop.sample.md](examples/sop.sample.md) | the written procedure the agent follows |
 | [traces.sample.jsonl](examples/traces.sample.jsonl) | ten agent runs: tool calls, results, errors, cost, latency, label, notes |
 | [step-map.md](examples/step-map.md) | the step map, triage and early stops, rubric check |
-| [classify.request.json](examples/classify.request.json) | route + classify from the output schema, one request; real answer: route unsure (`other` 0.40), `software` 0.78, personal data 0.93 |
+| [classify.request.json](examples/classify.request.json) | route + classify from the output schema, one request; real answer: route unsure (`new_application`, confidence 0.61), `software` 0.89, personal data 0.93 |
 | [sift.request.json](examples/sift.request.json) | one `noul` per screening match; real answers 0.99, 1.00, 0.00: two kept, one dropped |
 | [pick.request.json](examples/pick.request.json) | one kept match or none, with its registry record; real answer `none_of_these` 1.00 |
 | [program.py](examples/program.py) | the program: code, VAKYN, a stubbed look-up agent, escalation, decision records, `--replay` |
 | [rollout.md](examples/rollout.md) | the staged plan, promotion rule and batch report |
 
-Answers from VAKYN v2. The program on the ten sample cases: five handled, all five outcomes equal
-to the labels; five went back to the agent on an unsure answer (route or category below its
-threshold, or `nonstandard_terms` in the unsure band). 1.4 VAKYN requests and 0.1 look-ups per case
-against 5.6 agent tool calls. Those ten are its development set: its questions were fixed
-while looking at them, so this proves the plumbing, not the accuracy.
+Answers from VAKYN v2. The program on the ten sample cases: seven handled, all seven outcomes
+equal to the labels; three went back to the agent on an unsure answer (route below its threshold
+on two, category on one). 1.4 VAKYN requests and 0.1 look-ups per case against 5.6 agent tool
+calls. Before the wording fixes in [step-map.md](examples/step-map.md#rubric-check-per-decision),
+five went back. Those ten are its development set: its questions were fixed while looking at
+them, so this proves the plumbing, not the accuracy.
 
 ## Rules
 
