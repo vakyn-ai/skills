@@ -93,8 +93,8 @@ Show, in this order:
 
 - **Agreement is not accuracy.** Both can be wrong the same way. When a person's label exists,
   compare to the label.
-- **Never rerun to get a better-looking answer.** Sent alone, the same request gives
-  the same numbers; under load an unsure answer can move a little, never toward a better story. A change to the question is
+- **Never rerun to get a better-looking answer.** The same request can move an
+  unsure answer a little, more under load; a rerun is noise, never a better story. A change to the question is
   a new test; keep both results.
 - **Keep every answer.** Do not drop odd records from the count.
 - **Stop before the full batch.** Show the report and let the person decide.

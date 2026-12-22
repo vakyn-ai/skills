@@ -95,8 +95,8 @@ A plan or report for a drift check always says, in plain words:
    trust, each stored with the version from the `model` field (`vakyn-2`), question text hash and
    request id (so a later run shows what changed).
 2. **Concurrency 1 or 2** for the save and every re-run, the same way each time.
-3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift. Sent one at a time,
-   the same input gives the same numbers; with requests in flight, unsure answers can move
+3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift. Unsure answers can
+   move a little between calls, more with requests in flight
    ([API reference](../get-started/references/api.md)); never expect identical scores.
 4. **Report**: picks changed, mean change, threshold crossings, picks per option, changed records
    biggest first; pass or fail against limits the person sets.
@@ -136,8 +136,8 @@ item, status and fix, then the code changes.
 
 - **Agreement is not accuracy.** Two models can be wrong the same way. When a person's label
   exists, compare to the label.
-- **Never rerun to get a better-looking answer.** Sent alone, the same request gives the same
-  numbers; under load an unsure answer can move. A changed question is a new test; keep both results.
+- **Never rerun to get a better-looking answer.** The same request can move an unsure
+  answer a little, more under load. A changed question is a new test; keep both results.
 - **Keep every answer.** No dropping odd records from counts or tables.
 - **Ask before data leaves the machine or money is spent.** Wait for the yes; no paid chat-model
   call, no run beyond a handful of VAKYN Cloud requests and no full batch without it. VAKYN Cloud

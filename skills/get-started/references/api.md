@@ -87,12 +87,12 @@ the request named `vakyn-latest` or left `model` out.)
 - `choice`: the top option, its `confidence`, and `probabilities` over every option.
 - `score`: the probability-weighted level (fractional), the `legend`, and `probabilities` per level.
   Round or threshold it in code; the top level is `max(probabilities)`.
-- Values are rounded to 2 decimals. Answers are not sampled: sent one at a time, the same request
-  gives the same numbers. With several requests in flight they can move, most on unsure answers
-  (one request, 5 calls alone and 5 with 4 in flight: an unsure noul moved between 0.56 and 0.66,
-  a score by 0.02, and the sure answers at 0 and 1 did not move; no answer crossed 0.5). Keep
-  thresholds away from knife-edges, and compare stored answers with a tolerance, never for exact
-  equality.
+- Values are rounded to 2 decimals. Answers are not sampled, but the numbers can move a little
+  between calls, most on unsure answers and most with several requests in flight. On one request
+  checked on 2026-12-22, an unsure noul stayed between 0.56 and 0.59 when sent one at a time and
+  between 0.56 and 0.66 with 4 to 8 in flight; a score moved by 0.02; the sure answers at 0 and 1
+  did not move, and no answer crossed 0.5. Keep thresholds away from knife-edges, and compare
+  stored answers with a tolerance, never for exact equality.
 
 ## Extract
 

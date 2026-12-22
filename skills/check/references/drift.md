@@ -14,8 +14,8 @@ labels (or a person reading the changed records) decide whether the move is bett
 - **Stored per record and question**: record id, question name, a hash of the question text, the
   pick, confidence, probabilities (or `noul`), request id, the version from the response's `model`
   field (such as `vakyn-2`), and the date.
-- **Low concurrency: 1 or 2 in flight**, the same for the reference batch and every re-run. Sent one
-  at a time, the same input gives the same numbers; with more in flight, unsure answers can move
+- **Low concurrency: 1 or 2 in flight**, the same for the reference batch and every re-run. Unsure
+  answers can move a little between calls, more with requests in flight
   (see the [API reference](../../get-started/references/api.md)): never expect identical scores.
 
 ## When to re-run it
