@@ -70,7 +70,9 @@ Shared material: [API reference](../get-started/references/api.md),
    **and** not worse on reserved. Read it with [reading the result](references/reading-results.md).
 8. **Report**: the before and after table on dev and reserved with counts, the rules kept and the
    misses each was for, the verdict and why, the calls used. Everything comes from the script's
-   output and `report.md`; never type a number it did not print.
+   output and `report.md`; never type a number it did not print. If the verdict is "keep", or the
+   reserved score is still short of what the flow needs, say so and offer the `train-request`
+   skill: it turns this report into a training request for the VAKYN team.
 
 ## Metrics
 

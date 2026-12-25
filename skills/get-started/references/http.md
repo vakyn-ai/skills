@@ -1,8 +1,10 @@
 # Calling VAKYN from code
 
 VAKYN answers on one HTTP endpoint: `POST /v1/systemone` with a JSON body. Any language with an HTTP
-client calls it; there is nothing to install. The examples below use the Python standard library,
-TypeScript's built-in `fetch`, and curl.
+client calls it; there is no VAKYN package to install. The examples below use the Python standard library,
+TypeScript's built-in `fetch`, Go's `net/http`, Rust's `reqwest`, and curl. Full Go and Rust pages,
+with retries and concurrency: [vakyn.com/docs/go](https://vakyn.com/docs/go),
+[vakyn.com/docs/rust](https://vakyn.com/docs/rust).
 
 ## Two variables
 
@@ -53,7 +55,7 @@ answers = decide(
         "team": {"type": "choice", "instructions": "Which team should handle the ticket?",
                  "criteria": {"billing": "Charges, invoices, refunds",
                               "access": "Sign-in and permissions",
-                              "other": "None of these fits"}},
+                              "other": "Anything else, such as sales or the product"}},
         "refund": {"type": "noul", "instructions": "Does the ticket ask for money back?"},
         "urgency": {"type": "score", "instructions": "How soon does the ticket need a reply?",
                     "criteria": ["Can wait", "Today", "Within the hour"]},
@@ -79,12 +81,55 @@ async function decide(state: unknown, questions: Record<string, unknown>) {
 const answers = await decide({ ticket: ticketText }, {
   team: { type: "choice", instructions: "Which team should handle the ticket?",
           criteria: { billing: "Charges, invoices, refunds", access: "Sign-in and permissions",
-                      other: "None of these fits" } },
+                      other: "Anything else, such as sales or the product" } },
   refund: { type: "noul", instructions: "Does the ticket ask for money back?" },
   urgency: { type: "score", instructions: "How soon does the ticket need a reply?",
              criteria: ["Can wait", "Today", "Within the hour"] },
 });
 ```
+
+Go (standard library only):
+
+```go
+func decide(state any, questions map[string]any) (map[string]any, error) {
+	body, _ := json.Marshal(map[string]any{"state": state, "questions": questions})
+	req, _ := http.NewRequest("POST", baseURL+"/v1/systemone", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("VAKYN_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("VAKYN %d: %s", resp.StatusCode, raw)
+	}
+	var out struct{ Answers map[string]any }
+	return out.Answers, json.Unmarshal(raw, &out)
+}
+```
+
+Rust (`reqwest` with the `json` feature, `tokio`, `serde_json`):
+
+```rust
+async fn decide(client: &reqwest::Client, base: &str, state: Value, questions: Value) -> Result<Value, Box<dyn std::error::Error>> {
+    let resp = client
+        .post(format!("{base}/v1/systemone"))
+        .bearer_auth(std::env::var("VAKYN_API_KEY")?)
+        .json(&json!({ "state": state, "questions": questions }))
+        .send()
+        .await?;
+    if !resp.status().is_success() {
+        return Err(format!("VAKYN {}: {}", resp.status(), resp.text().await?).into());
+    }
+    Ok(resp.json::<Value>().await?["answers"].take())
+}
+```
+
+Build the client once with a timeout (`reqwest::Client::builder().timeout(Duration::from_secs(30))`)
+and reuse it. Runnable first calls: [first_call.go](../examples/first_call.go),
+[first_call.rs](../examples/first_call.rs).
 
 Keys stay on the server: browser code calls the person's own backend, and the backend calls VAKYN.
 
@@ -149,7 +194,7 @@ async function decideWithRetry(state: unknown, questions: Record<string, unknown
 }
 ```
 
-Use a timeout of 30 seconds or more per attempt. On CPU, or with long documents and many
+Use a timeout of 30 seconds or more per attempt. With long documents and many
 questions, raise it rather than letting retries pile up.
 
 ## Many requests at once

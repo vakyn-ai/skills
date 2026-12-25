@@ -51,5 +51,5 @@ python3 ab2.py   # test 1b
 python3 ab3.py   # test 2b
 ```
 
-The run sends 104 requests. The same input gives the same answer; probabilities can move by
-about 0.01 between calls.
+The run sends 104 requests. Probabilities can move between calls, so a re-run will not
+match these numbers exactly.

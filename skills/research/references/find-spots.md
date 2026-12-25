@@ -21,6 +21,8 @@ then search for the wrapper's callers: each caller is a spot.
 | Vercel AI SDK | `generateText`, `generateObject`, `streamText`, `streamObject`, `from "ai"` |
 | LlamaIndex | `llm.complete`, `llm.chat`, `as_query_engine`, `RouterQueryEngine`, `LLMSingleSelector` |
 | OpenAI Agents SDK | `Agent(`, `Runner.run`, `handoffs=`, `@function_tool` |
+| Go | `openai-go`, `Chat.Completions.New`, `Responses.New`, `anthropic-sdk-go`, `Messages.New`, `sashabaranov/go-openai`, `CreateChatCompletion`, `google.golang.org/genai`, `tmc/langchaingo`, `GenerateFromSinglePrompt` |
+| Rust | `async_openai`, `.chat().create(`, `rig::providers`, `.prompt(`, `genai::Client`, `exec_chat`, `ollama_rs`, `reqwest` posts to the URLs in the Raw HTTP row |
 | MCP clients | `ClientSession`, `list_tools`, `call_tool`, `mcpServers` |
 | Raw HTTP | `/v1/chat/completions`, `/v1/messages`, `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com` |
 | Others | `ollama`, `mistralai`, `cohere`, `groq`, `together`, `openrouter` |

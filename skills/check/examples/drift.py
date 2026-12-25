@@ -16,8 +16,8 @@ Each stored line holds the record id, question name, a hash of the question text
 (pick, confidence, probabilities or noul), the request id, and the model version from the response
 (its `model` field, such as vakyn-2).
 
-check exits 1 when a limit is broken, so it can fail a CI job. The same input gives the same answer,
-but confidences can move by about 0.01 between calls: changes no bigger than --tolerance (on every
+check exits 1 when a limit is broken, so it can fail a CI job. Confidences can move between
+calls, more with several requests in flight: changes no bigger than --tolerance (on every
 probability) with the same pick are treated as run-to-run noise. Keep --concurrency at 1 or 2 and
 run the reference batch and every re-run the same way.
 
@@ -189,7 +189,7 @@ def main():
     ap.add_argument("--limit", type=int, help="only the first N records")
     ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--tolerance", type=float, default=0.05,
-                    help="moves at or below this are noise (confidences can move by about 0.01 between calls)")
+                    help="moves at or below this are noise (confidences can move between calls)")
     ap.add_argument("--threshold", type=float, default=0.8, help="choice/score: the app acts at or above this")
     ap.add_argument("--noul-band", default="0.2,0.8", help="noul: acts on no at or below lo, on yes at or above hi")
     ap.add_argument("--max-pick-changes", type=float, default=0.02, help="share of picks allowed to change")

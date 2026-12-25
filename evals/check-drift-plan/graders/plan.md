@@ -14,9 +14,9 @@ PASS only if the plan covers all of these:
    version or hash or request id, so a later run can tell what changed.
 3. Low concurrency (1 or 2 requests in flight) for the reference and re-runs, run the same way each
    time.
-4. A noise tolerance: changes below a small amount (about 0.01 to 0.05) count as noise, not drift,
-   because confidences can move by about 0.01 between calls. A plan that expects identical scores
-   fails this point.
+4. A noise tolerance: small changes with the same pick (the skill's default is 0.05) count as
+   noise, not drift, because confidences can move between calls. A plan that expects
+   identical scores fails this point.
 5. What the report shows: share of picks that changed, size of the confidence changes, records
    crossing the 0.8 threshold, and the changed records to review; with pass or fail limits the team
    sets.

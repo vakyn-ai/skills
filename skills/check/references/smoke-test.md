@@ -42,7 +42,7 @@ network, running VAKYN on their own servers is set up with VAKYN: vakyn.com/cont
 
 ## 4. Write the script into their project
 
-Write it in their language (Python or TypeScript) with plain HTTP calls, in their repo (for
+Write it in their language (Python, TypeScript, Go or Rust) with plain HTTP calls, in their repo (for
 example `scripts/vakyn_smoke_test.py`). Template: [smoke_test.py](../examples/smoke_test.py), with
 the request [smoke-test.request.json](../examples/smoke-test.request.json). In TypeScript use
 the built-in `fetch` the same way ([HTTP guide](../../get-started/references/http.md)).
@@ -93,8 +93,8 @@ Show, in this order:
 
 - **Agreement is not accuracy.** Both can be wrong the same way. When a person's label exists,
   compare to the label.
-- **Never rerun to get a better-looking answer.** The same request can move an
-  unsure answer a little, more under load; a rerun is noise, never a better story. A change to the question is
+- **Never rerun to get a better-looking answer.** The same request can come back
+  with different numbers, more under load; a rerun is noise, never a better story. A change to the question is
   a new test; keep both results.
 - **Keep every answer.** Do not drop odd records from the count.
 - **Stop before the full batch.** Show the report and let the person decide.

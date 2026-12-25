@@ -128,7 +128,7 @@ class Voice(unittest.TestCase):
 # Public text and code must not assume a server on the reader's machine: VAKYN Cloud is the only
 # target. Add a file here only if it must name the local address.
 LOCAL_ADDRESS_ALLOWED: set = set()
-TEXT_SUFFIXES = {".md", ".py", ".ts", ".sh", ".yml", ".yaml", ".json", ".jsonl", ".csv", ".txt"}
+TEXT_SUFFIXES = {".md", ".py", ".ts", ".go", ".rs", ".sh", ".yml", ".yaml", ".json", ".jsonl", ".csv", ".txt"}
 
 
 class CloudFirst(unittest.TestCase):
@@ -212,6 +212,19 @@ class ExampleRequests(unittest.TestCase):
             with self.subTest(file=str(f.relative_to(ROOT))):
                 errors, _ = check(json.loads(f.read_text()))
                 self.assertEqual(errors, [])
+
+    def test_go_and_rust_first_calls_send_the_request_file(self):
+        examples = ROOT / "skills" / "get-started" / "examples"
+        want = json.loads((examples / "first-call.request.json").read_text())
+        go = (examples / "first_call.go").read_text()
+        rs = (examples / "first_call.rs").read_text()
+        bodies = {
+            "first_call.go": go.split("const request = `", 1)[1].split("`", 1)[0],
+            "first_call.rs": rs.split("let mut body = json!(", 1)[1].split("\n    });", 1)[0] + "}",
+        }
+        for name, text in bodies.items():
+            with self.subTest(file=name):
+                self.assertEqual(json.loads(text), want)
 
     def test_weak_examples_are_caught(self):
         # *.weak.json files are deliberate bad requests (questions before/after pairs):

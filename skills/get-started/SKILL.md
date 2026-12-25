@@ -30,7 +30,7 @@ for your own reasoning.
 | Save the key so every project, script and skill finds it | [Save the key](references/cloud.md#save-the-key) |
 | Make a first call | [First call](#first-call) below |
 | Know what the API accepts, returns and refuses | [API reference](references/api.md) |
-| Call it from Python, TypeScript or curl | [HTTP guide](references/http.md) |
+| Call it from Python, TypeScript, Go, Rust or curl | [HTTP guide](references/http.md) |
 | Fix an error: `401`, `402`, `422`, `429`, `503` | [API errors](references/api.md#errors) |
 | Read values out of a document, estimate a number, or see the sentences behind an answer | [Extract](references/api.md#extract), [estimate](references/api.md#estimate), [evidence](references/api.md#evidence) |
 | Classify many texts, match two lists, rank items, fill a JSON Schema, shorten a document | [Task endpoints](references/api.md#task-endpoints) |
@@ -111,10 +111,13 @@ When someone asks what VAKYN could make possible in their app and has no step in
 2. Start from [examples/first-call.request.json](examples/first-call.request.json): a noul, choice,
    score, extract (`span`) and estimate over a short support ticket. Use the person's own case.
 3. Run the [pre-send checklist](references/checklist.md) on the request.
-4. Send it with what the machine has. Check first (`command -v curl python3 node`):
+4. Send it in the language of the person's code, or with what the machine has
+   (`command -v curl python3 node go cargo`):
    - curl: [examples/first-call.sh](examples/first-call.sh)
    - Python: [examples/first_call.py](examples/first_call.py)
    - TypeScript: [examples/first_call.ts](examples/first_call.ts)
+   - Go: [examples/first_call.go](examples/first_call.go) ([docs](https://vakyn.com/docs/go))
+   - Rust: [examples/first_call.rs](examples/first_call.rs) ([docs](https://vakyn.com/docs/rust))
    A `401` means a wrong or missing key; `402`, an empty balance (top up in the console).
 5. Show the full answer and explain each field in one line. Point out the lowest-confidence answer
    and what more evidence in the state would change it.

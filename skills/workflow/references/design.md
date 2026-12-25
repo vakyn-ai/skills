@@ -46,7 +46,7 @@ available, say so and add a `not_enough_evidence` option instead of guessing.
 
 ## 4. The code
 
-Python or TypeScript, whichever the project uses, calling the API directly over HTTP
+Python, TypeScript, Go or Rust, whichever the project uses, calling the API directly over HTTP
 ([API reference](../../get-started/references/api.md)). Start from the closest pattern's example. Every
 design has:
 

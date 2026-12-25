@@ -9,7 +9,7 @@ The person has VAKYN questions that work on a few examples. This skill shows whe
 on the person's own records, how they compare with the chat model in use today, where to set the
 threshold for unsure answers, and what the code needs before production.
 
-Write small scripts **into the person's project**, in their language (Python or TypeScript, with
+Write small scripts **into the person's project**, in their language (Python, TypeScript, Go or Rust, with
 plain HTTP calls; see the [HTTP guide](../get-started/references/http.md)). The files in
 [examples/](examples/) are templates to adapt, not tools to run from these skills.
 
@@ -48,7 +48,9 @@ question change, replay and promotion after every rule or threshold change.
 5. Run it, stop at the sample size, keep every answer in a results file.
 6. Report agreement, accuracy against labels when they exist, every disagreement side by side,
    every unsure answer, measured time per call, chat-model cost and, on VAKYN Cloud, VAKYN's input
-   tokens. Then stop and let them decide.
+   tokens. Then stop and let them decide. Next steps to name when VAKYN falls short: a wrong
+   answer → `questions`; many labeled misses → `optimize`; still short after tuning →
+   `train-request`, so VAKYN is trained on cases like theirs.
 
 Before anything runs, send the plan ([plan message](references/smoke-test.md#5-before-running-the-plan-message)),
 and say in it, in these words: "agreement is not accuracy"; their labels decide who is right.
@@ -95,8 +97,8 @@ A plan or report for a drift check always says, in plain words:
    trust, each stored with the version from the `model` field (`vakyn-2`), question text hash and
    request id (so a later run shows what changed).
 2. **Concurrency 1 or 2** for the save and every re-run, the same way each time.
-3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift. Unsure answers can
-   move a little between calls, more with requests in flight
+3. **Noise tolerance** (0.05): smaller moves with the same pick are not drift. Answers can move
+   between calls, more with requests in flight
    ([API reference](../get-started/references/api.md)); never expect identical scores.
 4. **Report**: picks changed, mean change, threshold crossings, picks per option, changed records
    biggest first; pass or fail against limits the person sets.
@@ -136,8 +138,8 @@ item, status and fix, then the code changes.
 
 - **Agreement is not accuracy.** Two models can be wrong the same way. When a person's label
   exists, compare to the label.
-- **Never rerun to get a better-looking answer.** The same request can move an unsure
-  answer a little, more under load. A changed question is a new test; keep both results.
+- **Never rerun to get a better-looking answer.** The same request can come back with
+  different numbers, more under load. A changed question is a new test; keep both results.
 - **Keep every answer.** No dropping odd records from counts or tables.
 - **Ask before data leaves the machine or money is spent.** Wait for the yes; no paid chat-model
   call, no run beyond a handful of VAKYN Cloud requests and no full batch without it. VAKYN Cloud

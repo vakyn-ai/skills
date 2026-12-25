@@ -93,7 +93,7 @@ current.
 | `vakyn-2` | VAKYN v2; name it to stay on v2 when a newer version comes out |
 
 Every answer names the version that gave it in its `model` field. Prototypes can leave `model`
-out. Code that must give the same answers next month names `vakyn-2`, and moves to a new
+out. Code that must stay on the same model names `vakyn-2`, and moves to a new
 version only after a [drift check](../../check/references/drift.md) on its own cases.
 
 ## Cost

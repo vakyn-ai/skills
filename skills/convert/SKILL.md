@@ -1,6 +1,6 @@
 ---
 name: convert
-description: "Convert what someone already has into VAKYN calls plus Python or TypeScript code. Use for a chat-model prompt that sorts, routes, flags or rates (\"turn this triage prompt into VAKYN\"); an output schema (structured outputs, response_format, JSON mode, Pydantic, instructor, Zod, generateObject) whose enums, booleans and ratings become questions; or a tool pick for an EXISTING app's tool list (OpenAI, Anthropic, MCP). With side-by-side logging, a fallback for unsure answers, or a two-stage pick over 255 tools. New apps: workflow."
+description: "Convert what someone already has into VAKYN calls plus code in the project's language (Python, TypeScript, Go or Rust). Use for a chat-model prompt that sorts, routes, flags or rates (\"turn this triage prompt into VAKYN\"); an output schema (structured outputs, response_format, JSON mode, Pydantic, instructor, Zod, generateObject) whose enums, booleans and ratings become questions; or a tool pick for an EXISTING app's tool list (OpenAI, Anthropic, MCP). With side-by-side logging, a fallback for unsure answers, or a two-stage pick over 255 tools. New apps: workflow."
 ---
 
 # VAKYN convert: prompt, output schema or tool-calling app to VAKYN

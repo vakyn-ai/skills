@@ -122,7 +122,7 @@ Next: run the convert skill on the routing spot, then test it with the check ski
 | **Start** | `get-started` | Gets you going on VAKYN Cloud: console, balance, key saved on your machine, a first call. Checks if VAKYN fits. |
 | **Find** | `research` | Finds the decisions in your app or process and ranks them in `vakyn-research.md`. Changes nothing. |
 | **Build** | `questions` | Picks the question type (`noul`, `choice`, `score`, extract or `estimate`), writes options and levels, fixes a bad answer. |
-| | `convert` | Turns a prompt or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and Python or TypeScript code. |
+| | `convert` | Turns a prompt or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and code in your language (Python, TypeScript, Go, Rust). |
 | | `workflow` | Designs a new decision workflow: route, triage, pick a tool, check a claim, rate with a rubric, pick the best match, spot risk, guard an agent's calls, fill a form, and more. |
 | | `cascade` | A cheap chat model drafts, VAKYN checks the draft against its sources, only failed drafts go to the expensive model. |
 | | `judge` | Grades chat-model or agent outputs against your rubric, aligns it with your experts, runs in CI. |
@@ -157,8 +157,9 @@ A typical path:
   request and the code.
 - **Keep your key out of the chat.** It lives in `VAKYN_API_KEY`.
 
-Generated code calls the API over plain HTTP: Python's standard library, `fetch` in TypeScript, or
-curl. There is nothing to install.
+Generated code calls the API over plain HTTP: Python's standard library, `fetch` in TypeScript,
+`net/http` in Go, `reqwest` in Rust, or curl. Only Rust needs packages (`reqwest`, `tokio`,
+`serde_json`); the others install nothing.
 API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
 ## How we test it

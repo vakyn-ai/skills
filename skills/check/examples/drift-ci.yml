@@ -8,7 +8,7 @@
 #   vakyn/drift.py                from the check skill examples
 # It calls VAKYN Cloud (https://api.vakyn.com). Every run spends balance, so keep the batch small and
 # the paths narrow. The key is kept as the repo secret VAKYN_TEST_API_KEY. Never put the key in this file.
-# Confidences can move by about 0.01 between calls; --tolerance treats moves that small as noise.
+# Confidences can move between calls; --tolerance treats small moves with the same pick as noise.
 
 name: vakyn-drift
 

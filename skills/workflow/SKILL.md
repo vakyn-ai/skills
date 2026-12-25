@@ -1,6 +1,6 @@
 ---
 name: workflow
-description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, Python or TypeScript code, batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, rerank or best match, risk flags, form steps, fan-out, extracting a value or date by picking instead of generating, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence, or reading an invoice's values (extract) and checking the sums in code."
+description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, code (Python, TypeScript, Go or Rust), batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, rerank or best match, risk flags, form steps, fan-out, extracting a value or date by picking instead of generating, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence, or reading an invoice's values (extract) and checking the sums in code."
 ---
 
 # VAKYN workflow: design something new
@@ -65,7 +65,7 @@ mismatches to a person.
    each field under a plain name. No conclusions, no candidates that fail a hard rule
    ([design](references/design.md#3-the-state-builder)). Documents over 32,768 tokens: pick the
    relevant part in code, or split and combine ([long documents](references/long-documents.md)).
-6. **Write the code** in the project's language (Python or TypeScript), calling the API
+6. **Write the code** in the project's language (Python, TypeScript, Go or Rust), calling the API
    directly over HTTP (no package to install), starting from the pattern's example. Batch by [dependency and volume](references/batching.md):
    independent questions in one request; dependent steps as separate requests; many records
    concurrently with a cap and `429` retry.

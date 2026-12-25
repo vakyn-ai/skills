@@ -1,6 +1,6 @@
 # Write the program
 
-Write it in the person's stack: plain Python or TypeScript functions are the default. No
+Write it in the person's stack: plain functions in their language (Python, TypeScript, Go or Rust) are the default. No
 framework, workflow engine or DSL is needed; if they already use one (LangGraph, a job queue),
 each step becomes a node or a job with the same insides. Template:
 [program.py](../examples/program.py).
