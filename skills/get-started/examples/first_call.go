@@ -84,9 +84,15 @@ func main() {
 	if m := os.Getenv("VAKYN_MODEL"); m != "" {
 		body["model"] = m
 	}
-	payload, _ := json.Marshal(body)
+	payload, err := json.Marshal(body)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	req, _ := http.NewRequest("POST", base+"/v1/systemone", bytes.NewReader(payload))
+	req, err := http.NewRequest("POST", base+"/v1/systemone", bytes.NewReader(payload))
+	if err != nil {
+		log.Fatal(err)
+	}
 	req.Header.Set("Authorization", "Bearer "+os.Getenv("VAKYN_API_KEY"))
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
@@ -94,7 +100,10 @@ func main() {
 		log.Fatal(err)
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
 	if resp.StatusCode != http.StatusOK {
 		// 401: wrong or missing key. 402: empty balance. 400: the body says which field.
 		log.Fatalf("%d: %s", resp.StatusCode, raw)
@@ -107,6 +116,9 @@ func main() {
 		log.Fatal(err)
 	}
 	a := out.Answers
+	if a["outage"].Noul == nil || a["urgency"].Score == nil {
+		log.Fatal("response missing outage or urgency answer")
+	}
 	fmt.Println("outage :", *a["outage"].Noul)
 	fmt.Println("team   :", a["team"].Choice, a["team"].Confidence)
 	fmt.Println("urgency:", *a["urgency"].Score)
