@@ -7,7 +7,7 @@ VAKYN Cloud's API. Full reference: [vakyn.com/docs/api](https://vakyn.com/docs/a
 | Base URL | `https://api.vakyn.com` (no `/v1`) |
 | Key | from [vakyn.com/console/keys](https://vakyn.com/console/keys), starts with `vk_` |
 | `model` | optional: `vakyn-latest` (the default, always the newest version) or `vakyn-2` (VAKYN v2, pinned) |
-| Cost | per input token from a prepaid balance; output free, errors free |
+| Cost | per input token from a prepaid balance; output free; calls the API answers with an error cost nothing |
 | Load | 60 requests per second per key, then `429` |
 
 | Method | Path | Does |
@@ -20,8 +20,9 @@ VAKYN Cloud's API. Full reference: [vakyn.com/docs/api](https://vakyn.com/docs/a
 | `POST` | `/v1/compress` | Keep only the sentences that answer a query |
 | `GET` | `/v1/models` | List the models and aliases with live prices (no key needed) |
 
-Auth: `Authorization: Bearer vk_...`. Every response carries a request id (the
-`x-vakyn-request-id` header); log it. Calling it from code: [HTTP guide](http.md).
+Auth: `Authorization: Bearer vk_...`. Decision answers carry a request id (the
+`x-vakyn-request-id` header); log it. Refusals before the model runs (a bad key, a suspended
+organization, too many requests, a body that is not JSON) come without one. Calling it from code: [HTTP guide](http.md).
 There is no streaming and no general batch endpoint (only `/v1/classify` takes up to 128 texts at once): send independent requests concurrently instead.
 
 ## Request
@@ -44,7 +45,7 @@ There is no streaming and no general batch endpoint (only `/v1/classify` takes u
 ```
 
 - `model`: leave it out (`vakyn-latest` answers), or name `vakyn-2` to stay on v2 when a newer
-  version comes out. Any other name is a `400` with `model_not_found`.
+  version comes out. A name the API does not know gets a `400`.
 - `state`: a string, an object or an array; never null. Every question sees all of it.
 - `questions`: an object; the key is the question's name and the key you read the answer by.
   - `type`: `noul`, `choice`, `score`, an [extract](#extract) type (`span`, `number`, `integer`,
@@ -69,12 +70,12 @@ There is no streaming and no general batch endpoint (only `/v1/classify` takes u
   "model": "vakyn-2",
   "answers": {
     "outage":  {"type": "noul", "noul": 0.91, "stats": {}},
-    "team":    {"type": "choice", "choice": "access", "confidence": 0.89,
-                "probabilities": {"billing": 0.02, "access": 0.93, "product": 0.05}, "stats": {}},
-    "urgency": {"type": "score", "score": 1.86, "legend": {"0": "Can wait", "1": "Today", "2": "Within the hour"},
-                "probabilities": {"0": 0.01, "1": 0.12, "2": 0.87}, "confidence": 0.79, "stats": {}}
+    "team":    {"type": "choice", "choice": "access", "confidence": 0.93,
+                "probabilities": {"billing": 0, "access": 0.95, "product": 0.05}, "stats": {}},
+    "urgency": {"type": "score", "score": 1.75, "legend": {"0": "Can wait", "1": "Today", "2": "Within the hour"},
+                "probabilities": {"0": 0.01, "1": 0.22, "2": 0.77}, "confidence": 0.63, "stats": {}}
   },
-  "usage": {"input_tokens": 112, "output_tokens": 0},
+  "usage": {"input_tokens": 127, "output_tokens": 0},
   "assets_used": null
 }
 ```
@@ -87,7 +88,8 @@ the request named `vakyn-latest` or left `model` out.)
 - `choice`: the top option, its `confidence`, and `probabilities` over every option.
 - `score`: the probability-weighted level (fractional), the `legend`, and `probabilities` per level.
   Round or threshold it in code; the top level is `max(probabilities)`.
-- Values are rounded to 2 decimals. The numbers can move between calls, more with several
+- `noul`, `choice` and `score` values are rounded to 2 decimals; estimates to 3 significant
+  digits. The numbers can move between calls, more with several
   requests in flight. Keep thresholds away from knife-edges, and compare stored answers with a
   tolerance, never for exact equality.
 
@@ -186,10 +188,10 @@ job. Full pages: [vakyn.com/docs](https://vakyn.com/docs).
 | Endpoint | Request | Answer |
 |---|---|---|
 | `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255; 1–254 with `none_label`), optional `multi_label` or `none_label` (boolean, not both), `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one `{top_label, scores}` per text) |
-| `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance`, `floor` (default `0.5`) | `groups` (`left`, `right`, `confidence`, `pairs` with `left`, `right`, `probability`, plus `left_total`, `right_total` with `amount`), `unmatched` (`left`, `right`) |
-| `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels`, `k` (best k only, up to 255 items) | without `k`: `ranking` (`id`, `score`, `probabilities` per level); with `k`: `ranking` (`id`, `probability`); best first |
+| `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance` (default `0`), `floor` (default `0.5`) | `groups` (`left`, `right`, `confidence`, `pairs` with `left`, `right`, `probability`, plus `left_total`, `right_total` with `amount`), `unmatched` (`left`, `right`) |
+| `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels` (2–10 level descriptions, lowest first; default five, from "does not fit at all" to "fits perfectly", scores 0–4), `k` (best k only, up to 255 items) | without `k`: `ranking` (`id`, `score`, `probabilities` per level); with `k`: `ranking` (`id`, `probability`); best first |
 | `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation`, `probabilities`, or `items` (for arrays) per field (nested names joined with a dot) |
-| `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5) | `compressed` text, `kept` (`start`, `end`, `text`, `score`), `tokens` (`before`, `after`) |
+| `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5): neighbouring sentences kept on each side, default `0` | `compressed` text, `kept` (`start`, `end`, `text`, `score`), `tokens` (`before`, `after`) |
 
 - `classify`: `none_label` (`true`) works only without `multi_label`, adds the escape label `"none"`
   (so your own labels cannot be named `"none"`, and at most 254 are allowed). With
@@ -238,8 +240,8 @@ all that apply, or pass `"texts": [...]` for up to 128 texts):
 }
 ```
 
-`/v1/rank` (`k` mode returns `{"ranking": [{"id": "cv-1", "probability": 0.91}]}`; without `k`,
-each entry has `id`, `score`, `probabilities`):
+`/v1/rank` (with `k`, each `ranking` entry has `id` and `probability`; without `k`, `id`,
+`score` and `probabilities`). <!-- Real answer for this body: quote it after the v2 deploy. -->
 
 ```json
 {
@@ -271,7 +273,6 @@ each entry has `id`, `score`, `probabilities`):
 | State plus all questions | 65,536 tokens |
 | Options per `choice` | 1–255 |
 | Levels per `score` | 1–10 |
-| Request body | 64 MiB |
 | Input | text: a string, a JSON object or a JSON array |
 | Language | English; other languages untested: measure on your own cases first |
 | Requests per second | 60 per key |
@@ -282,14 +283,15 @@ Over a limit → `400`; nothing is cut. Rough size: 1 token ≈ 4 characters of 
 
 | Status | Means | Do |
 |---|---|---|
-| `400` | over a limit (`max_tokens_exceeded`), or an unknown model (`model_not_found`) | shrink the state, split questions, check `model` |
+| `400` | over a limit (`max_tokens_exceeded`, or a message such as "Too many texts"), an unknown model, or a body that is not JSON | shrink the state, split questions, check `model` and the JSON |
 | `401` | missing, wrong or revoked key | check the env variable |
 | `402` | no balance left (costs nothing) | top up or redeem a code at [vakyn.com/console/billing](https://vakyn.com/console/billing) |
+| `403` | the organization is suspended (`organization_suspended`) | write to support@vakyn.com |
 | `422` | body does not match the schema | run the pre-send checklist |
 | `429` | over 60 requests per second per key (`retry-after`) | wait and retry; lower concurrency |
 | `502` | the model service sent an answer that could not be read | log the request id; retry once |
 | `503` | model service not available | wait and retry |
 | `500` | server error | log the request id; retry once |
 
-Error bodies have a `detail` field, `{"error_type", "message"}` for VAKYN Cloud's own errors.
-VAKYN Cloud never charges for an error.
+Error bodies have a `detail` field: a plain message, or an object with an `error_type` and
+usually a `message`. Read both shapes. Calls the API answers with an error cost nothing.

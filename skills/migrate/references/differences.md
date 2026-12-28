@@ -18,7 +18,7 @@ VAKYN Cloud.
 | Retries | nothing retries for them: the HTTP function retries `408`, `429`, `5xx` and connection errors a few times, waiting `retry-after` seconds when given | code that relied on the old SDK's automatic retries (the TypeSafe SDKs retried these); hand-written loops stay bounded and honour `retry-after` |
 | Load | 60 requests per second per key, then `429` | concurrency settings tuned for another limit; keep under the new one |
 | Streaming and batch | no streaming, no batch endpoint: send independent requests concurrently (a thread pool, `Promise.all`) | batch or streaming calls, `AsyncTypeSafeClient` with `asyncio.gather`; replace with bounded concurrency (`batch` skill for files and tables) |
-| Cost | per input token from a prepaid balance (output free, errors free); price from `GET /v1/models`, never from memory | code reading `usage.cost` or gateway cost metadata (no such field); `usage.input_tokens` is there |
+| Cost | per input token from a prepaid balance (output free; calls the API answers with an error cost nothing); price from `GET /v1/models`, never from memory | code reading `usage.cost` or gateway cost metadata (no such field); `usage.input_tokens` is there |
 | Speed | measure it in the side-by-side run | timeouts sized for the old service (the TypeSafe SDKs used 10 s per attempt); set one on every call |
 | Answers | a different model: answers can differ from the old service; answers can move between calls, more with requests in flight | anything that assumes the same numbers; thresholds tuned on the old model must be checked again |
 | Request id | the `x-vakyn-request-id` response header | logs keyed on the old provider's ids (`id`, `generationId`, the SDKs' `request_id`) |

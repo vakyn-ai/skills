@@ -295,6 +295,12 @@ class ServerContract(unittest.TestCase):
         context = [m.le for m in self.v2.CompressRequest.model_fields["context"].metadata if hasattr(m, "le")][0]
         self.assertIn(f"(0–{context})", tasks)
         self.assertIn(f"{self.tasks.MAX_PAIRS:,} pairs", tasks)
+        # Defaults the docs name: compress context, match tolerance, rank levels.
+        self.assertIn(f"on each side, default `{self.v2.CompressRequest.model_fields['context'].default}`", tasks)
+        self.assertIn(f"`tolerance` (default `{self.tasks.MatchRequest.model_fields['tolerance'].default:g}`)", tasks)
+        n = len(self.tasks.RANK_LEVELS)
+        self.assertIn(f'from "{self.tasks.RANK_LEVELS[0]}" to "{self.tasks.RANK_LEVELS[-1]}", scores 0–{n - 1}', tasks)
+        self.assertIn(f"`levels` (2–{self.contract.MAX_SCORE_LEVELS} level descriptions", tasks)
 
     def test_task_endpoint_rules_are_documented_and_enforced(self):
         tasks = section(self.api, "Task endpoints")

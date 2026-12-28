@@ -98,8 +98,8 @@ version only after a [drift check](../../check/references/drift.md) on its own c
 
 ## Cost
 
-- Billing is per input token (`usage.input_tokens`), from the prepaid balance. Output is free and
-  errors cost nothing.
+- Billing is per input token (`usage.input_tokens`), from the prepaid balance. Output is free, and
+  calls the API answers with an error cost nothing.
 - Never write a price into text, code or a report from memory. Read it from `GET /v1/models`, or
   link [vakyn.com/docs/models](https://vakyn.com/docs/models).
 - Every question in a request is answered from one reading of the state, so put independent

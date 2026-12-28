@@ -50,7 +50,7 @@ install or run.
 
 1. Sign in at [vakyn.com/console](https://vakyn.com/console) with Google, GitHub or X.
 2. Add a balance under [Billing](https://vakyn.com/console/billing), or redeem a code. You pay per
-   input token; output is free and errors cost nothing. Prices: [vakyn.com/docs/models](https://vakyn.com/docs/models).
+   input token; output is free, and calls the API answers with an error cost nothing. Prices: [vakyn.com/docs/models](https://vakyn.com/docs/models).
 3. Create a key under [API keys](https://vakyn.com/console/keys). It starts with `vk_` and is shown once.
 
 Save it once, in a file only you can read, so every project, script and skill finds it:
