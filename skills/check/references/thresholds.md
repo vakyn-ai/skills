@@ -18,7 +18,7 @@ until the person's labeled records give the real number, and say they are starti
 | Tool pick in an existing app (`convert`) | `confidence >= 0.8` | below it: the chat model picks with the full tool list, as before |
 | Extract (scalar: `span`, `number`, `integer`, `datetime`, `duration`) | `confidence >= 0.8` (`>= 0.7` for internal or low-stakes fields) | below it, or `"value": null` on a required field (high confidence on `null` means sure the value is absent) |
 | Extract (`list`) | every `items[].confidence >= 0.8` | any item below `0.8`, any `items[].value` is `null`, empty list when at least one is expected, or a sum/count check fails |
-| `estimate` | `"open"` absent/false and `(high - low) / abs(value) <= 0.5` (for `value == 0` or `unit: "date"`, width within `0.25 * (max - min)` or your decision window, e.g. `<= 2` days for dates) | `"open": true` (clamped at a bound), range wider than that, or range straddles your action cut-off |
+| `estimate` | No fixed starting value: set it from the decision, in the estimate's own unit. Either the widest range the decision can accept (`high - low <= 4` hours; days for `unit: "date"`), or a yes/no against your own limit (act when `high` is under the $1,000 budget) | `"open": true` (the range ran into `min` or `max`), a range wider than your limit, or a range that straddles your cut |
 
 Labeled records needed:
 

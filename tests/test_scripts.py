@@ -245,8 +245,12 @@ class BatchTests(unittest.TestCase):
                      "eta", "eta_low", "eta_high", "eta_open"):
             self.assertIn(want, cols)
 
-        old_req = bcsv.REQUIRED_EXTRACT
+        old_req, old_limits = bcsv.REQUIRED_EXTRACT, bcsv.ESTIMATE_LIMITS
         bcsv.REQUIRED_EXTRACT = {"total"}
+        bcsv.ESTIMATE_LIMITS = {}
+        self.assertEqual(bcsv.missing_estimate_limits(qs), ["hours", "eta"])
+        bcsv.ESTIMATE_LIMITS = {"hours": {"max_width": 3}, "eta": {"max_width": 2}}
+        self.assertEqual(bcsv.missing_estimate_limits(qs), [])
         try:
             res_ok = {
                 "answers": {
@@ -290,8 +294,22 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(bsql._col_type("hours_open"), "INTEGER")
             self.assertEqual(bsql._col_type("lines"), "TEXT")
             self.assertEqual(bsql._col_type("eta"), "TEXT")
+            # A cut: sure when the whole range is on one side of the person's own limit.
+            hours_q = qs["hours"]
+            bcsv.ESTIMATE_LIMITS = {"hours": {"cut": 10}, "eta": {"cut": "2026-12-05"}}
+            est = lambda lo, v, hi: {"type": "estimate", "value": v, "low": lo, "high": hi, "unit": "hours"}  # noqa: E731
+            self.assertFalse(bcsv._estimate_unsure("hours", hours_q, est(2.0, 4.0, 8.0)))    # all under 10
+            self.assertFalse(bcsv._estimate_unsure("hours", hours_q, est(12.0, 15.0, 30.0)))  # all over 10
+            self.assertTrue(bcsv._estimate_unsure("hours", hours_q, est(6.0, 9.0, 14.0)))     # straddles 10
+            eta = {"type": "estimate", "value": "2026-12-03", "low": "2026-12-02", "high": "2026-12-04", "unit": "date"}
+            self.assertFalse(bcsv._estimate_unsure("eta", qs["eta"], eta))
+            self.assertTrue(bcsv._estimate_unsure("eta", qs["eta"], {**eta, "high": "2026-12-09"}))
+            self.assertTrue(bcsv._estimate_unsure("hours", hours_q, {**est(2.0, 4.0, 8.0), "open": True}))
+            bcsv.ESTIMATE_LIMITS = {}
+            with self.assertRaises(ValueError):
+                bcsv._estimate_unsure("hours", hours_q, est(2.0, 4.0, 8.0))
         finally:
-            bcsv.REQUIRED_EXTRACT = old_req
+            bcsv.REQUIRED_EXTRACT, bcsv.ESTIMATE_LIMITS = old_req, old_limits
 
     def test_batch_classify_single_multi_retry_and_fail_fast(self):
         bcls = load_module("batch_classify_mod", "skills/batch/examples/batch_classify.py")

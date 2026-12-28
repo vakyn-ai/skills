@@ -67,6 +67,11 @@ Per question, named after the question:
 | extract (`span`, `number`, …) | `total` (the value, empty when `null`), `total_confidence`, `total_cited` (the cited text) |
 | `estimate` | `hours` (the value), `hours_low`, `hours_high` (the 80% range), `hours_open` (true if clamped at a bound) |
 
+An estimate is unsure by the person's own limit, set in `ESTIMATE_LIMITS` before the run, in the
+estimate's unit: `{"hours": {"max_width": 4}}` (the widest range the decision accepts) or
+`{"hours": {"cut": 8}}` (unsure when the range straddles 8). `"open": true` is always unsure. The
+script refuses to start while an estimate question has no limit.
+
 Plus `unsure` (true or false), `unsure_why` (which questions), `request_id`, `input_tokens` (from `usage`; the cost), `error`. Keep the
 full probabilities only when the person asks; they are large and easy to recompute.
 

@@ -73,8 +73,13 @@ NOUL_YES, NOUL_NO = 0.8, 0.2                   # noul: act on yes at >= 0.8, on 
 ESCAPE = {"team": "other"}                     # an escape pick is unsure too
 EXTRACT_MIN_CONFIDENCE = 0.8                   # extract scalar and list items
 REQUIRED_EXTRACT = set()                       # question ids where null (or an empty list) is unsure
-ESTIMATE_MAX_REL_WIDTH = 0.5                   # (high - low) / abs(value) <= 0.5 for numeric estimates
-ESTIMATE_MAX_DATE_DAYS = 2                     # high - low <= 2 days for unit == "date"
+# Estimates: the person sets one limit per estimate question, in the estimate's own unit, before the run.
+#   {"max_width": 4}    the widest low-high range their decision can accept (days when unit is "date")
+#   {"cut": 1000}       a yes/no against their own limit, e.g. act only if high is under a 1,000 budget:
+#                       sure when the whole range is on one side of it ("YYYY-MM-DD" when unit is "date")
+# "open": true (the range ran into min or max) is always unsure. No default: with an estimate question
+# and no limit, the run stops before the first call.
+ESTIMATE_LIMITS = {}   # e.g. {"hours_to_fix": {"max_width": 4}}
 
 # ---- Load. ----
 # VAKYN Cloud takes 60 requests per second per key, summed over every process using the key.
@@ -170,27 +175,33 @@ def decide(state):
         time.sleep(wait)
 
 
-def _estimate_unsure(q, a):
+def missing_estimate_limits(questions=QUESTIONS):
+    """Estimate questions with no limit in ESTIMATE_LIMITS (the run refuses to start with any)."""
+    return [qid for qid, q in questions.items() if q["type"] == "estimate"
+            and not {"max_width", "cut"} & set(ESTIMATE_LIMITS.get(qid) or {})]
+
+
+def _estimate_unsure(qid, q, a):
+    limit = ESTIMATE_LIMITS.get(qid) or {}
+    if not {"max_width", "cut"} & set(limit):
+        raise ValueError(f"set ESTIMATE_LIMITS[{qid!r}]: the widest range or the cut the decision accepts")
     if a.get("open"):
         return True
-    lo, hi, val = a.get("low"), a.get("high"), a.get("value")
-    if lo is None or hi is None or val is None:
+    lo, hi = a.get("low"), a.get("high")
+    if lo is None or hi is None or a.get("value") is None:
         return True
-    if a.get("unit", q.get("unit")) == "date":
-        try:
-            d_lo = datetime.date.fromisoformat(lo)
-            d_hi = datetime.date.fromisoformat(hi)
-            return (d_hi - d_lo).days > ESTIMATE_MAX_DATE_DAYS
-        except (TypeError, ValueError):
+    try:
+        if a.get("unit", q.get("unit")) == "date":
+            lo, hi = datetime.date.fromisoformat(lo), datetime.date.fromisoformat(hi)
+            width = (hi - lo).days
+            cut = datetime.date.fromisoformat(limit["cut"]) if "cut" in limit else None
+        else:
+            width, cut = hi - lo, limit.get("cut")
+        if "max_width" in limit and width > limit["max_width"]:
             return True
-    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return cut is not None and lo < cut <= hi   # the range straddles the person's own limit
+    except (TypeError, ValueError):
         return True
-    width = abs(hi - lo)
-    if abs(val) > 0:
-        return width / abs(val) > ESTIMATE_MAX_REL_WIDTH
-    if q.get("min") is not None and q.get("max") is not None:
-        return width > 0.25 * (q["max"] - q["min"])
-    return False
 
 
 def to_columns(res, request_id, questions=QUESTIONS):
@@ -245,7 +256,7 @@ def to_columns(res, request_id, questions=QUESTIONS):
             row[f"{qid}_low"] = a.get("low")
             row[f"{qid}_high"] = a.get("high")
             row[f"{qid}_open"] = bool(a.get("open"))
-            if _estimate_unsure(q, a):
+            if _estimate_unsure(qid, q, a):
                 why.append(qid)
     row.update({
         "unsure": bool(why), "unsure_why": " ".join(why), "request_id": request_id,
@@ -412,6 +423,9 @@ def main():
                  "(VAKYN Cloud takes 60 requests per second per key)")
     if not os.environ.get("VAKYN_API_KEY"):
         sys.exit("VAKYN_API_KEY is not set")
+    if missing_estimate_limits():
+        sys.exit(f"Set ESTIMATE_LIMITS for {', '.join(missing_estimate_limits())}: the widest range, or the cut, "
+                 "the decision can accept, in the estimate's unit")
 
     rows = read_rows(a.input)
     ids = [r[ID_COLUMN] for r in rows]

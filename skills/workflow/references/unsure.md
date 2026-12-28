@@ -21,9 +21,10 @@ answer costs and who can fix it.
 | `score` | `confidence` below the setting, or a risky level has real probability | `s.confidence < MIN_CONFIDENCE or s.probabilities["3"] > 0.2` |
 | extract (scalar) | `confidence` below the setting, or `value` is `null` on a required field | `a.confidence < MIN_CONFIDENCE or a.value is None` |
 | extract (`list`) | any `items[].confidence` below the setting, `items[].value` is `None`, or a sum check fails | `min((i["confidence"] for i in a["items"]), default=0) < MIN_CONFIDENCE` |
-| `estimate` | range is too wide for the decision, or `"open": true` (bound hit) | `a.get("open") or (a["high"] - a["low"]) > MAX_WIDTH` |
+| `estimate` | range wider than the decision accepts, the range straddles your own cut, or `"open": true` (bound hit) | `a.get("open") or a["high"] - a["low"] > MAX_WIDTH` or `a["low"] < BUDGET <= a["high"]` |
 
-Starting values for `MIN_CONFIDENCE` and the estimate range width live on one page:
+Starting values for `MIN_CONFIDENCE` live on one page; `MAX_WIDTH` and `BUDGET` come from the
+decision itself, in the estimate's unit:
 [thresholds](../../check/references/thresholds.md#starting-values-and-sample-sizes).
 
 Escape options (`other`, `none`, `no_good_match`, `not_enough_evidence`, `needs_person`) are

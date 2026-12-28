@@ -25,7 +25,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from batch_csv import (ANSWER_COLUMNS, CONCURRENCY, EXTRACT_TYPES, MAX_CONCURRENCY, PILOT_ROWS, QUESTIONS,
-                       FatalAPIError, Progress, build_state, decide, to_columns)
+                       FatalAPIError, Progress, build_state, decide, missing_estimate_limits, to_columns)
 
 SOURCE, ID = "tickets", "ticket_id"
 RESULTS = "ticket_answers"
@@ -149,6 +149,9 @@ def main():
         sys.exit(f"concurrency above {MAX_CONCURRENCY}; lower it (VAKYN Cloud takes 60 requests per second per key)")
     if not os.environ.get("VAKYN_API_KEY"):
         sys.exit("VAKYN_API_KEY is not set")
+    if missing_estimate_limits():
+        sys.exit(f"Set ESTIMATE_LIMITS in batch_csv.py for {', '.join(missing_estimate_limits())}: the widest range, "
+                 "or the cut, the decision can accept, in the estimate's unit")
 
     db = sqlite3.connect(args.db)
     db.row_factory = sqlite3.Row
