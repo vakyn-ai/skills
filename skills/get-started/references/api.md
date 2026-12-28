@@ -229,6 +229,9 @@ all that apply, or pass `"texts": [...]` for up to 128 texts):
 }
 ```
 
+Answer: `{"top_label": "billing", "scores": {"billing": 0.95, "access": 0, "none": 0.05}}`, plus
+`model` and `usage` (48 input tokens).
+
 `/v1/match` (with `amount` and `tolerance`):
 
 ```json
@@ -240,8 +243,12 @@ all that apply, or pass `"texts": [...]` for up to 128 texts):
 }
 ```
 
+Answer: one group, `{"left": ["rc-1"], "right": ["bk-1"], "confidence": 0.99, "pairs": [{"left":
+"rc-1", "right": "bk-1", "probability": 0.99}], "left_total": 14.8, "right_total": 14.8}`, and
+nothing in `unmatched`.
+
 `/v1/rank` (with `k`, each `ranking` entry has `id` and `probability`; without `k`, `id`,
-`score` and `probabilities`). <!-- Real answer for this body: quote it after the v2 deploy. -->
+`score` and `probabilities`):
 
 ```json
 {
@@ -254,16 +261,21 @@ all that apply, or pass `"texts": [...]` for up to 128 texts):
 }
 ```
 
+Answer: `{"ranking": [{"id": "cv-1", "probability": 0.86}]}`.
+
 `/v1/compress`:
 
 ```json
 {
-  "document": "Section 1: Overview. Section 2: Refunds are issued within 14 days.",
+  "document": "Returns policy. You can return any item within 30 days of delivery. Items must be unused and in the original box. Refunds are issued to the original payment method within 14 days of us receiving the item. Shipping costs are not refunded unless the item arrived damaged. Gift cards cannot be returned.",
   "query": "How long do refunds take?",
-  "keep": 0.4,
-  "context": 1
+  "keep": 0.4
 }
 ```
+
+Answer: `compressed` is "Refunds are issued to the original payment method within 14 days of
+us receiving the item.", one `kept` entry (`start` 114, `end` 204, `score` 1), `tokens`
+`{"before": 63, "after": 20}`. With `"context": 1` the sentences on each side are kept too.
 
 ## Limits
 

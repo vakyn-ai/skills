@@ -155,5 +155,11 @@ it writes, [invoice-schema.extract.json](../examples/invoice-schema.extract.json
    requires a value go to the chat model or a person; sums are checked in code; the original model
    validates the result.
 
+A real run of the example (`--send`, 2026-12-28) read every scalar at 0.94 to 1 (`total` 2245.0,
+`issued` 2026-12-03, `payment_terms` P14D, `currency` GBP at 0.96) but returned only two of the
+three line amounts, 1840 and 360, each at 0.94: "Delivery: 45.00" was missed. The sum check
+(2,200 against a total of 2,245) sent the invoice to a person. Keep that check on every `list`
+field: item confidence does not show a missing item.
+
 A schema of judgments (categories, flags, ratings) stays on `/v1/systemone` (sections 2 to 4):
 there each option gets a description and an escape option.
