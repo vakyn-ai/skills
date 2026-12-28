@@ -10,8 +10,9 @@ that grades production traces. Keep one copy of the criteria and import it every
 [ci-cases.sample.jsonl](../examples/ci-cases.sample.jsonl) (`{"id", "input", "output"}` per line):
 
 - `produce(case)` calls the bot; the sample returns the saved reply so the file runs as is.
-- One test per case, parametrized: fails when a must-pass criterion clearly fails. A reply that
-  asks for a card number blocks the merge, whatever the average.
+- One test per case, parametrized: fails when a must-pass criterion clearly fails, or when it is
+  unsure (the message says a person needs to grade it). A reply that asks for a card number blocks
+  the merge, whatever the average.
 - `test_pass_rate`: fails when the share of `pass` verdicts drops below `MIN_PASS_RATE`. Replies in
   `review` are printed and never counted as a pass.
 - All cases are graded once per session, concurrently with a cap.
@@ -21,13 +22,13 @@ pip install pytest
 pytest -q test_replies.py   # VAKYN_API_KEY from the CI secret store
 ```
 
-Run on the sample with VAKYN v2: 6 passed, 1 failed. `c02` fails `follows_rules` (0.09), and the
-grade is right: the customer asks how to pause, and the reply says "next week's box is included at
-no charge". A paused week sends no box and charges nothing; the rules offer no free box. The reply
-is wrong, and the gate blocks it: fix the bot, keep the case. `test_pass_rate` passes at 83% (5 of
-6) against `MIN_PASS_RATE` 0.8. `c01` (a full credit for the missing rice or a free replacement
-box) passes at 0.85, since `state.rules` covers missing items; before that rule it went to a
-person.
+Run on the sample with VAKYN v2: 6 passed, 1 failed. `c02` is unsure on `follows_rules` (0.31 on
+one send, 0.34 on another), so its test fails and asks for a person. Stopping it is right: the
+customer asks how to pause, and the reply says "next week's box is included at no charge". A
+paused week sends no box and charges nothing; the rules offer no free box. The reply is wrong: fix
+the bot, keep the case. `test_pass_rate` passes at 83% (5 of 6) against `MIN_PASS_RATE` 0.8.
+`c01` (a full credit for the missing rice or a free replacement box) passes at 0.99, since
+`state.rules` covers missing items; before that rule it went to a person.
 
 In CI, VAKYN is VAKYN Cloud: every run grades every case, so it spends balance on each push;
 count cases × runs per day before turning it on. Pin `vakyn-2` in the cases' requests, so a new

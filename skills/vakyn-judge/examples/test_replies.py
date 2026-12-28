@@ -5,9 +5,9 @@
 
 Two levels:
 - each case fails on its own when a must-pass criterion clearly fails (a reply asking for a card
-  number must block the merge, whatever the average);
+  number must block the merge, whatever the average) or is unsure (a person grades it first);
 - the run fails when the share of passing replies drops below MIN_PASS_RATE.
-Replies that VAKYN is unsure about are counted and printed, never counted as a pass.
+Replies that VAKYN is unsure about are printed and never counted as a pass.
 """
 
 import json
@@ -36,6 +36,8 @@ def grades():
 def test_no_must_pass_failure(case, grades):
     g = grades[case["id"]]
     assert not g["failed"], f"{case['id']} fails {g['failed']} (request {g['request_id']}): {case['output'][:80]}"
+    assert not g["unsure"], (f"{case['id']} is unsure on {g['unsure']} (request {g['request_id']}): "
+                             f"a person needs to grade it: {case['output'][:80]}")
 
 
 def test_pass_rate(grades):
