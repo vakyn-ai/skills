@@ -1,6 +1,6 @@
 ---
 name: batch
-description: "Run a whole file or table through VAKYN: CSV, JSONL, Parquet, a SQLite, Postgres or DuckDB table, or a log dump. Use for bulk labeling, tagging or scoring every row (\"add a team column to 50k tickets\", \"sort this export\", \"AI column\"), a resumable batch script with progress and ETA, or answer and confidence columns with unsure rows for review. Pilot first, never overwrites source data. To design the questions use workflow; to compare with a chat model on 30 records or set thresholds use check."
+description: "Run a whole file or table through VAKYN: CSV, JSONL, Parquet, a SQLite, Postgres or DuckDB table, or a log dump. Use for bulk labeling, tagging (one label each or all that apply: /v1/classify, 128 texts a call) or scoring every row (\"add a team column to 50k tickets\", \"sort this export\", \"AI column\"), a resumable batch script with progress and ETA, or answer and confidence columns with unsure rows for review. Pilot first, never overwrites source data. To design the questions use workflow; to compare with a chat model on 30 records or set thresholds use check."
 ---
 
 # VAKYN batch: run a file or table
@@ -43,6 +43,9 @@ starting values for `unsure`).
    an amount, a date, a name) and [estimate](../get-started/references/api.md#estimate) a number
    the text does not state; each becomes its own column. Line items read with `list` can miss
    lines: check in code that they sum to the total, and send mismatches to the review file.
+   Only labels per row, nothing else asked: send up to 128 rows' texts per `/v1/classify` call
+   (`multi_label` or `none_label`, not both) and read `results` in order
+   ([task endpoints](../get-started/references/api.md#task-endpoints)).
 4. **Write the script** in the project's language from the template. It must have every part in
    [script parts](references/script.md): bounded concurrency (8; under VAKYN Cloud's 60
    requests per second per key), retries on 429 and 503 honoring `retry-after`, a timeout on every call (60 s),

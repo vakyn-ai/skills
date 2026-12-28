@@ -129,6 +129,8 @@ Optional fields: `minimum`, `maximum` (`number`, `integer`: a value outside is n
 - Code checks what must add up. Read the lines, the tax and the total, and check the sum in code.
   `list` can miss lines on invoices and tables: when the lines do not sum to the total, send the
   document to a person.
+- Ask for `list` items one by one ("The name of every product, one entry per product"): a
+  comma-separated mention can come back as one item.
 - Tables read best with one cell per line or as a JSON array; columns lined up with spaces can
   run a line's text and numbers together.
 
@@ -157,7 +159,7 @@ done. Full page: [vakyn.com/docs/estimate](https://vakyn.com/docs/estimate).
 ## Evidence
 
 Add `"evidence": true` (3 sentences per answer) or a number from 1 to 20 to the request. Each
-answer gains an `evidence` list, best first; nothing else changes. Works on noul, choice, score and extract questions.
+answer gains an `evidence` list, best first; nothing else changes. Works on noul, choice, score, extract and estimate questions. `true` can return weak sentences: drop low scores in code.
 Full page: [vakyn.com/docs/evidence](https://vakyn.com/docs/evidence).
 
 ```json
@@ -178,7 +180,7 @@ job. Full pages: [vakyn.com/docs](https://vakyn.com/docs).
 
 | Endpoint | Request | Answer |
 |---|---|---|
-| `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255), optional `multi_label`, `none_label`, `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one per text) |
+| `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255), optional `multi_label` or `none_label` (not both), `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one per text) |
 | `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance`, `floor` | `groups` (ids on each side, `confidence`, `pairs` with probabilities, totals with `amount`), `unmatched` |
 | `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels`, `k` (best k only, up to 255 items) | `ranking`: `id`, `score`, `probabilities` per level, best first |
 | `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation` or `probabilities` per field (nested names joined with a dot) |

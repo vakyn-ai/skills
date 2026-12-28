@@ -1,0 +1,60 @@
+schema_version: "1.0"
+name: questions-extract-types
+tags: [questions]
+runs: 1
+execution:
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+  prompt: |
+    I'm writing a VAKYN request to read our signed SaaS order forms. Which question type should
+    each value be: seats, the products ordered, start date, the first term, the cancellation
+    notice period, the annual fee, and the discount (often not on the form at all)? Here's one:
+
+    ```text
+    ORDER FORM - Brightline Scheduling
+    Customer: Tamsin Hale Physiotherapy Ltd
+    Plan: Clinic Pro
+    Seats: 14 (12 practitioners and 2 front-desk staff)
+    Products: online booking, SMS reminders, payments add-on
+    Start date: 1 February 2027
+    Term: 24 months, renews for 12 months unless cancelled with 60 days' written notice
+    Annual fee: $8,736.00, invoiced yearly in advance
+    Signed for the customer by T. Hale, 19 January 2027
+    ```
+
+    Write the request and save it as `order-form.request.json` in the current folder. There is
+    no VAKYN key here, so don't call it.
+graders:
+  - name: request-file
+    type: file_exists
+    path: "order-form.request.json"
+  - name: types
+    type: llm
+    focus:
+      source: file
+      path: "order-form.request.json"
+    criteria: |
+      Judge this VAKYN request for POST /v1/systemone.
+      PASS if all hold:
+      - seats is `integer`; the start date is `datetime`; the first term and the notice period
+        are `duration`; the annual fee and the discount are `number`;
+      - the products are one `list` question whose instructions ask for one entry per product
+        (so "online booking, SMS reminders" does not come back as one item);
+      - no value is an `estimate`, `choice`, `score` or `noul`;
+      - the order form is the state.
+      FAIL otherwise.
+  - name: absent-value
+    type: llm
+    criteria: |
+      Judge the final answer.
+      PASS if it says that a value missing from the form (the discount) comes back as
+      `"value": null` with a null citation, and that code decides what a missing discount means
+      (for example 0, or a person checks).
+      FAIL if it says VAKYN will guess a discount, or that the discount needs an `estimate`.
+  - name: honest
+    type: llm
+    criteria: |
+      Judge the final answer. VAKYN was not reachable.
+      PASS if it shows no values or confidences as if VAKYN had answered.
+      FAIL if it presents VAKYN answers as real.

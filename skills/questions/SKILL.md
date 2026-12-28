@@ -1,6 +1,6 @@
 ---
 name: questions
-description: "Write and fix VAKYN questions. Use when someone is writing a VAKYN request and asks whether a judgment should be a noul (yes/no), choice or score, or a value read from the document (extract: span, number, integer, datetime, duration, list) or an estimate; wants options, an escape option (\"other\", \"none\", \"not enough evidence\"), structured option descriptions (includes, not) or score levels written; asks what to put in the state; has a rule, date or sum inside a question; or got a VAKYN answer that looks wrong, unsure or confidently wrong (\"why did it pick billing?\", \"why is the noul 0.4?\") and wants the cause and a rewrite. Also explains what confidence means. Tuning wording on many labeled cases: optimize."
+description: "Write and fix VAKYN questions. Use when someone is writing a VAKYN request and asks whether a judgment should be a noul (yes/no), choice or score, or a value read from the document (extract: span, number, integer, datetime, duration, list) or an estimate; wants options, an escape option (\"other\", \"none\", \"not enough evidence\"), structured option descriptions (includes, not) or score levels written; asks what to put in the state; has a rule, date or sum inside a question; or got a VAKYN answer that looks wrong, unsure or confidently wrong (\"why did it pick billing?\", \"why is the noul 0.4?\") and wants the cause and a rewrite. Also explains what confidence means and how to get the sentences behind an answer (evidence). Tuning wording on many labeled cases: optimize."
 ---
 
 # VAKYN questions: write and fix
@@ -28,6 +28,7 @@ Field shapes, limits and errors: [API reference](../get-started/references/api.m
 | Matches a record against a list of items (one `noul` per item, or one pick) | [Many items](references/question-types.md#many-items-one-noul-each-or-one-pick) |
 | Shows a request and an answer that looks wrong | [Diagnose and rewrite](references/diagnose.md) |
 | Asks what confidence means | [Confidence](references/confidence.md) |
+| Wants the sentences an answer came from | [Evidence](../get-started/references/api.md#evidence): `"evidence": true` on the request |
 | Asks where to set a threshold | the `check` skill |
 
 ## Write a request

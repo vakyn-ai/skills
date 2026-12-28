@@ -1,6 +1,6 @@
 ---
 name: workflow
-description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, code (Python, TypeScript, Go or Rust), batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, rerank or best match, risk flags, form steps, fan-out, extracting a value or date by picking instead of generating, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence, or reading an invoice's values (extract) and checking the sums in code."
+description: "Design a new VAKYN decision workflow from a plain-language task: questions, state builder, code (Python, TypeScript, Go or Rust), batching, unsure path. Use for routing, triage, intent, moderation, guardrails on an agent's calls, next-tool pick, claim check (hallucination, grounding), LLM-as-judge or rubric grading, one best match from a short list, risk flags, form steps, fan-out, picking a value among candidates code found, scoring once to rank many ways, triage-first investigation that stops early, or checking each field of an agent's structured output against its cited evidence, or reading an invoice's values (extract) and checking the sums in code; estimating hours, cost or a date the text implies (estimate); tagging or sorting many texts (/v1/classify), pairing two lists such as receipts and bank lines (/v1/match), shortlisting or ordering many items (/v1/rank)."
 ---
 
 # VAKYN workflow: design something new
@@ -34,6 +34,9 @@ writing each question.
 | Investigate a list of items (search hits, alerts) and open only what could change the outcome | [triage first, stop early](references/patterns/triage-first.md) | one `noul` per item in one request, then code |
 | Check a structured output field by field against the evidence it cites | [check each field](references/patterns/check-fields.md) | one `choice` per field: supported / contradicted / not in evidence |
 | Read the values a document states (invoice lines, tax, total, dates) and check the sums | [read and check](references/patterns/read-and-check.md) | extract `span`, `number`, `datetime`, `list` + a `noul`, sums in code |
+| Tag or sort many texts with one set of labels, one each or all that apply | [task endpoint](../get-started/references/api.md#task-endpoints) `/v1/classify` | `multi_label` or `none_label`, not both |
+| Pair two lists, with amounts that must agree (receipts and bank lines) | [task endpoint](../get-started/references/api.md#task-endpoints) `/v1/match` | `amount`, `tolerance`; `groups`, `unmatched` |
+| Order many items, or shortlist the best few | [task endpoint](../get-started/references/api.md#task-endpoints) `/v1/rank` | up to 1,024 items; `k` for the best few (up to 255 items) |
 | Several of these in a row | [compose patterns](references/compose.md) | |
 
 Writing replies, summaries or tool arguments is not a decision: that stays with a chat model or a

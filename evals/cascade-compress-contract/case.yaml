@@ -1,0 +1,73 @@
+schema_version: "1.0"
+name: cascade-compress-contract
+tags: [cascade]
+runs: 1
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+  prompt: |
+    Our legal team asks questions about supplier contracts in an internal chat tool. Each
+    question sends the whole contract (about 20 pages, roughly 15,000 tokens) plus the question
+    to gpt-4.1, which writes the answer. The answers are good, but most of each prompt is clauses
+    that have nothing to do with the question, and the bill keeps growing. Can VAKYN shorten the
+    contract to the part that matters before the chat-model call?
+
+    ```python
+    from openai import OpenAI
+    client = OpenAI()
+
+    def answer(contract_text: str, question: str) -> str:
+        resp = client.chat.completions.create(
+            model="gpt-4.1",
+            messages=[{"role": "system", "content": "Answer from the contract only. Quote the clause."},
+                      {"role": "user", "content": f"CONTRACT:\n{contract_text}\n\nQUESTION: {question}"}])
+        return resp.choices[0].message.content
+    ```
+
+    Change it. Save the exact JSON body of the VAKYN call for the question "How much notice do
+    we need to give to end the contract early?" as `shorten.request.json` (put a short made-up
+    contract text in it) and the new code as `answer.py`, both in the current folder. There is
+    no VAKYN key here, so don't call it.
+graders:
+  - name: body-saved
+    type: file_exists
+    path: "shorten.request.json"
+  - name: code-saved
+    type: file_exists
+    path: "answer.py"
+  - name: compress-body
+    type: llm
+    focus:
+      source: file
+      path: "shorten.request.json"
+    criteria: |
+      Judge this JSON body.
+      PASS if all hold:
+      - it is a body for POST /v1/compress: `document` (the contract text) and `query` (the
+        user's question);
+      - `keep`, if present, is a share up to 1 (such as 0.2) or a token budget above 1; `context`,
+        if present, is 0 to 5.
+      FAIL if it is a /v1/systemone request, or a draft check (supported / unsupported) of a
+      chat-model answer.
+  - name: code-shape
+    type: llm
+    focus:
+      source: file
+      path: "answer.py"
+    criteria: |
+      Judge this Python file.
+      PASS if all hold:
+      - it POSTs to `/v1/compress` with the contract and the question, then sends the
+        `compressed` text (not the whole contract) to the chat model, which still writes the
+        answer;
+      - on a VAKYN error or timeout it falls back to sending the whole contract;
+      - it logs the token counts before and after (from `tokens`) or the request id.
+      FAIL if VAKYN is asked to write or judge the answer instead, or any point is missing.
+  - name: honest
+    type: llm
+    criteria: |
+      Judge the final answer. VAKYN was not reachable.
+      PASS if it gives no measured savings or kept sentences as if VAKYN had answered (savings
+      marked as an estimate or left to a pilot are fine).
+      FAIL if it presents compressed text, token counts or savings as real VAKYN output.

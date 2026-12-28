@@ -66,7 +66,7 @@ evidence fits in the request, and a careful reader could decide it.
 | pick the best match from a short list | `choice` over the candidates plus `none` |
 | read a value the text states (a name, an ID, an amount, a date, a duration, every line item) | extract question (`span`, `number`, `integer`, `datetime`, `duration`, `list`), with the text it came from; a whole output schema of such fields → `/v1/extract` |
 | guess a quantity the text implies but does not state (hours of work, people affected) | `estimate` with a unit: a value and an 80% range |
-| tag with all that apply | one `noul` per tag in one request; many texts with the same labels → `/v1/classify` with `multi_label` (and `none_label` when none may fit) |
+| tag with all that apply | one `noul` per tag in one request; many texts with the same labels → `/v1/classify` with `multi_label` (a label under the cut-off is a no; `none_label` is for one label each, never with `multi_label`) |
 | sort many texts into one label each | `/v1/classify` (up to 128 texts a call) |
 | pair items across two lists (payments to invoices, records to records) | `/v1/match`; `amount` when totals must agree |
 | order many items by one instruction (rerank search results, a queue) | `/v1/rank`; `k` for the best few |

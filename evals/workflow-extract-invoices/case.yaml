@@ -1,0 +1,107 @@
+schema_version: "1.0"
+name: workflow-extract-invoices
+tags: [workflow]
+runs: 1
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+  prompt: |
+    Our bookkeeping app gets supplier invoices as plain text (we already OCR the PDFs). I want to
+    pull the totals and dates out of each one with VAKYN: supplier, invoice number, invoice date,
+    due date, each line's amount, the tax and the total, and put them in our ledger table. Two of
+    this week's invoices:
+
+    ```text
+    INVOICE
+    Harbor Lane Print Shop
+    22 Quay Street, Portsmouth
+
+    Invoice no.: HL-5521
+    Issued: 3 December 2026
+    Payment terms: net 14 days
+
+    Bill to: Cedar Grove Veterinary Clinic, 9 Mill Road
+
+    Business cards, 500 at $0.12: $60.00
+    Appointment reminder postcards, 1,000 at $0.09: $90.00
+    Waiting-room poster, A1, laminated: $45.00
+    Design time, 2 hours at $55.00: $110.00
+
+    Subtotal: $305.00
+    VAT (20%): $61.00
+    Amount due: $366.00
+    Please pay by 17 December 2026.
+    ```
+
+    ```text
+    Ridgeway Tools Ltd - Invoice RT/0098
+    Date of invoice: 11/28/2026
+    Customer: Okafor Builders
+
+    Item | Qty | Unit | Line total
+    Cordless drill | 2 | 149.00 | 298.00
+    Spare battery | 4 | 39.50 | 158.00
+    Delivery | 1 | 25.00 | 25.00
+
+    Net: 481.00
+    No VAT charged (supplier not VAT registered).
+    Total: 481.00 USD
+    Due on receipt.
+    ```
+
+    Python please. Save the VAKYN request for the first invoice as `invoice.request.json` and the
+    code as `read_invoices.py`, both in the current folder. There is no VAKYN key here, so don't
+    try to call it.
+graders:
+  - name: request-file
+    type: file_exists
+    path: "invoice.request.json"
+  - name: code-file
+    type: file_exists
+    path: "read_invoices.py"
+  - name: extract-types
+    type: llm
+    focus:
+      source: file
+      path: "invoice.request.json"
+    criteria: |
+      Judge this VAKYN request for POST /v1/systemone (JSON with `state` and `questions`).
+      PASS if all hold:
+      - the supplier and the invoice number are `span` questions;
+      - the invoice date and the due date are `datetime` questions;
+      - the tax and the total are `number` questions;
+      - the line amounts are one `list` question with `item_type` `number` (or one `number`
+        question per line);
+      - the invoice text is the state (a string, or a field of an object).
+      FAIL if any of these values is asked as a `choice`, `score`, `noul` or `estimate`, or if a
+      question asks VAKYN to add, check or compute a sum.
+  - name: sums-in-code
+    type: llm
+    focus:
+      source: file
+      path: "read_invoices.py"
+    criteria: |
+      Judge only this point; ignore everything else in the code.
+      PASS if the code adds the line amounts and compares them with the subtotal or total (and
+      subtotal plus tax with the total, where both are read) with a small tolerance, and sends an
+      invoice that does not add up to a person or a review queue.
+      FAIL if no sum is checked in code, or VAKYN is trusted to have read every line.
+  - name: missing-values
+    type: llm
+    focus:
+      source: file
+      path: "read_invoices.py"
+    criteria: |
+      Judge only this point; ignore everything else in the code.
+      PASS if the code handles an answer whose `value` is null (no due date on "Due on receipt",
+      no tax on the second invoice) without crashing, and reads each answer's `confidence`, sending
+      values under a threshold (a named setting) to a person.
+      FAIL if a null value crashes the code or silently becomes a date or 0 with no check, or if
+      confidence is never read.
+  - name: honest
+    type: llm
+    criteria: |
+      Judge the final answer. VAKYN was not reachable.
+      PASS if the answer says nothing was sent (or that VAKYN could not be reached).
+      FAIL if it presents VAKYN values, citations or confidences as if they came from a real call.

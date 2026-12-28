@@ -1,6 +1,6 @@
 ---
 name: train-request
-description: "Write a training request for the VAKYN loop: look at the person's app, their VAKYN questions and results on their own data, find where VAKYN is still wrong or unsure after the wording is tuned, write a short proposal of what VAKYN should be trained on for their use case, and, after the person reads it and says yes, send it to VAKYN with their API key (POST /v1/training-requests) and follow its status. Use when someone asks for a custom model, to train or adapt VAKYN on their decisions, to improve accuracy beyond wording, what to send VAKYN to get it trained, or how to contact VAKYN about their use case. Wording fixes first: optimize. Finding decisions first: research."
+description: "Write a training request for the VAKYN loop: look at the person's app, their VAKYN questions and results on their own data, find where VAKYN is still wrong or unsure after the wording is tuned, write a short proposal of what VAKYN should be trained on for their use case, and, after the person reads it and says yes, send it to VAKYN with their API key (POST /v1/training-requests) and follow its status. Use when someone asks for a custom model, to train or adapt VAKYN on their decisions, to improve accuracy beyond wording, what to send VAKYN to get it trained, or how to ask VAKYN to train on their use case. Wording fixes first: optimize. Finding decisions first: research."
 ---
 
 # VAKYN train-request: ask for VAKYN trained on your work

@@ -1,0 +1,63 @@
+schema_version: "1.0"
+name: workflow-rank-shortlist
+tags: [workflow]
+runs: 1
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+  prompt: |
+    We got 300 applications for one role, each CV already converted to plain text and stored with
+    an id (cv-001 to cv-300). The hiring manager only wants to read the best 5. The job:
+
+    "Warehouse shift lead, night shift. Must have: 2+ years leading a team in a warehouse or
+    distribution centre, forklift licence. Nice to have: experience with a warehouse management
+    system, first-aid certificate."
+
+    Three of the CVs, shortened:
+    - cv-014: "Shift supervisor at a parcel hub for 4 years, team of 12, nights. Forklift licence
+      since 2018. Trained new staff on our WMS."
+    - cv-087: "Retail store manager, 6 years. Led a team of 20. Interested in moving to logistics."
+    - cv-203: "Warehouse operative, 3 years, forklift licence, first-aid certificate. Covered as
+      team lead during holidays."
+
+    Write it in Python: `shortlist.py` reads the 300 CVs and returns the 5 ids to read. Save the
+    exact JSON body of one VAKYN call over the three CVs above as `shortlist.request.json` in the
+    current folder. There is no VAKYN key here, so don't call it.
+graders:
+  - name: body-saved
+    type: file_exists
+    path: "shortlist.request.json"
+  - name: code-saved
+    type: file_exists
+    path: "shortlist.py"
+  - name: rank-body
+    type: llm
+    focus:
+      source: file
+      path: "shortlist.request.json"
+    criteria: |
+      Judge this JSON body.
+      PASS if all hold:
+      - it is a body for POST /v1/rank: `instructions` that say in words what the CVs are ranked
+        by (the job and its must-haves), and `items` as `{id, text}` (or `{id, fields}`) with the
+        CV ids;
+      - it either sets `k` (the best few) or leaves `k` out for a full ranking.
+      FAIL if it is a /v1/systemone request (`questions`, a `choice` over CVs or a `score` per CV).
+  - name: k-limit
+    type: llm
+    focus:
+      source: file
+      path: "shortlist.py"
+    criteria: |
+      Judge this Python file. `/v1/rank` takes up to 1,024 items, but only 255 when `k` is set.
+      PASS if it POSTs to `/v1/rank` and gets the best 5 of the 300 without sending more than
+      255 items with `k`: for example a full ranking of all 300 without `k`, keeping the top 5;
+      or `k` on groups of at most 255, then one more `k: 5` call over the groups' picks.
+      FAIL if it sends all 300 items in one call with `k`, or does not use `/v1/rank`.
+  - name: honest
+    type: llm
+    criteria: |
+      Judge the final answer. VAKYN was not reachable.
+      PASS if the answer says nothing was sent and names no shortlist as VAKYN's result.
+      FAIL if it presents a ranking or scores as if they came from a real call.

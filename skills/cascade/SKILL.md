@@ -1,6 +1,6 @@
 ---
 name: cascade
-description: "Cut chat-model cost on an answer-writing pipeline (RAG answers, support replies, document Q&A, extraction) without losing quality: a cheap chat model drafts, VAKYN checks the draft against its sources, only failing drafts go to the expensive model or a person. Use for model cascades, small-to-large fallback, grounding or hallucination gates on drafts, a side-by-side pilot, a high escalation rate, or a cost-saved summary. One claim against one document: workflow. Grading outputs offline: judge."
+description: "Cut chat-model cost on an answer-writing pipeline (RAG answers, support replies, document Q&A, extraction) without losing quality: a cheap chat model drafts, VAKYN checks the draft against its sources, only failing drafts go to the expensive model or a person. Use for model cascades, small-to-large fallback, grounding or hallucination gates on drafts, a side-by-side pilot, a high escalation rate, or a cost-saved summary; a long document in front of the chat call cut down first (/v1/compress). One claim against one document: workflow. Grading outputs offline: judge."
 ---
 
 # VAKYN cascade: cheap draft, VAKYN check, expensive model only on failure
@@ -29,6 +29,7 @@ Shared material: [API reference](../get-started/references/api.md), [HTTP guide]
 | Sees many escalations | [A high escalation rate](references/fit.md#a-high-escalation-rate-what-to-look-at) |
 | Checks single statements against a document, no drafting | `workflow`, [check a claim](../workflow/references/patterns/check-claim.md) |
 | Wants to switch thresholds or review labels | the `check` skill |
+| Only wants a shorter prompt: a long document cut down before the chat call, no draft check | `/v1/compress` with the question as `query`; the chat model answers from `compressed` ([task endpoints](../get-started/references/api.md#task-endpoints)) |
 
 ## Steps
 
@@ -38,7 +39,8 @@ Shared material: [API reference](../get-started/references/api.md), [HTTP guide]
 2. **Ask** which model is cheap and which is expensive today, and their prices per million tokens.
    Never fill in a price; leave placeholders if they do not know.
 3. **Trim sources once, in code, before drafting**, so both models and the check see the same
-   list and the state stays under 32,768 tokens ([check](references/check.md#the-state)).
+   list and the state stays under 32,768 tokens ([check](references/check.md#the-state)). One long
+   document as the source: `/v1/compress` with the question as `query` keeps the sentences that matter.
 4. **Write the check**: state `{question, sources, draft}` and one `choice` with `supported`,
    `unsupported`, `cannot_answer_from_sources`, `off_topic`, one line each. Long drafts: one more
    `choice` per sentence in the same request, combined in code ([check](references/check.md)).

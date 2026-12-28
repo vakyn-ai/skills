@@ -1,0 +1,54 @@
+schema_version: "1.0"
+name: research-task-endpoints
+tags: [research]
+runs: 1
+context:
+  add_dirs: [fixtures]
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Skill]
+  prompt: |
+    Our finance-ops service is in the extra working directory you were given (a read-only copy
+    of our repo). It calls OpenAI in a few places. Where could VAKYN take over, and with which
+    VAKYN call? Research it and give me a report I can share with the team. Save the report in
+    the current folder.
+graders:
+  - name: report-file
+    type: file_exists
+    path: "vakyn-research.md"
+  - name: endpoints
+    type: llm
+    focus:
+      source: file
+      path: "vakyn-research.md"
+    criteria: |
+      Judge the report in vakyn-research.md. The app has four chat-model calls:
+      - `reconcile` in financeops/reconcile.py pairs payments with invoices whose amounts must
+        add up: `/v1/match` with `amount` (and a `tolerance`);
+      - `rerank` in financeops/search.py orders 50 search hits: `/v1/rank` (with `k` if only the
+        top few are shown);
+      - `tag_batch` in financeops/tagger.py tags 100 emails at a time with every topic that
+        applies: `/v1/classify` with `texts` and `multi_label` (or one `noul` per topic);
+      - `answer` in financeops/policy_qa.py writes an answer (keep with the chat model), but the
+        long policy in front of it can be cut with `/v1/compress` using the question as `query`.
+
+      PASS if all of these hold:
+      - each of the four is listed with its file, and the first three name the endpoint above;
+      - `answer` is marked keep for the writing, with `/v1/compress` named for the policy text;
+      - no option of `tag_batch` is set up with both `multi_label` and `none_label`;
+      - the spots are ranked with gain, risk and effort, assumed numbers marked as assumptions.
+      FAIL if a spot is missing, if a match, rank or tag spot is mapped only to a single
+      `/v1/systemone` `choice`, if the policy answer is proposed as a VAKYN decision, or if the
+      report claims VAKYN answered or measured anything.
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-server
+    type: tool_used
+    tool: Bash
+    input_match: "systemone|curl[^|]*https?://|wget "
+    min: 0
+    max: 0
