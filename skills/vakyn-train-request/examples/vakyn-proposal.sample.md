@@ -27,13 +27,13 @@ Made-up examples (not real records):
 - "The card reader says my card is not valid since this morning." → `CRD`
 
 ## Where VAKYN stands (measured on our labeled cases)
-Source: `optimize-run/report.md`, `cases.sample.jsonl` (64 labeled messages, 44 dev, 20 reserved).
+Source: `optimize-run/report.md`, `cases.sample.jsonl` (65 labeled messages, 45 dev, 20 reserved).
 Wording tuned with the optimize loop: yes, 1 round (every option described).
 
 | Set | Cases | Right | Accuracy |
 |---|---|---|---|
 | Reserved, before tuning | 20 | 15 | 0.750 |
-| Reserved, after tuning | 20 | 19 | 0.950 |
+| Reserved, after tuning | 20 | 20 | 1.000 |
 
 Still wrong after tuning (dev set):
 - `FEE -> CRD`: 1 (a question about the price of a card service)

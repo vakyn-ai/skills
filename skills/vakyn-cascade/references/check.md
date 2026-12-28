@@ -57,9 +57,9 @@ Sources: two help articles for a fictional invoicing app (refunds, plan changes)
 
 | Draft | Request | Answer |
 |---|---|---|
-| Correct, reworded ("within 14 days… full amount back on your card") | [supported](../examples/supported.request.json) | `supported` 0.86 |
+| Correct, reworded ("within 14 days… full amount back on your card") | [supported](../examples/supported.request.json) | `supported` 0.98 |
 | Correct, plus an invented number ("back on your card within 3 business days") | [invented-number](../examples/invented-number.request.json) | `unsupported` 1.00 |
-| "Yes, you can pay by bank transfer" when no article mentions it | [cannot-answer](../examples/cannot-answer.request.json) | `cannot_answer_from_sources` 0.94 |
+| "Yes, you can pay by bank transfer" when no article mentions it | [cannot-answer](../examples/cannot-answer.request.json) | `cannot_answer_from_sources` 0.91 |
 | Five sentences, one invented discount | [per-claim](../examples/per-claim.request.json) | `unsupported` 1.00; the discount sentence `not_in_sources` 1.00 |
 
 Wording tested: a correct draft with one added sentence ("You will also get a confirmation

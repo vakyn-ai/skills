@@ -87,7 +87,7 @@ Shared material: [API reference](../vakyn-get-started/references/api.md),
 
 Bare option codes on a bank's support messages:
 [intent.v1.request.json](examples/intent.v1.request.json) (`"CRD": "CRD"`, `"DSP": "DSP"` …),
-64 labeled cases in [cases.sample.jsonl](examples/cases.sample.jsonl), and a first round in
+65 labeled cases in [cases.sample.jsonl](examples/cases.sample.jsonl), and a first round in
 [intent.v2.request.json](examples/intent.v2.request.json): every group of misses came from the bare
 codes, so the one rule is a description for every code, keys unchanged. Real VAKYN answers for
 both wordings, recorded on VAKYN v2, are stored in

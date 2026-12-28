@@ -16,7 +16,7 @@ an answer against a help article, a summary against a contract.
 | `not_enough_evidence` | the source does not say enough |
 
 Answer from VAKYN v2: "charges fully in under two hours" against a spec that says 3.5 hours →
-`contradicted`, confidence 0.90.
+`contradicted`, confidence 0.87.
 
 The three-way `choice` keeps "false" apart from "not stated". If you only need a gate, two nouls
 work too: "Does state.product_spec state facts that make state.claim true?" and the same for false;
@@ -29,9 +29,9 @@ both low means not enough evidence.
 Code splits the copy into single claims (one sentence each) and checks them concurrently, one
 request per claim, the same spec in each state.
 
-Run on four claims: under two hours → `contradicted` (0.90); "survives half an hour underwater"
-→ `supported` (0.84); stereo pairing → `supported` (0.81); "80% recycled plastic" →
-`not_enough_evidence` (0.94).
+Run on four claims: under two hours → `contradicted` (0.87); "survives half an hour underwater"
+→ `supported` (0.71); stereo pairing → `supported` (0.86); "80% recycled plastic" →
+`not_enough_evidence` (0.93).
 
 ## Unsure path
 

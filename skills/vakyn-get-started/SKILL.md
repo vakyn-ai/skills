@@ -10,7 +10,7 @@ probability distribution or a value read from the text, never generated text:
 
 - `noul`: yes or no → `noul: 0.91` (probability of yes)
 - `choice`: one of several named options → `choice: "billing"`, `confidence`, `probabilities`
-- `score`: a level on an ordered scale → `score: 1.86` (probability-weighted), `legend`, `probabilities`
+- `score`: a level on an ordered scale → `score: 1.75` (probability-weighted), `legend`, `probabilities`
 - extract (`span`, `number`, `datetime`, …) reads a value the text states, with a citation; `estimate` gives a number it does not state, with an 80% range
 
 It runs on **VAKYN Cloud**, the hosted API at `https://api.vakyn.com`: an account and a prepaid

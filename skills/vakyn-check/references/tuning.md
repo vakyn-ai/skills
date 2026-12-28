@@ -79,56 +79,63 @@ $ python3 promote.py --answers answers.sample.jsonl --labels labels.sample.jsonl
 100 labeled cases: 71 dev, 29 reserved (split by a hash of the case id).
 
 Dev set (71 cases)
-  routing-v1   wrong   2   to a person  31   right  38 of 71
-  routing-v2   wrong   3   to a person  16   right  52 of 71
-    t014: triage -> billing  (label billing)
+  routing-v1   wrong   3   to a person  23   right  45 of 71
+  routing-v2   wrong   5   to a person  15   right  51 of 71
+    t060: triage -> refunds  (label refunds)
     ...
     t089: triage -> refunds  (label billing)
     ...
-Better on dev: no. Not worse on reserved: yes.
+    t097: triage -> billing  (label triage)
+    ...
+Better on dev: no. Not worse on reserved: no.
 Verdict: KEEP routing-v1
 ```
 
-`routing-v2` decides 15 more dev cases without a person, 14 of them right. The other is wrong:
-"How much do I get back if I return only one item from a set?" (t089, a billing question)
-goes to the refunds desk, because `wants_refund` says 0.81. Wrong decisions count first, so it is
-not promoted. `routing-v3` keeps only the refund edit:
+`routing-v2` decides 8 more dev cases without a person, 6 of them right. Two are wrong:
+"How much do I get back if I return only one item from a set?" (t089, a billing question) goes to
+the refunds desk, because `wants_refund` says 0.88, and "Please stop emailing me about refunds, I
+already got mine." (t097, a person's call) goes to `billing` under the lower team cut-off. It is
+also one wrong decision worse on the reserved set. Wrong decisions count first, so it is not
+promoted. `routing-v3` keeps only the refund edit:
 
 ```text
 Dev set (71 cases)
-  routing-v1   wrong   2   to a person  31   right  38 of 71
-  routing-v3   wrong   3   to a person  24   right  44 of 71
+  routing-v1   wrong   3   to a person  23   right  45 of 71
+  routing-v3   wrong   4   to a person  17   right  50 of 71
 Reserved set (29 cases; counts only)
-  routing-v1   wrong   0   to a person  12   right  17 of 29
-  routing-v3   wrong   0   to a person   7   right  22 of 29
+  routing-v1   wrong   0   to a person  11   right  18 of 29
+  routing-v3   wrong   0   to a person   8   right  21 of 29
 
 Better on dev: no. Not worse on reserved: yes.
 Verdict: KEEP routing-v1
 
-Mean confidence per question on the 2 wrongly decided dev cases (lowest: rewrite it first):
-  wants_refund   0.64   (on the other dev cases: 0.87)
-  team           0.86   (on the other dev cases: 0.75)
-  t087: decided product (team product 0.83 >= 0.8), label shipping
-  t098: decided refunds (wants_refund 0.80 >= 0.8, team billing 0.90 >= 0.8), label billing
+Mean confidence per question on the 3 wrongly decided dev cases (lowest: rewrite it first):
+  wants_refund   0.68   (on the other dev cases: 0.91)
+  team           0.86   (on the other dev cases: 0.76)
+  t086: decided billing (team billing 0.84 >= 0.8), label refunds
+  t087: decided product (team product 0.84 >= 0.8), label shipping
+  t098: decided refunds (wants_refund 0.82 >= 0.8, team billing 0.90 >= 0.8), label billing
 ```
 
 How to read it:
 
 1. `routing-v3` also sends t089 to the refunds desk: one more wrong decision on dev than
-   `routing-v1` (3 against 2), so it is not promoted, although it sends 7 fewer dev cases to a
+   `routing-v1` (4 against 3), so it is not promoted, although it sends 6 fewer dev cases to a
    person. Wrong decisions count first.
 2. Both candidates fail on the same answer, so the next change is to the question, not to the
    decision code. The confidence block is for `routing-v1`, the version that stays: `wants_refund`
-   is the lowest on its wrongly decided cases (0.64, against 0.87 on the others), so it is
+   is the lowest on its wrongly decided cases (0.68, against 0.91 on the others), so it is
    rewritten first.
-3. Its mistakes are one kind. "The delivery fee was charged twice." (t098, 0.80) reports a charge
-   and "How much do I get back if I return only one item from a set?" (t089, 0.81) asks a
-   question; neither asks for money back, and both sit at the 0.80 bar. The rewrite is one rule in
-   the `false` description for that kind, written from the dev cases, not from these two sentences.
-4. A refund bar raised anywhere from 0.82 to 0.88 also clears both on dev (1 wrong), but it sits
-   between these two answers and the lowest real refund ask (t086, 0.88): a bar fitted to the dev
-   cases, which 29 reserved cases are too few to catch, on a question that still asks the wrong
-   thing.
+3. Its mistakes go both ways. "The delivery fee was charged twice." (t098, 0.82) reports a charge
+   and gets a yes; "I cancelled within the 14 days. When will I see the refund?" (t086, 0.77) is a
+   real refund ask and falls under the 0.8 bar, so it goes to `billing`. t089 (0.88) is the same
+   kind of wrong yes as t098. The rewrite makes the `true` and `false` descriptions say which is
+   which (asking when a refund arrives is a yes; reporting a charge or asking what a return pays
+   back is a no), written from the dev cases, not from these three sentences.
+4. Moving the refund bar cannot fix it. The real ask (t086, 0.77) sits below both wrong yeses
+   (t098, 0.82; t089, 0.88): a bar low enough to catch it sends them to the refunds desk too, and
+   a bar high enough to stop them misses it. The question asks the wrong thing; no cut-off
+   separates the cases.
 5. `team` is confident on the other mistake: two broken glasses in a box (t087) go to `product`,
    and the `shipping` option does not say it covers damaged deliveries. That is a wording fix too.
 

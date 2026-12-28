@@ -39,7 +39,7 @@ Use `p_top` (`max(probabilities.values())`), not `confidence`, when checking cal
 sit below the true predicted probability even on a perfectly calibrated model (for example, a
 2-option choice at `p_top = 0.75` reports `confidence = 0.50`). `calibration.py` reads
 `vakyn_probabilities` / `probabilities` when present and prints a note if it has to fall back to
-rescaled `confidence` (as in older logs without probabilities, such as the sample below).
+rescaled `confidence` (as in older logs without probabilities).
 
 Also show the count per group and a 95% range for the observed share. A group with few records has
 a wide range; do not read calibration from it.
@@ -67,24 +67,27 @@ Script for their project: [calibration.py](../examples/calibration.py) (standard
 (79 support tickets, real VAKYN answers, one `choice` question):
 
 ```text
-group         records  mean confidence         share right     gap  95% range of observed
-[0.00, 0.50]       11             0.38                0.45   -0.08  0.21 to 0.72  too few
-(0.50, 0.70]        7             0.61                0.71   -0.11  0.36 to 0.92  too few
-(0.70, 0.80]       16             0.76                0.75   +0.01  0.51 to 0.90  too few
-(0.80, 0.90]       18             0.86                0.94   -0.09  0.74 to 0.99  too few
-(0.90, 0.95]       17             0.94                1.00   -0.06  0.82 to 1.00  too few
-(0.95, 1.00]       10             0.97                1.00   -0.03  0.72 to 1.00  too few
+group         records       mean p_top         share right     gap  95% range of observed
+[0.00, 0.50]        5             0.48                0.20   +0.28  0.04 to 0.62  too few
+(0.50, 0.70]       13             0.61                0.77   -0.16  0.50 to 0.92  too few
+(0.70, 0.80]        6             0.75                1.00   -0.25  0.61 to 1.00  too few
+(0.80, 0.90]       16             0.87                1.00   -0.13  0.81 to 1.00  too few
+(0.90, 0.95]       23             0.93                1.00   -0.07  0.86 to 1.00  too few
+(0.95, 1.00]       16             0.97                1.00   -0.03  0.81 to 1.00  too few
 
-Calibration error (weighted mean gap): 0.060 over 79 records.
-Plain words: stated confidence is off by about 6 points, on average, from how often VAKYN is right; on balance confidence sits below accuracy (too modest by 5 points).
+Calibration error (weighted mean gap): 0.116 over 79 records.
+Plain words: stated confidence is off by about 12 points, on average, from how often VAKYN is right; on balance confidence sits below accuracy (too modest by 8 points).
 6 group(s) have fewer than 30 records: their share can move a lot with more labels (see the 95% range). Do not read calibration from those groups.
 ```
 
-How to read it: no group has enough records. Most gaps are negative (VAKYN was right more often
-than it said), but every 95% range is wide: 0.94 right at 0.86 could be anything from 0.74 to
-0.99. The honest summary is "on this sample confidence does not look too high, but no group is big
-enough to say how well it is calibrated; label more records". The 6-point calibration error comes
-from those small groups, so it is not a finding.
+How to read it: the error is 0.116 over 79 records. The same script on answers to the same
+tickets recorded on 22 December gave 0.051, so it is about double after one re-run of the same
+questions: on a sample this small, calibration moves with the answers. Above 0.5 every group was
+right more often than it said, and the five records under 0.5 were right once. But no group has
+30 records, and every 95% range is wide: 1.00 right at 0.87 could be anything from 0.81 to 1.00.
+The honest summary is "on this sample confidence does not look too high, but no group is big
+enough to say how well it is calibrated; label more records". Set the threshold on the person's own
+labeled records ([thresholds](thresholds.md)), not on what the number seems to promise.
 
 ## Mistakes to avoid
 

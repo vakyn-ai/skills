@@ -82,7 +82,7 @@ folder, and the reserved set should grow first.
 
 [intent.v1.request.json](../examples/intent.v1.request.json) asks which team code fits a bank
 customer's message, with bare codes as options (`"CRD": "CRD"`).
-[cases.sample.jsonl](../examples/cases.sample.jsonl) holds 64 labeled messages: 44 dev and 20
+[cases.sample.jsonl](../examples/cases.sample.jsonl) holds 65 labeled messages: 45 dev and 20
 reserved. [answers.sample.jsonl](../examples/answers.sample.jsonl) holds VAKYN's real answers for
 both wordings, recorded on VAKYN v2, so this runs with no key. `--replay` scores
 from those stored answers only, as recorded, and makes no calls:
@@ -94,19 +94,19 @@ python3 optimize.py start --request intent.v1.request.json --cases cases.sample.
 
 ```text
 Question 'intent' (choice), model as recorded in answers.jsonl (replay, no calls), wording 53dc5b11bd9c.
-64 labeled cases: 44 dev, 20 reserved (split by a hash of the case id).
-Estimate: up to 128 calls to VAKYN (44 dev x (1 + 1 rounds) + 20 reserved x 2, at the end). ...
+65 labeled cases: 45 dev, 20 reserved (split by a hash of the case id).
+Estimate: up to 130 calls to VAKYN (45 dev x (1 + 1 rounds) + 20 reserved x 2, at the end). ...
 
-Current wording on dev: accuracy 0.682 (30 of 44)
+Current wording on dev: accuracy 0.667 (30 of 45)
 Misses on dev, grouped by kind (write one rule per group, biggest first):
-  DSP -> CRD: 8
-    c013 (0.41): {"message": "There's a payment of 89.99 to a shop called NOVAMART that I never made."}
-    c014 (0.63): {"message": "I was charged twice for the same hotel booking. One of them should be returned."}
+  DSP -> CRD: 9
+    c013 (0.49): {"message": "There's a payment of 89.99 to a shop called NOVAMART that I never made."}
+    c014 (0.58): {"message": "I was charged twice for the same hotel booking. One of them should be returned."}
     ...
-  DSP -> OTH: 1
   DSP -> TRF: 1
   DSP -> FEE: 1
   TRF -> ACC: 1
+  OTH -> DSP: 1
 ```
 
 Every group has the same cause: the options are bare codes, so the model guesses what `DSP` means.
@@ -116,31 +116,37 @@ every key.
 
 ```sh
 python3 optimize.py try --candidate intent.v2.request.json \
-    --rule "DSP -> CRD, DSP -> OTH, DSP -> TRF, DSP -> FEE, TRF -> ACC: bare codes; describe what belongs in every option"
+    --rule "DSP -> CRD, DSP -> TRF, DSP -> FEE, TRF -> ACC, OTH -> DSP: bare codes; describe what belongs in every option"
 python3 optimize.py finish
 ```
 
 ```text
 Round 1: intent.v2.request.json (4c7ff97b8e62)
-  best so far  accuracy 0.682 (30 of 44)   [intent.v1.request.json]
-  candidate    accuracy 0.977 (43 of 44)
+  best so far  accuracy 0.667 (30 of 45)   [intent.v1.request.json]
+  candidate    accuracy 0.978 (44 of 45)
 Keep the candidate: better on dev.
 
 Misses on dev, grouped by kind (write one rule per group, biggest first):
   FEE -> CRD: 1
-    c040 (0.48): {"message": "How much does it cost to get a replacement card?"}
+    c065 (0.62): {"message": "Is there a charge for ordering a second card for my husband?"}
 
 Reserved set (20 cases; counts only)
   start  accuracy 0.750 (15 of 20)   [intent.v1.request.json]
-  best   accuracy 0.950 (19 of 20)   [intent.v2.request.json]
+  best   accuracy 1.000 (20 of 20)   [intent.v2.request.json]
 
 Better on dev: yes. Not worse on reserved: yes.
 Verdict: PROMOTE intent.v2.request.json
 ```
 
-How to read it: the one rule is general (it names no case), and reserved rose with dev (15 to 19
+How to read it: the one rule is general (it names no case), and reserved rose with dev (15 to 20
 of 20), so the gain carries to cases the loop never saw. Promote, and grow the reserved set from
-the live flow: with 20 cases, one case is 5 points. The one dev miss left (the fee for a
-replacement card, read as a card question) is a single case, not a group, so no round 2.
-These numbers are for this sample on VAKYN v2; the person's question, cases and model version
+the live flow: with 20 cases, one case is 5 points.
+
+One dev miss is left, and the new wording made it: the bare codes got c065 right. The `CRD`
+description now lists "a new or extra card", so a question about the price of an extra card goes
+to `CRD`. The rule it points to is one line in the descriptions: what any service costs, a card
+included, is `FEE`. But it is a single case, not a group, so no round 2 yet: a rule written for one
+case fits that case. Label more messages that ask the price of a card service (c040, "How much does
+it cost to get a replacement card?", is right, with `CRD` close behind: 0.45 against 0.54), and run round 2 when they form a
+group. These numbers are for this sample on VAKYN v2; the person's question, cases and model version
 give their own.

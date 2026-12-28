@@ -15,12 +15,16 @@ each branch question **states its premise**: "Suppose the customer's message is 
 Which billing topic is it about? If it is not about billing at all, pick not_billing."
 
 Answer from VAKYN v2: "Our company card expired last week and the renewal payment failed…" →
-billing topic `payment_failed` (0.87), but team `billing` only at confidence 0.37, with `other`
-at 0.43 next to it. Below `MIN_CONFIDENCE` the code sends the message to the triage queue, so
-the sure billing topic is not used: the team answer decides.
+team `billing` (0.94), billing topic `payment_failed` (0.95). The team answer is sure, so the
+code reads the billing branch and routes to `billing/payment_failed`.
 
-The same request also answered the bug question with `bug_blocks_work` 2.77 on that billing
+The same request also answered the bug question with `bug_blocks_work` 2.65 on that billing
 message. That answer is about a premise that is false here; the code never reads it.
+
+The team answer decides whether any branch is read. "Before we renew next month: does your
+product support single sign-on with Okta, and what would it cost?" came back `other` at
+confidence 0.57, under `MIN_CONFIDENCE` (0.6): the code sends it to the triage queue and reads
+no branch answer, whatever they say.
 
 ## The code
 
@@ -30,9 +34,10 @@ message. That answer is about a premise that is false here; the code never reads
 - Code reads `team` first, then only the answer for that branch. The other answers are ignored,
   however sure or unsure they look.
 
-Run on three messages: expired card → `triage_queue` (team unsure, as above); "nobody on our team
-can sign in" → `access/urgent` (`locked_out_everyone` 0.98); PDF export crashes → `product/urgent`
-(bug level 2.58, above the 2.5 urgent cut).
+Run on four messages: expired card → `billing/payment_failed`; "nobody on our team can sign in" →
+`access/urgent` (`locked_out_everyone` 0.99); PDF export crashes → `product/urgent` (bug level
+2.73, above the 2.5 urgent cut); the single sign-on question → `triage_queue` (team unsure, as
+above).
 
 ## Unsure path
 

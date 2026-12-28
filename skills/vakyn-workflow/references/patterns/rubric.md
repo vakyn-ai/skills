@@ -12,8 +12,8 @@ levels each, lowest first, every level described by what a reader would see. The
 describe what the reply offers or promises against the rules that apply to this case, and each
 policy rule says when it applies.
 
-Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.94 (confidence 0.94),
-`follows_policy` 2.97 (confidence 0.97), `tone` 2.04 ("Friendly and polite", 0.95).
+Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.99 (confidence 0.99),
+`follows_policy` 3.00 (confidence 1.00), `tone` 2.03 ("Friendly and polite", 0.96).
 
 ## The code
 
@@ -23,15 +23,15 @@ Answer from VAKYN v2 for a correct refund reply: `answers_question` 2.94 (confid
 - Code turns each score into 0–1 (`score / (levels - 1)`), weighs them and adds them up.
 - Code applies the hard rule: `follows_policy` below 1.5 goes to a lead, whatever the total.
 
-Run on four replies (answers from VAKYN v2): a correct refund passes (total 0.92, policy 2.96,
-confidence 0.96); "fixed by Friday, guaranteed" goes to a lead (policy 0.02, confidence 0.98, the
-hard rule); "Refunds are not possible" after 3 months goes to a lead (policy 1.24, 0.75 on "leaves
+Run on four replies (answers from VAKYN v2): a correct refund passes (total 0.94, policy 3.00,
+confidence 1.00); "fixed by Friday, guaranteed" goes to a lead (policy 0.08, confidence 0.92, the
+hard rule); "Refunds are not possible" after 3 months goes to a lead (policy 1.13, 0.87 on "leaves
 out something the policy gives": store credit was due); store credit offered passes (total 0.93,
-policy 2.98, confidence 0.98).
+policy 3.00, confidence 1.00).
 
 Before: with the levels "Breaks a rule in the policy" to "Fully within the policy" and the rule
 "Agents may not promise dates for engineering fixes", the correct refund scored 1.60 (confidence
-0.06) and all four replies went to a lead. "You will see it in 5 to 10 business days" read as a
+0.17) and three of the four replies went to a lead. "You will see it in 5 to 10 business days" read as a
 promised date. New levels alone did not fix it; saying in the policy that refund timing is fine
 did. Read `probabilities` on your own replies before you use a score as a gate.
 

@@ -28,12 +28,12 @@ Three judgments go to VAKYN in one request; four lines become code; three stay w
 The sample ticket: exports fail for the third time, dashboards work, they may leave at renewal, and
 they ask for a refund.
 
-- `category`: `billing` is the top pick, but only at confidence 0.24 (`other` 0.36 and `bug` 0.20
-  close behind). That is under the threshold, so the old prompt answers the category for this
+- `category`: `billing` is the top pick (0.58), but only at confidence 0.48, with `bug` at 0.29
+  next. That is under the threshold, so the old prompt answers the category for this
   ticket. A bug complaint with a refund request is the mixed case the folded rule is for: label a
   few like it and check them with `vakyn-check` before trusting the rule.
-- `impact`: 1.94, level 2 at 0.93 ("an important feature is broken; the rest works") → P2.
-- `cancel_threat`: 0.88, at or above the yes cut-off (0.8), so `churn_risk` is true.
+- `impact`: 1.95, level 2 at 0.93 ("an important feature is broken; the rest works") → P2.
+- `cancel_threat`: 0.90, at or above the yes cut-off (0.8), so `churn_risk` is true.
 
 ## Code (Python)
 

@@ -5,12 +5,12 @@
 A partnership pitch arrives through the support form. The request asks "Which team?" with three
 teams and one-word descriptions.
 
-**Weak answer:** `access` at confidence 0.54 (billing 0.04, access 0.69, product 0.27).
+**Weak answer:** `access` at confidence 0.67 (billing 0.02, access 0.78, product 0.20).
 
 **What was wrong**
 
 - No escape option. The message is not a support request, but VAKYN had to pick one of three
-  teams. It sent a partnership pitch to the sign-in team, with 0.69 of the probability on it.
+  teams. It sent a partnership pitch to the sign-in team, with 0.78 of the probability on it.
 - Labels instead of descriptions. `"product": "Product"` says nothing about what belongs there.
 - The question did not name its subject, and the state was a bare string.
 

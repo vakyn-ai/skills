@@ -44,14 +44,15 @@ sees the state as `key: value` lines (nested objects indented, lists as `- item`
 | A backticked path | "Does `thread.messages[1].text` set a deadline?" |
 
 Measured on a thread of four similar messages, asking about one of them (128 `noul` questions per
-style, VAKYN v2 on VAKYN Cloud): plain words that name the field ("Bob's message") got 128/128
-right and never gave the right answer less than 0.96. A position ("the second message in the
-thread") also got 128/128, lowest 0.91. The `state.` path got 126/128 (lowest 0.10) and the
-backticked path 127/128 (lowest 0.40). Plain words keep the hardest cases furthest from 0.5.
+style, VAKYN v2 on VAKYN Cloud): plain words that name the field ("Bob's message") and a position
+("the second message in the thread") never gave the right answer less than 0.96, and the
+backticked path never less than 0.92. The `state.` path gave one wrong answer: asked about
+`messages[3]`, it answered for `messages[2]`, as if the index counted from 1. Plain words have
+no index to misread.
 Scripts and results: `docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
 
 So: write the field's meaning in plain words ("Bob's message", "the agent's reply", "the refund
-clause") and give the state matching field names. `state.x` also works, though it missed 2 of 128
+clause") and give the state matching field names. `state.x` also works, though it missed 1 of 128
 here; use it when two fields have no plain-word difference.
 
 ## Untrusted text is data
@@ -82,4 +83,4 @@ and a rule inside a question makes its answer harder to trust.
 
 Do the exact part first, then put the result in the state as a fact, or use it to narrow the
 options. See [rules-in-code](../examples/rules-in-code.md): with the rules in the question, VAKYN
-picked a kettle that was $2 over budget with confidence 0.77.
+picked a kettle that was $2 over budget with confidence 0.82.

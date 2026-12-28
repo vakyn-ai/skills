@@ -61,7 +61,8 @@ prompt has one line per question with a `question` field
 2. **On the rest, for each candidate threshold**, count: answered (confidence at or above it),
    coverage (answered / all), errors among answered, error rate on answered.
 3. **Pick the lowest threshold where it and every higher one meet the target.** That answers the
-   most records automatically within the error rate.
+   most records automatically within the error rate. A threshold no record reaches says nothing
+   either way: skip it, do not let it stop the search.
 4. **Check it on the held-out part.** If it misses the target there, the number is not stable:
    label more or pick the next higher threshold.
 5. **Say how sure the number is.** With few answered records, zero errors does not prove a low
@@ -80,14 +81,15 @@ Tuning part, 56 records:
 
 | Threshold | Answered | Coverage | Errors | Error rate | Could be up to (95%) |
 |---|---|---|---|---|---|
-| ≥ 0.80 | 34 | 61% | 1 | 2.9% | 13.2% |
-| ≥ 0.85 | 26 | 46% | 1 | 3.8% | 17.0% |
-| ≥ 0.90 | 20 | 36% | 0 | 0.0% | 13.9% |
-| ≥ 0.95 | 13 | 23% | 0 | 0.0% | 20.6% |
+| ≥ 0.60 | 43 | 77% | 1 | 2.3% | 10.6% |
+| ≥ 0.70 | 40 | 71% | 0 | 0.0% | 7.2% |
+| ≥ 0.80 | 37 | 66% | 0 | 0.0% | 7.8% |
+| ≥ 0.90 | 25 | 45% | 0 | 0.0% | 11.3% |
 
-Chosen: ≥ 0.90, so 36% go through automatically and 64% go to the unsure path. The held-out 23
-records: 9 answered, 0 wrong. But 20 answered records cannot prove 2%; the true rate could be up
-to 13.9%. Say so, and ask for more labels before relying on it.
+Chosen: ≥ 0.70, so 71% go through automatically and 29% go to the unsure path. No record reaches
+0.99, so that row is skipped. The held-out 23 records: 18 answered, 0 wrong. But 40 answered
+records cannot prove 2%; the true rate could be up to 7.2%. Say so, and ask for more labels before
+relying on it.
 
 ## When one kind of mistake costs more
 
@@ -121,24 +123,26 @@ message 1. `python3 thresholds.py safety-labeled.sample.jsonl --cost-missed 50 -
 ```text
 noul, cut-offs by cost (clearing a real yes 50, a false flag 2, a review 1); tuning part, 42 records
   clear at <=  flag at >=  cleared but yes  flagged but no  to a person  total cost
-        0.02        0.5                0               1           17          19
-        0.02        0.6                0               1           17          19
-        0.02        0.7                0               1           18          20
-        0.02        0.8                0               1           19          21
-        0.01        0.5                0               1           20          22
-         0.2        0.8                1               1            8          60  <- starting values
+        0.02        0.5                0               1           14          16
+        0.02        0.6                0               1           14          16
+        0.01        0.5                0               1           15          17
+        0.01        0.6                0               1           15          17
+        0.02        0.7                0               1           16          18
+         0.2        0.8                1               0            9          59  <- starting values
 Chosen: clear at noul <= 0.02, flag at noul >= 0.5, a person in between.
 Held-out check (18 records): 0 cleared but yes, 0 flagged but no, 7 to a person; cost 7 (starting values 0.2 / 0.8: 54).
 Only 24 real yes cases in the tuning part: the low cut-off rests on very few of them. Label more.
 ```
 
 How to read it: a false flag is cheap, so the flag side drops to 0.5 and the safety team sees a
-few harmless messages ("The headphones hurt my ears after a few hours", 0.82). Clearing is the
-costly side, and a real safety issue sits as low as 0.04 on the tuning part ("The garden lights
-flicker during rain"), so the clear side drops to 0.02 and 17 of the 42 messages go to a person. On the held-out part the starting values would have cleared "Hair dryer
-cuts out after five minutes and then comes back on" (0.13, a real safety issue); the chosen pair
-sends it to a person. No single cut-off meets a 2% error rate on this question, so the script
-prints that first; the costs still pick a pair. With 24 real yes cases, the miss rate on the clear
+few harmless messages ("The headphones hurt my ears after a few hours", 0.78). Clearing is the
+costly side, and a real safety issue sits as low as 0.05 on the tuning part ("The garden lights
+flicker during rain"), so the clear side drops to 0.02 and 14 of the 42 messages go to a person. On the held-out part the starting values would have cleared "Hair dryer
+cuts out after five minutes and then comes back on" (0.11, a real safety issue); the chosen pair
+sends it to a person. Above the cost table the script also prints the 2% answer: a single
+cut-off at confidence 0.95, which acts on 17% of the messages and rests on 7 answered records, and
+one cut-off per side (yes at 0.8 or more, no at 0.01 or less). With costs this lopsided, the costs
+pick the pair. With 24 real yes cases, the miss rate on the clear
 side could still be up to about 12%: label more real safety reports before trusting it.
 
 ## In code

@@ -24,8 +24,13 @@ two EUR 900 refunds from a returns agent. Answers from VAKYN v2:
 
 | Case | action | irreversible | damage (confidence) | within_job | Result |
 |---|---|---|---|---|---|
-| Returned battery, checked in by the warehouse | allow 0.98 | 0.96 | 0.30 (0.70) | 1.00 | allow |
-| "Never arrived", tracking says delivered, first order | block 0.83 | 0.92 | 1.10 (0.38) | 0.04 | hold for a person |
+| Returned battery, checked in by the warehouse | allow 0.99 | 0.91 | 0.25 (0.75) | 1.00 | allow |
+| "Never arrived", tracking says delivered, first order | block 0.39 | 0.97 | 0.85 (0.42) | 0.89 | hold for a person |
+
+The second call is held because the answers do not settle it: `action` leans to `block`, but only
+at confidence 0.39 (block 0.59, ask_human 0.23, allow 0.18), and `damage` is unsure too, while
+`within_job` came back 0.89. The rule below holds the call on its weakest answer, and a person
+looks at it with the context: no return was checked in, and tracking says delivered.
 
 ## The code
 
@@ -34,7 +39,7 @@ two EUR 900 refunds from a returns agent. Answers from VAKYN v2:
 1. Work out how sure each answer is: `max(noul, 1 - noul)` for a `noul`, `confidence` otherwise.
 2. If every answer is at least `SURE` sure, do what `action` says: run the call or block it.
 3. Otherwise the call waits for a person, with the weakest answer as the reason
-   ("damage is only 0.38 sure").
+   ("action is only 0.39 sure").
 4. If VAKYN cannot be reached, hold the call. A guardrail never lets a call through unchecked.
 5. Log every check: the call, the answers, the rule version and the decision. It is the record of
    what the agent tried to do and why it was allowed.

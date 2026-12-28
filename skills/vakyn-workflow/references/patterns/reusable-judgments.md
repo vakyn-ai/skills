@@ -17,8 +17,8 @@ the state; one `score` per dimension (quiet, light, condition) and a `noul` for 
 Each scale has a level for "not described", so a silent listing lands in the middle instead of
 at the bottom.
 
-Answer from VAKYN v2, on a courtyard flat with big south windows and a new kitchen: quiet 2.87,
-light 2.85, condition 1.83 ("mixed: some parts new"), pets 0.98.
+Answer from VAKYN v2, on a courtyard flat with big south windows and a new kitchen: quiet 2.84,
+light 2.84, condition 1.85 ("mixed: some parts new"), pets 0.98.
 
 ## The code
 

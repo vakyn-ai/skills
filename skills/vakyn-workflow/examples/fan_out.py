@@ -80,5 +80,6 @@ for msg in [
     "Our company card expired last week and the renewal payment failed. How do I add a new card before we lose access?",
     "Since this morning nobody on our team can sign in, the login page just reloads. We have a client demo at 3pm.",
     "Exporting a report to PDF crashes the app every time, so none of us can send the monthly reports to clients.",
+    "Before we renew next month: does your product support single sign-on with Okta, and what would it cost?",
 ]:
     print(f"{handle(msg, 'team, 12 seats'):24} | {msg[:60]}")

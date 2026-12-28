@@ -38,7 +38,7 @@ name match, not the blocker, and left both unsure. With the premise stated, both
 Run on the 12 hits (VAKYN v2): h01 (the Ohio fine), h03 (winding-up petition), h08 (sanctions,
 another company) and h12 (an environmental fine) all answer 1.00; the first wave opens h01, h03
 and h08. h03 is this supplier and a blocker, so the review stops. h12 was waiting and is recorded
-as not opened, outcome decided; eight below 0.2 (h05 at 0.08, the rest 0.00) were never opened.
+as not opened, outcome decided; eight below 0.2 (h05 at 0.18, the rest 0.00) were never opened.
 **3 of 12 opened.** The same search without h03: one wave of three (h01 and h08 another company,
 h12 this supplier but too old to block), eight below 0.2 not opened, outcome clear. **3 of 11
 opened.**

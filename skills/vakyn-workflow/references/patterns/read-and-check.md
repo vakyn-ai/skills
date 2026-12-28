@@ -28,10 +28,12 @@ No `evidence`: each extract answer already cites its text, which is what a perso
 
 Answers from VAKYN v2 on a clean invoice (four lines, $1,243.00 subtotal, 8% tax): supplier
 "Northwind Office Supply Co.", `NW-20417`, due `2026-12-31` (cited "December 31, 2026"),
-subtotal 1243, tax 99.44, total 1342.44, all at 0.99 to 1.00; `charges_tax` 0.98. The lines came
-back as 420, 358 and 430: the fourth line, "Delivery: $35.00", was missed.
+subtotal 1243, tax 99.44, total 1342.44, all at 0.99 to 1.00; `charges_tax` 0.97. The lines came
+back as 42, 420, 358, 430 and 35: all four lines, plus the unit price from "Printer paper, 10
+cases at $42.00: $420.00" read as a line of its own (at 0.51).
 
-**Known weak spot:** `list` can miss lines on invoices and tables. The sum check catches it.
+**Known weak spot:** `list` can miss a line, or add one (a unit price read as a line amount),
+on invoices and tables. The sum check catches both.
 
 ## The code
 
@@ -50,19 +52,23 @@ back as 420, 358 and 430: the fourth line, "Delivery: $35.00", was missed.
 
 Run on three invoices, all three went to a person:
 
-- **Clean:** "3 lines sum to 1208.00, subtotal is 1243.00 ("$1,243.00" at 349-358)". The
-  missed delivery line, caught by the sum.
+- **Clean:** it fails too, on the extra line: "line 1: read as 42 at 0.51, "$42.00" at
+  232-238" and "5 lines sum to 1285.00, subtotal is 1243.00 ("$1,243.00" at 349-358)". The
+  invoice is right; the reading added the unit price, and both checks show it.
 - **Table with spaced columns** and an indented "weekend call-out surcharge" line with no
-  quantity: all five lines read (225, 89.6, 390, 75, 49), sum right, but "line 4: read as 75 at
-  0.73" is under the cut-off.
+  quantity: all five lines read, plus the junction box's unit price (11.2, at 0.82, over the
+  cut-off). The sum catches it: "6 lines sum to 839.80, subtotal is 828.60 ("828.60" at
+  591-597)". The total was also read under the cut-off ("total: read as 886.6 at 0.79").
 - **Total that does not add up** (services, "Sales tax: none", $664 subtotal, $684 due): tax
-  read as no value (cited "none"), `charges_tax` 0.01, so tax is 0. Reasons: the lines sum to
-  544.00 (the $120 rush delivery line was missed), and "subtotal 664.00 + tax 0.00 = 664.00,
-  total is 684.00". The real error is reported next to the missed line, so the person sees both.
+  read as no value (cited "none"), `charges_tax` 0.03, so tax is 0. All three lines read
+  (504, 40, 120), and they add up to the subtotal; the total check finds the real error:
+  "subtotal 664.00 + tax 0.00 = 664.00, total is 684.00 ("$684.00" at 345-352)". The $120 rush
+  delivery line, read at 0.78, is reported too.
 
-Before: "the amount charged on each line item" took a unit price ($42.00 at 0.57) and missed lines
-on all three. Naming what counts as a line, "usually the last amount on the line", fixed the unit
-price and the table, not the delivery lines.
+Before: "the amount charged on each line item" took unit prices and missed lines on all three.
+Naming what counts as a line, "usually the last amount on the line", made every line come back;
+a line with a quantity and a unit price can still give its unit price as an extra line, which
+the sum check catches.
 
 ## Unsure path
 
@@ -72,12 +78,12 @@ one cell per line or as a JSON array; columns lined up with spaces can run text 
 
 ## Common mistakes
 
-- **Trusting the list.** A missed line looks like a right answer. Always check the sum.
+- **Trusting the list.** A missed or extra line looks like a right answer. Always check the sum.
 - **Asking the model to add.** "Is the total right?" as a question; sums and tax rates are code.
 - **Treating no tax as 0 without asking.** "Tax not found" and "no tax charged" read the same
   as a `null`; the `noul` tells them apart.
 - **Wrapping the text in an object.** Offsets count in the state as the model reads it; with
   `{"invoice": "..."}` they do not slice your invoice string. Send the document as the state
   string when code needs the offsets.
-- **Auto-approving on confidence alone.** The clean invoice above had every value over the
-  cut-off and was still missing a line.
+- **Auto-approving on confidence alone.** The table invoice above read a unit price as a line at
+  0.82, over the cut-off; only the sum showed it.

@@ -62,32 +62,31 @@ Stored: 100 cases, step route_ticket, decided under routing-v1 (9a3a3f4846ec): 1
 Models in the stored answers: vakyn-2
 Replaying with: routing-v2 (07d0974eccfd). No model calls.
 
-Outcome changed: 21/100 cases (21%)
-     triage -> refunds   12
-     triage -> shipping  4
-     triage -> product   3
-     triage -> billing   1
-     triage -> access    1
+Outcome changed: 15/100 cases (15%)
+     triage -> refunds   9
+     triage -> billing   3
+     triage -> shipping  2
+     triage -> product   1
 
 Changed cases (stored outcome and reason -> new outcome and reason):
-  t013  triage (team other 0.43)
-        -> refunds (wants_refund 0.97 >= 0.8, from any team)
+  t013  triage (team billing 0.69 < 0.8)
+        -> refunds (wants_refund 0.99 >= 0.8, from any team)
         {"message": "I upgraded by mistake. Can you move me back and
-  t018  triage (team access 0.75 < 0.8)
-        -> access (team access 0.75 >= 0.7)
-        {"message": "Please give my colleague Dana admin rights on o
-  t060  triage (team billing 0.34 < 0.8)
-        -> refunds (wants_refund 0.96 >= 0.8, from any team)
+  t032  triage (team shipping 0.78 < 0.8)
+        -> shipping (team shipping 0.78 >= 0.7)
+        {"message": "Do you ship to Norway, and how long does it tak
+  t060  triage (team billing 0.40 < 0.8)
+        -> refunds (wants_refund 0.99 >= 0.8, from any team)
         {"message": "The order never arrived so I want my money back
-  t068  triage (team product 0.74 < 0.8)
-        -> product (team product 0.74 >= 0.7)
+  t068  triage (team product 0.71 < 0.8)
+        -> product (team product 0.71 >= 0.7)
         {"message": "After the update I can sign in but every page i
   ...
 ```
 
-How to read it: two edits, two kinds of change. The refund rule moves twelve tickets that VAKYN
+How to read it: two edits, two kinds of change. The refund rule moves nine tickets that VAKYN
 reads as asking for money back but was unsure how to route ("The order never arrived so I want my
-money back", t060) to the refunds desk. The lower cut-off sends nine tickets straight to a team, such as t068 ("After the
+money back", t060) to the refunds desk. The lower cut-off sends six tickets straight to a team, such as t068 ("After the
 update I can sign in but every page is blank") to `product`. Whether the version is better is for
 the labels to say: [tuning](tuning.md#example-sample-files) shows that neither `routing-v2` nor a
 version with only the refund edit is promoted.

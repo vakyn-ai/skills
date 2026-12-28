@@ -17,7 +17,7 @@ schemas), plus two escape options:
 The state holds the last few turns and the steps already done.
 
 Answer from VAKYN v2: "Can you move it to the 19th instead?" after the booking was found →
-`change_booking`, confidence 0.87.
+`change_booking`, confidence 0.80.
 
 ## The code
 

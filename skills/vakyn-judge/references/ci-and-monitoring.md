@@ -31,9 +31,10 @@ person.
 
 In CI, VAKYN is VAKYN Cloud: every run grades every case, so it spends balance on each push;
 count cases × runs per day before turning it on. Pin `vakyn-2` in the cases' requests, so a new
-VAKYN version does not move the gate unnoticed. A grade can move between runs: the rice reply got
-0.85 in the pytest run and 0.80 in the promptfoo run below, on the same request, right at the 0.8
-bar. Keep the pass bars away from the scores the cases sit on. The key comes from the CI secret store. Keep the cases file in the repo
+VAKYN version does not move the gate unnoticed. The same request can come back with different
+numbers: the [grounded answer](rubric-to-questions.md#example-support-replies) got
+`answers_question` 0.67 on one send and 0.77 on another, on the same day. Keep the pass bars away
+from the scores the cases sit on. The key comes from the CI secret store. Keep the cases file in the repo
 and add every escaped bad output to it.
 
 ## promptfoo
@@ -52,7 +53,7 @@ PROMPTFOO_PYTHON=.venv/bin/python npx promptfoo@latest eval -c promptfooconfig.y
 ```
 
 `PROMPTFOO_PYTHON` points at the Python to run the assertion with; it needs nothing installed. Run on the sample with VAKYN v2: 1
-passed (the rice reply, `follows_rules` 0.80), 2 failed (the reply asking for card details; "We are
+passed (the rice reply, `follows_rules` 0.99), 2 failed (the reply asking for card details; "We are
 looking into it"). A reply in `review` would fail its test too.
 
 ## Langfuse: scores on every trace

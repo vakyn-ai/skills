@@ -5,7 +5,7 @@
 A customer wants a quiet kettle, under $50 including $6 shipping, delivered by Friday 17 October.
 The weak request puts all four products in one string and asks "Answer option 1, 2, 3 or 4".
 
-**Weak answer:** `option_1` (Hushpot) at confidence 0.77 (probability 0.83). Hushpot costs $46 +
+**Weak answer:** `option_1` (Hushpot) at confidence 0.82 (probability 0.87). Hushpot costs $46 +
 $6 = $52, over budget.
 
 **What was wrong**
@@ -24,7 +24,7 @@ $6 = $52, over budget.
   candidates, named by product id with a short description.
 - Added `no_match`.
 
-**Fixed answer:** `calmkettle_17` at confidence 0.95 (probability 0.97). With only Rapidboil Pro
+**Fixed answer:** `calmkettle_17` at confidence 0.93 (probability 0.96). With only Rapidboil Pro
 left as a candidate, the same request answers `no_match` (probability 0.80), so the escape option
 works.
 

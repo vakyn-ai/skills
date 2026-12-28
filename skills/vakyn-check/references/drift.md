@@ -71,11 +71,12 @@ VAKYN Cloud, and fails when a limit is broken. The key comes from a repo secret,
 ## Example (live run on this repo's sample)
 
 Reference batch: the 79 tickets in [labeled.sample.jsonl](../examples/labeled.sample.jsonl), two
-questions (`team`, a `choice`; `wants_refund`, a `noul`), saved at concurrency 1 on VAKYN v2. Re-run
-unchanged at concurrency 1 on the first 45 of them: 0 picks changed, mean change 0.008 for `team`
-and 0.001 for `wants_refund`, check passed. One `team` record moved 0.06 (t024, unsure both times),
-and one near tie flipped within the tolerance (t043, `product` 0.51 and `other` 0.45, then `other`
-0.49 and `product` 0.47): that is the noise the tolerance is for.
+questions (`team`, a `choice`; `wants_refund`, a `noul`), sent one at a time on VAKYN v2. The first
+45 were sent again, one at a time, with nothing changed: 0 picks changed, mean change 0.003 for
+`team` and 0.002 for `wants_refund`, check passed. One `team` record moved 0.07, just over the
+tolerance: "The box arrived soaked and torn, the shoes inside are fine though." (t037) stayed
+`other`, with confidence 0.33 the first time and 0.23 the second, unsure both times. That is the
+noise the tolerance is for. No near tie flipped this time; when one does, the report lists it apart.
 
 Then the `product` option of `team` was narrowed from "How the product works, bugs, broken or
 faulty items" to "Bugs and error messages in the app", and the check was run again:
@@ -84,23 +85,22 @@ faulty items" to "Bugs and error messages in the app", and the check was run aga
 === question: team ===
   question text: CHANGED (925c62f84451 -> a67dc5458a47)
   compared 79 records
-  picks changed:              10/79 (12.7%)  [limit 2.0%]
-  mean absolute change:       0.114  (largest probability move per record) [limit 0.020]
-  moved more than 0.05:       22/79; at or below it counts as noise
+  picks changed:              12/79 (15.2%)  [limit 2.0%]
+  mean absolute change:       0.106  (largest probability move per record) [limit 0.020]
+  moved more than 0.05:       20/79; at or below it counts as noise
   crossed the threshold:      9/79 (11.4%)  [limit 2.0%]
-  near ties that flipped within noise: 1 (re-check these by hand)
-  picks per option (reference -> now), shift 11.4%:
-    access         13 -> 14  
-    billing        15 -> 16  
-    other          25 -> 32  
-    product        13 -> 4   
-    shipping       13 -> 13  
+  picks per option (reference -> now), shift 12.7%:
+    access         15 -> 15  
+    billing        19 -> 19  
+    other          16 -> 26  
+    product        15 -> 6   
+    shipping       14 -> 13  
   changed records, biggest first:
-    t048     product    0.96 -> other      0.85  move 0.92  product -> other
-    t042     product    0.95 -> other      0.76  move 0.90  product -> unsure
-    t045     product    0.89 -> other      0.87  move 0.84  product -> other
-    t062     product    0.87 -> other      0.80  move 0.82  product -> other
-    t041     product    0.82 -> other      0.75  move 0.73  product -> unsure
+    t042     product    0.95 -> other      0.77  move 0.87  product -> unsure
+    t048     product    0.95 -> other      0.78  move 0.85  product -> unsure
+    t045     product    0.88 -> other      0.81  move 0.79  product -> other
+    t062     product    0.88 -> other      0.68  move 0.78  product -> unsure
+    t051     product    0.84 -> other      0.71  move 0.71  product -> unsure
     ...
   result: FAIL (picks changed, mean change, threshold crossings)
 
@@ -115,6 +115,6 @@ DRIFT CHECK FAILED: a limit is broken. Review the changed records before shippin
 
 How to read it: the edit moved broken items ("The zipper broke the first time I used the
 backpack", t048; "The kettle I bought stopped heating after three days", t042) and product
-questions ("How do I export my data to a spreadsheet?", t041) from `product` to `other`. That was
+questions ("Does the charger work with 110 V outlets?", t051) from `product` to `other`. That was
 not the intent, so the old wording stays. The other question in the same request did not move
 beyond noise.

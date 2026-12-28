@@ -13,7 +13,9 @@ the person's latest reply in the state; one `choice` over the empty fields only,
 is for, plus two endings: `ready_to_submit` and `needs_person` (the escape option).
 
 Answer from VAKYN v2: "A pipe burst … it is still dripping into the cupboard below" →
-`emergency_help`, confidence 0.72.
+`emergency_help` (probability 0.64, `incident_date` 0.15 next), confidence 0.58. That is under
+the example's `MIN_CONFIDENCE` (0.6), so [form_step.py](../../examples/form_step.py) would not
+use the pick: it asks the empty fields in their fixed order, which starts with `emergency_help`.
 
 ## The code
 
@@ -24,10 +26,10 @@ Answer from VAKYN v2: "A pipe burst … it is still dripping into the cupboard b
 - On a field, your chat model or a template words the question; on `needs_person`, a claims
   handler takes over.
 
-Run on three steps: still dripping → `emergency_help` (0.81); plumber booked, tiles ruined →
-unsure (`damaged_items` at 0.25, `photos` close behind), so the code fell back to the fixed
-order, which asks `damaged_items` next; "I do not understand why you need all this … it is not
-even my pipe!" → `needs_person` (0.78).
+Run on three steps: still dripping → `emergency_help` (0.62); plumber booked, tiles ruined →
+unsure (`damaged_items` and `photos` tied at 0.34, confidence 0.17), so the code fell back to the
+fixed order, which asks `damaged_items` next; "I do not understand why you need all this … it is
+not even my pipe!" → `needs_person` (0.72).
 
 ## Unsure path
 
@@ -38,7 +40,7 @@ fallback; a wrong hand-over is not.
 
 - **Not saying what "next" means.** Asked only "which field next?", the same reply split between
   `emergency_help` (0.46) and `incident_date` (0.30), confidence 0.37. Adding "Ask first about what
-  matters most for the person right now" gave `emergency_help` at confidence 0.72. Put the ordering principle in the question.
+  matters most for the person right now" gave `emergency_help` 0.64 (confidence 0.58). Put the ordering principle in the question.
 - **Offering filled fields.** Code removes them; the model should not track what is filled.
 - **Required-field rules in the question.** "Police report only for theft" is code: decide the
   fields from `claim_type`, then ask.

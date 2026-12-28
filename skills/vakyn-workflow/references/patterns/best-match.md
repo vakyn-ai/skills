@@ -14,7 +14,7 @@ question in the state; one `choice` whose options are the candidates, named by t
 (`hc_311`), each described as "title: summary", plus `no_good_match`.
 
 Answer from VAKYN v2: "How do I stop the weekly summary emails? I still want alerts when a
-payment fails." → `hc_311` (Notification settings), confidence 0.99, over the unsubscribe and
+payment fails." → `hc_311` (Notification settings), confidence 0.96, over the unsubscribe and
 failed-payment articles.
 
 ## The code

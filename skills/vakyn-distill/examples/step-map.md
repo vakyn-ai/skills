@@ -53,7 +53,9 @@ chat model to write.
 | 7 pick | registration number, directors and address decide; `cannot_tell` for conflicts | |
 
 These fixes came from looking at the ten sample cases, so they are the development set here. On
-VAKYN v2 the program agrees with the labels on the seven cases it decides and sends the other three
+VAKYN v2 the program agrees with the labels on the eight cases it decides and sends the other two
 back to the agent on unsure answers (sup-0106 and sup-0109: an offer with documents uploaded, route
-0.72 and 0.61; sup-0103: category `goods` 0.71). Before these wording fixes it sent five back.
+0.77–0.78 and 0.54–0.57 over two sends). In sup-0103 the sift keeps two matches and the first
+look-up finds the applicant's registration number, so code sends it to compliance with no `pick`.
+Before these wording fixes it sent five back.
 That says nothing until it runs on cases set aside before the fixes ([rollout.md](rollout.md)).

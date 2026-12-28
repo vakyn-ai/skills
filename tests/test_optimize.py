@@ -283,10 +283,10 @@ class SampleReplay(unittest.TestCase):
             optimize.main(["try", "--candidate", str(EXAMPLES / "intent.v2.request.json"), "--run", str(run)])
             self.assertEqual(optimize.main(["finish", "--run", str(run)]), 0)
         self.assertIn("Calls used: 0.", out.getvalue())
-        self.assertIn("accuracy 0.682 (30 of 44)", out.getvalue())
-        self.assertIn("accuracy 0.977 (43 of 44)", out.getvalue())
+        self.assertIn("accuracy 0.667 (30 of 45)", out.getvalue())
+        self.assertIn("accuracy 0.978 (44 of 45)", out.getvalue())
         self.assertIn("accuracy 0.750 (15 of 20)", out.getvalue())
-        self.assertIn("accuracy 0.950 (19 of 20)", out.getvalue())
+        self.assertIn("accuracy 1.000 (20 of 20)", out.getvalue())
         self.assertIn("Verdict: PROMOTE", out.getvalue())
 
     def test_replay_never_calls(self):

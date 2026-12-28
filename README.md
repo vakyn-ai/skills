@@ -19,7 +19,7 @@ message: "Since this morning nobody on our team can sign in. We have a client de
 
 Is the customer unable to use the product?   noul   → yes               0.91
 Which team should handle this?               choice → access            0.93
-How soon does this need a reply?             score  → within the hour   0.87   (can wait 0.01 · today 0.12)
+How soon does this need a reply?             score  → within the hour   0.77   (can wait 0.01 · today 0.22)
 ```
 
 It also reads values out of the document with where it found them (a total, a date, an order number),

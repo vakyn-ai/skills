@@ -40,17 +40,17 @@ Use a structure when an option needs more than a label:
 ```
 
 Full request: [structured-options.request.json](../examples/structured-options.request.json).
-On VAKYN v2, "The card on file expired, how do I update it?" went to `other` (0.95) with plain
-one-line descriptions ("Charges, invoices and refunds") and to `billing` with the structured ones,
-which list "failed payments" under billing. The structured pick was narrow: `billing` 0.35,
-`other` 0.30.
+In the test below, "The card on file expired, how do I update it?" went to `billing` with every
+style: plain one-line descriptions ("Charges, invoices and refunds") 0.77, the same words as one
+long string 0.87, structured 0.68. Naming "failed payments" under billing did not change the pick
+here; it gives the boundary in words a reader can check.
 
-Measured on 20 hard routing messages over 5 teams (VAKYN v2 on VAKYN Cloud, one request at a
-time): structured 18/20 right, the same words as one long string 18/20, plain one-line
-descriptions 13/20. The long string also gave the right team more probability on average (0.79,
-against 0.70 structured and 0.65 plain). The sample is small, and the gain comes from the extra
-includes and not information, not from the format. Write the information first; use a structure
-when it makes the boundary easier to read. Scripts and results:
+Compared on 20 hard routing messages over 5 teams (VAKYN v2 on VAKYN Cloud, one request at a
+time), the three styles came out close: structured and the long string each matched the expected
+team on 18, plain one-line descriptions on 17. The long string put the most probability on the
+expected team on average (0.82, against 0.79 structured and 0.77 plain). The set is small and the
+styles differ by one message, so this shows no clear winner between the formats.
+Write the information first; use a structure when it makes the boundary easier to read. Scripts and results:
 `docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
 
 Never send an empty description (`""`, `null`, `{}`, `[]`): the model then sees only the name.

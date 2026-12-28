@@ -11,7 +11,7 @@ order in the state; one `noul` per risk, each with `true` / `false` descriptions
 policy line ("Mentions a lawyer, court, a claim, or reporting the company to an authority").
 
 Answer from VAKYN v2 for "The heater … started smoking … the plug is melted … I want a full
-refund": `refund_demand` 0.97, `safety_issue` 0.95, `legal_threat` 0.10, `public_complaint` 0.08.
+refund": `refund_demand` 0.99, `safety_issue` 0.93, `legal_threat` 0.06, `public_complaint` 0.07.
 
 ## The code
 

@@ -15,7 +15,7 @@ It does not say whether the answer is right.
 ## Confidence is not accuracy
 
 - A badly asked question can get a confident answer to the wrong question. With the price and
-  delivery rules inside the question, VAKYN picked a kettle over budget at confidence 0.77
+  delivery rules inside the question, VAKYN picked a kettle over budget at confidence 0.82
   ([rules-in-code](../examples/rules-in-code.md)). With no "other" option, a partnership pitch
   went to the sign-in team ([no-escape](../examples/no-escape.md)). Fix the question first, then
   set thresholds.

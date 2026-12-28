@@ -86,10 +86,13 @@ def table(rows, title):
 
 
 def choose(stats, target):
-    """Lowest threshold where it and every higher candidate meet the target."""
+    """Lowest threshold where it and every higher candidate meet the target.
+    A candidate with no answered records says nothing either way: it is skipped, not counted as a miss."""
     chosen = None
     for s in reversed(stats):
-        if s["n"] and s["error_rate"] <= target:
+        if not s["n"]:
+            continue
+        if s["error_rate"] <= target:
             chosen = s
         else:
             break
@@ -103,8 +106,10 @@ def noul_sides(rows, target):
         best = None
         for c in sorted({0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99}, reverse=True):
             hit = [r for r in rows if (r["noul"] >= c if want else r["noul"] <= round(1 - c, 4))]
+            if not hit:
+                continue  # no records at this cut-off: skip it, as choose() does
             err = sum(r["label"] != want for r in hit)
-            if hit and err / len(hit) <= target:
+            if err / len(hit) <= target:
                 best = (c, len(hit), err)
             else:
                 break

@@ -11,7 +11,7 @@ support teams, each with a one-line description of what it handles, and `other` 
 is not a support request. The state holds the ticket and facts from the customer record.
 
 Answer from VAKYN v2: a ticket about Slack alerts that stopped after a token change →
-`integrations`, confidence 0.97.
+`integrations`, confidence 0.96.
 
 ## The code
 
@@ -21,7 +21,7 @@ Answer from VAKYN v2: a ticket about Slack alerts that stopped after a token cha
 - One request per ticket. Read the answer by name: `answers["team"]["choice"]`.
 - Code checks the pick is one of `TEAMS` before it moves the ticket.
 
-Run on three tickets: Slack alerts → `integrations` (0.96), a double charge → `billing` (0.96),
+Run on three tickets: Slack alerts → `integrations` (0.96), a double charge → `billing` (0.95),
 a podcast sponsorship pitch → `other` (0.99), which the code sends to the triage queue.
 
 ## Unsure path

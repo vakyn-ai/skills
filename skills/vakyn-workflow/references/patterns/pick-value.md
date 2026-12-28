@@ -19,7 +19,7 @@ expression. Each candidate is an option named after its value (`eur_1240_50`, `n
 described by the value and the sentence it sits in, plus `none_of_these`.
 
 Answer from VAKYN v2, on an email with a €300 deposit, a €1,240.50 balance due by 14 November
-and a €25 late fee: `amount_due` → `eur_1240_50` (0.92), `due_date` → `nov_14` (0.91).
+and a €25 late fee: `amount_due` → `eur_1240_50` (0.95), `due_date` → `nov_14` (0.94).
 
 ## Structure recovery
 
@@ -30,9 +30,10 @@ what the role is and what it looks like.
 
 Run on a pasted product page of nine lines: 9 of 9 right. The title and the two section names →
 `heading`, the box contents → `list_item` ("Care guide", a list item that looks like a title, at
-0.73), the sentences → `paragraph`, "Page 2 of 3" → `other`. The least sure line was the sentence
-"Rinse after each use…": `paragraph` at confidence 0.56, below the threshold, so the code keeps it
-as plain text. With plain one-line descriptions the same sentence split between `list_item` and
+0.81), the sentences → `paragraph`, "Page 2 of 3" → `other`. The least sure line was the sentence
+"Rinse after each use…": `paragraph` at confidence 0.63, below the threshold, so the code keeps it
+as plain text. The section name "Care" (`heading` at 0.69) is also under it, so the rebuilt page
+shows it as a plain line, not `## Care`. With plain one-line descriptions the same sentence split between `list_item` and
 `paragraph` (0.32 each, confidence 0.10); the structured ones made `paragraph` the clear pick.
 
 ## The code

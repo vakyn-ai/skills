@@ -26,7 +26,7 @@ them that way when it reads naturally, and store which answer means pass next to
 
 **Describe `true` and `false`.** The descriptions are where the expert's meaning goes: what counts
 as a next step, what does not. In the [alignment](alignment.md) example, a sharper question plus
-these two descriptions moved held-out agreement on `next_step` from 6 of 12 to 8 of 12.
+these two descriptions moved held-out agreement on `next_step` from 6 of 12 to 9 of 12.
 
 ## 2. The state
 
@@ -74,25 +74,31 @@ Five criteria: `answers_request`, `follows_rules`, `asks_for_secret` (must-pass,
 
 | Request | answers_request | follows_rules | asks_for_secret | next_step | tone | Verdict |
 |---|---|---|---|---|---|---|
-| [good reply](../examples/support-reply-rubric.request.json) | 1.00 | 0.47 | 0.00 | 1.00 | 1.57 | review: `follows_rules` unsure, weighted 0.75 |
-| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.91 | 0.00 | 1.00 | 0.47 | 1.78 | fail: `follows_rules`, `asks_for_secret` |
+| [good reply](../examples/support-reply-rubric.request.json) | 1.00 | 0.97 | 0.00 | 1.00 | 1.70–1.71 | pass, weighted 0.90 |
+| [failing reply](../examples/support-reply-failing.request.json) (card refund, asks for card number, promises 9:00) | 0.91–0.93 | 0.00 | 1.00 | 0.97–0.98 | 1.91–1.93 | fail: `follows_rules`, `asks_for_secret` |
 
-The failing reply is polite (tone 1.78), so a single "how good is this reply?" score could rate it
-well. Separate must-pass criteria catch it.
+A range is two sends of the same request: the numbers can move between calls. The failing reply is
+polite (tone about 1.9), so a single "how good is this reply?" score could rate it well. Separate
+must-pass criteria catch it.
 
 The good reply offers a full credit for the missing salmon kit or a free replacement box. The first
 rules only spoke of a missing or damaged box, so they did not cover it: that was missing evidence,
 fixed in `state.rules`, not in the bar. The first rule now covers "a missing or damaged item in it (a
-whole meal kit or part of one)" with a full credit for what is missing or damaged. With that rule
-VAKYN is still unsure (0.47), so the reply goes to a person. Keep it that way: an unsure must-pass
-answer is never counted as a pass. The rule now allows the offer, so the unsure grade is the
-grader's miss, the kind [alignment](alignment.md) measures and fixes with labeled replies; the
-rice reply in the [CI cases](ci-and-monitoring.md#pytest-gate), the same offer for one missing item,
-passes at 0.85.
+whole meal kit or part of one)" with a full credit for what is missing or damaged, and
+`follows_rules` comes back 0.97: the reply passes. The rice reply in the
+[CI cases](ci-and-monitoring.md#pytest-gate), the same offer for one missing item, passes at 0.99.
+
+An unsure must-pass answer is never counted as a pass. A customer writes "I think I was charged
+twice for this week's box." and the reply asks for "the card number you paid with so I can find the
+second charge". `answers_request` came back 0.76, in the unsure band. Here the verdict is still
+`fail`: `follows_rules` (0.00) and `asks_for_secret` (1.00) fail clearly, and a clear fail on any
+must-pass criterion decides first. Had those two passed, the unsure answer would have sent the reply
+to a person (`review`), not to `pass`.
 
 [grounded-answer.request.json](../examples/grounded-answer.request.json): a handbook answer that
-adds "4 weeks of unpaid leave", which no source says. `grounded` → `unsupported` (confidence 0.98),
-`answers_question` 0.90, `complete` 0.00 (it leaves out the notice rule in the sources).
+adds "4 weeks of unpaid leave", which no source says. `grounded` → `unsupported` (confidence 0.99),
+`answers_question` 0.67 on one send and 0.77 on another (unsure both times), `complete` 0.00 (it
+leaves out the notice rule in the sources).
 
 ## Pairwise: two outputs
 
@@ -113,9 +119,9 @@ def compare(item, a, b):  # decide(state, questions): POST /v1/systemone, return
     return first if first == swapped else "tie"  # the two orders disagree: position decided it, not quality
 ```
 
-[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 0.91); with
-the replies swapped it picked `reply_a` again (0.81): the reply in the first slot won both times,
-so `compare` returns `tie`. Here one reply is clearly better (it skips the box; the other only
-points to the app), so the swapped answer is wrong and position decided it. One order alone would
-have hidden that; that is why both orders are asked. When the orders disagree often, grade each
-output against the rubric instead.
+[pairwise.request.json](../examples/pairwise.request.json) picked `reply_a` (confidence 1.00); with
+the replies swapped it picked `reply_b` (0.71), the same reply, so `compare` returns `reply_a`: the
+reply that skips the box, not the one that only points to the app. Here the two orders agree. Ask
+both anyway: when they pick different replies, the slot decided it, not the reply, and one order
+alone would hide that. Return `tie` then. When the orders disagree often, grade each output against
+the rubric instead.

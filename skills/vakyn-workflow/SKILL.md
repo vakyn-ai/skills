@@ -47,8 +47,8 @@ The same request can also read values out of the document
 ([extract](../vakyn-get-started/references/api.md#extract): a span, number, date, duration or list) and
 [estimate](../vakyn-get-started/references/api.md#estimate) a number the text does not state, next to the
 decisions ([read and check](references/patterns/read-and-check.md)). Line items read as a `list`
-can miss lines on invoices and tables: check in code that they sum to the total, and send
-mismatches to a person.
+can miss a line or add one (a unit price read as a line amount) on invoices and tables: check in
+code that they sum to the total, and send mismatches to a person.
 
 When the job is exactly one common task, a [task endpoint](../vakyn-get-started/references/api.md#task-endpoints)
 may be shorter than a pattern: `/v1/classify` (many texts, one set of labels), `/v1/match` (pair
