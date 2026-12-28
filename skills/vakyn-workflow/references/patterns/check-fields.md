@@ -35,8 +35,7 @@ days' written notice" contradicted 1.00.
 1. **Code first.** A quote that is not in the source document word for word supports nothing:
    `not_in_evidence` without asking. Exact values are compared in code: the date check parses
    "1 November 2026" from the quote and compares it with "2026-11-01". Asked as a question, that
-   pair came back `supported` at only 0.72, under the 0.8 cut-off, so a right value would have
-   been sent back as failing.
+   pair also came back `supported` (0.99); the code check gives the same result without a call.
 2. **One request** for the remaining fields, one `choice` each.
 3. **Send back only the failing fields** to the same agent session, with the verdict for each
    ("contradicted", "not in evidence"), so it can quote better evidence or fix the value.

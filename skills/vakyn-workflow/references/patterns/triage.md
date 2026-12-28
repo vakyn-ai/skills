@@ -47,6 +47,7 @@ the threshold: for them a false alarm is cheap and a miss is not.
 - **No cap.** `gather` over 10,000 records goes past the rate limit (or fills the server queue)
   and turns into a wall of `429`s. On VAKYN Cloud it also spends balance on all 10,000 at once:
   estimate the cost and ask before a run that size.
-- **A missing trade.** Without `general`, a loose cupboard door went to `other` (confidence 0.51,
-  `appliance` next) and onto the review list; with `general` added, it is `general` at 0.98. Read
+- **A missing trade.** Without `general`, a loose cupboard door went to `other` (0.73, confidence
+  0.67, `appliance` next at 0.16) and onto the review list; with `general` added, its trade is
+  `general` at 0.98 (it still goes to review, for the unsure urgency). Read
   the first answers on real records and fill gaps in the options.

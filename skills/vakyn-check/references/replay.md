@@ -91,8 +91,7 @@ update I can sign in but every page is blank") to `product`. Whether the version
 the labels to say: [tuning](tuning.md#example-sample-files) shows that neither `routing-v2` nor a
 version with only the refund edit is promoted.
 
-Replaying 20,000 stored decisions took 0.16 seconds on a desktop machine. A replay sends no
-requests, so it spends nothing; recording the answers in the first place is what costs balance.
+A replay sends no requests, so it spends nothing; recording the answers in the first place is what costs balance.
 
 ## Mistakes to avoid
 

@@ -25,7 +25,7 @@ $6 = $52, over budget.
 - Added `no_match`.
 
 **Fixed answer:** `calmkettle_17` at confidence 0.93 (probability 0.96). With only Rapidboil Pro
-left as a candidate, the same request answers `no_match` (probability 0.80), so the escape option
+left as a candidate, the same request answers `no_match` (probability 0.85), so the escape option
 works.
 
 **Takeaway:** code does what must be exact; VAKYN judges what needs reading. Name options by the

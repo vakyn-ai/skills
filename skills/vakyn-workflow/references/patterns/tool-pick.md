@@ -40,8 +40,9 @@ logs with `vakyn-check`.
 ## Common mistakes
 
 - **No `ask_user`.** Without one sentence in the instructions, "A tool step needs the booking and
-  any new date to be known", "Can you change my trip?" was a near tie: `ask_user` 0.57 against
-  `change_booking` 0.41 (confidence 0.48). With it, `ask_user` at 0.91. Say in the question when a
+  any new date to be known", "Can you change my trip?" still went to `ask_user`, but only at 0.63
+  against `change_booking` 0.33 (confidence 0.55, under the example's 0.8 cut-off, so the chat model
+  would pick). With it, `ask_user` at 0.91. Say in the question when a
   tool is ready to run.
 - **Parameter schemas in the options.** They make options long and alike. One line of purpose per tool.
 - **The whole history in the state.** Keep the last few turns and a list of steps done.
