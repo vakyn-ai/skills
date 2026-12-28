@@ -13,6 +13,9 @@ ask for both; the cause is usually in the request, and the distribution shows wh
 | `noul` near 0.5 | Two propositions in one question, missing evidence, or a yes/no boundary that needs `true` / `false` descriptions |
 | `score` spread over many levels, low confidence | Levels are bare numbers or labels, overlap, or measure two things |
 | A wrong answer to a rule ("under $50", "older than 30 days") | Arithmetic or a rule the model was asked to compute |
+| An extract `value` of `null` | No citation: the document does not state it. A citation: the cited text does not read as the type (a fraction for an `integer`). Or the value lies outside `minimum` / `maximum` |
+| An extract that read the wrong value (a unit price for the line total) | The instructions do not say which value counts ("usually the last amount on the line") |
+| An `estimate` with a very wide `low`–`high` range | The text does not say enough; ask for more, or send it to a person |
 
 ## 2. Find the cause
 

@@ -18,6 +18,13 @@ Most questions need one part of a long document. Code finds it, VAKYN judges it.
 Name the part in the state (`state.refund_clause`, `state.error_lines`), so the question can point
 at it. If code cannot find the part, that record goes to the unsure path.
 
+## Keep only the sentences that answer the question
+
+When no heading or pattern finds the part, `POST /v1/compress` with the question as `query` keeps
+the document's own sentences that answer it, under a token budget (`keep`)
+([task endpoints](../../get-started/references/api.md#task-endpoints)). Send the kept text as the
+state. Extract citations then count in the kept text, not the original.
+
 ## Split, ask per part, combine in code
 
 When the answer can sit anywhere in the document, split it into parts that each fit, with a little

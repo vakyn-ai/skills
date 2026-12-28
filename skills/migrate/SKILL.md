@@ -11,7 +11,7 @@ rewrites those calls as direct HTTP calls to VAKYN, proves the move on their req
 leaves a way back.
 
 The target is always VAKYN's HTTP API: one `POST {base}/v1/systemone` from a small function in
-their code (Python standard library, `fetch`, or curl), with the key in `VAKYN_API_KEY` and the
+their code (Python standard library, `fetch`, Go's `net/http`, Rust's `reqwest`, or curl), with the key in `VAKYN_API_KEY` and the
 optional base URL in `VAKYN_BASE_URL`. The old SDK or adapter is replaced, not re-pointed at
 VAKYN. VAKYN takes the same state and questions as hosted Jev and the other `/v1/systemone`
 servers, so the request body moves over as it is; the call around it changes.

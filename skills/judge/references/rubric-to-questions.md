@@ -10,7 +10,8 @@ output. Everything that combines the answers (must-pass gates, weights, the pass
 | Met or not met | `noul`, with `true` and `false` described | "Is everything `state.output` commits to allowed by `state.rules`?" |
 | Met, not met, or impossible to check from the state | `choice` with a cannot-tell option | grounded: `supported` / `unsupported` / `contradicted` / `not_enough_evidence` |
 | Truly ordered levels, each one describable | `score`, levels lowest first | tone: rude → stiff → polite → warm |
-| A count, a length, a format, a regex, a date | code, not VAKYN | "under 120 words", "mentions the order number", "valid JSON" |
+| A count, a length, a format, a regex, a date | code | "under 120 words", "includes the order number from the ticket", "valid JSON" |
+| A value the output states that code must compare (a refund amount, a promised date) | an extract question (`number`, `datetime`), compared in code | "the refund in the reply equals the order total" |
 | Two things ("accurate and concise") | split into two criteria | |
 | "Overall quality" | split into the criteria an expert actually checks | |
 

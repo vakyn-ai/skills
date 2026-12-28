@@ -2,6 +2,8 @@
 
 Run it on every request before sending it or writing it into code. Walk the list against the JSON
 yourself; no script is needed. Fix every **must**; fix or consciously accept every **should**.
+It covers `/v1/systemone` requests; the task endpoints take other fields
+([task endpoints](api.md#task-endpoints)).
 
 ## Must (VAKYN refuses, or ignores a misspelled field, otherwise)
 

@@ -78,7 +78,7 @@ Field shapes and limits: [API reference](../get-started/references/api.md). Code
      as JSON lines; `VAKYN_TOOL_MODE=vakyn` switches;
    - after the switch, picks below `VAKYN_TOOL_MIN_CONFIDENCE` and any VAKYN error go to the
      chat model with the full tool list.
-6. **Check the code parses** (`python3 -m py_compile`, `npx tsc --noEmit`).
+6. **Check the code parses** (`python3 -m py_compile`, `npx tsc --noEmit`, `go vet`, `cargo check`).
 7. **Hand over:** what changed, that nothing changes for users until they switch, and that the
    `check` skill reads the log and helps set the threshold.
 

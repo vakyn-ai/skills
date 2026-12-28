@@ -27,6 +27,7 @@ Shared material: [API reference](../get-started/references/api.md),
 | Wants a threshold for unsure answers | `check` skill, [thresholds](../check/references/thresholds.md) |
 | Is still short after tuning, wants VAKYN trained on their cases | `train-request` skill |
 | Wants to rename an option, add one or change the state | Not this loop: see the [rules](#rules) |
+| Has an extract or `estimate` question to improve | Not this loop (it scores `noul`, `choice` and `score`): `questions` skill, [diagnose](../questions/references/diagnose.md) |
 
 ## Inputs
 

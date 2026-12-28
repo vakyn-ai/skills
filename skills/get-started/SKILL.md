@@ -6,15 +6,15 @@ description: "Get started with VAKYN, the decision model that answers typed ques
 # VAKYN: get started
 
 VAKYN reads a document (the **state**) and answers named questions about it. Each answer is a
-probability distribution, not generated text:
+probability distribution or a value read from the text, never generated text:
 
 - `noul`: yes or no → `noul: 0.91` (probability of yes)
 - `choice`: one of several named options → `choice: "billing"`, `confidence`, `probabilities`
 - `score`: a level on an ordered scale → `score: 1.86` (probability-weighted), `legend`, `probabilities`
+- extract (`span`, `number`, `datetime`, …) reads a value the text states, with a citation; `estimate` gives a number it does not state, with an 80% range
 
-It runs on **VAKYN Cloud**, the hosted API at `https://api.vakyn.com`: nothing to install, an
-account and a prepaid balance in the console, one API key. It is plain HTTP and JSON: curl,
-Python's standard library or `fetch` call it, with nothing to install.
+It runs on **VAKYN Cloud**, the hosted API at `https://api.vakyn.com`: an account and a prepaid
+balance in the console, one API key. Plain HTTP and JSON from any language; nothing to install.
 
 You are the person's guide and builder. Help them decide, set up and write code. Do not use VAKYN
 for your own reasoning.
@@ -31,7 +31,7 @@ for your own reasoning.
 | Make a first call | [First call](#first-call) below |
 | Know what the API accepts, returns and refuses | [API reference](references/api.md) |
 | Call it from Python, TypeScript, Go, Rust or curl | [HTTP guide](references/http.md) |
-| Fix an error: `401`, `402`, `422`, `429`, `503` | [API errors](references/api.md#errors) |
+| Fix an error: `400`, `401`, `402`, `422`, `429`, `503` | [API errors](references/api.md#errors) |
 | Read values out of a document, estimate a number, or see the sentences behind an answer | [Extract](references/api.md#extract), [estimate](references/api.md#estimate), [evidence](references/api.md#evidence) |
 | Classify many texts, match two lists, rank items, fill a JSON Schema, shorten a document | [Task endpoints](references/api.md#task-endpoints) |
 | Run VAKYN on their own servers (data cannot leave their network) | [Own servers](references/cloud.md#on-the-persons-own-servers): set up with VAKYN |

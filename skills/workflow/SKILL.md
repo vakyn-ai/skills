@@ -37,8 +37,8 @@ writing each question.
 | Several of these in a row | [compose patterns](references/compose.md) | |
 
 Writing replies, summaries or tool arguments is not a decision: that stays with a chat model or a
-person. Copying out a value that is already in the text is a pick, not writing. Converting an
-existing prompt or tool-calling app is the `convert` skill.
+person. Copying out a value that is already in the text is an extract question, not writing.
+Converting an existing prompt or tool-calling app is the `convert` skill.
 
 The same request can also read values out of the document
 ([extract](../get-started/references/api.md#extract): a span, number, date, duration or list) and
@@ -46,6 +46,10 @@ The same request can also read values out of the document
 decisions ([read and check](references/patterns/read-and-check.md)). Line items read as a `list`
 can miss lines on invoices and tables: check in code that they sum to the total, and send
 mismatches to a person.
+
+When the job is exactly one common task, a [task endpoint](../get-started/references/api.md#task-endpoints)
+may be shorter than a pattern: `/v1/classify` (many texts, one set of labels), `/v1/match` (pair
+two lists), `/v1/rank` (order up to 1,024 items), `/v1/extract` (fill a JSON Schema).
 
 ## Steps
 

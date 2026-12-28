@@ -90,7 +90,7 @@ inputs, which policy version decided this case? Show me", and the same lines dri
 | `model` | the version from the response's `model` field (`vakyn-2`) |
 | `input` or `input_hash` + `input_ref` | the state as sent, or, where policy forbids keeping it, its hash and where the input is stored |
 | `questions` | per question name, a hash of the question as sent |
-| `answers` | per question: the pick and `confidence` with all `probabilities`, the `noul`, or the `score` with its probabilities; with `"evidence": true`, the cited sentences (`evidence`) kept with the answer |
+| `answers` | per question: the pick and `confidence` with all `probabilities`, the `noul`, the `score` with its probabilities, an extract's `value`, `confidence` and `citation`, or an estimate's `value`, `low` and `high`; with `"evidence": true`, the cited sentences (`evidence`) kept with the answer |
 | `policy_version`, `policy_hash` | the thresholds and rules file that decided, by name and content hash |
 | `outcome`, `reason` | what the code decided, and the rule and numbers that made it ("wants_refund 1.00 >= 0.8") |
 

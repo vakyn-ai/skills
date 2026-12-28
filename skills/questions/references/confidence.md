@@ -8,6 +8,8 @@ It does not say whether the answer is right.
 | `noul` | `noul` (no separate field) | Probability of yes. Near 0 or 1 is sure; near 0.5 is unsure. On the same 0–1 footing as a choice: `abs(2 * noul - 1)` |
 | `choice` | `confidence` | How far the top option stands above an even split: `(p_top - 1/n) / (1 - 1/n)` for `n` options. 0 = no idea, 1 = all on one option |
 | `score` | `confidence` | How tightly the probability sits around the most likely level. Split between neighboring levels lowers it less than split between the ends |
+| extract (`span`, `number`, …) | `confidence` | How sure the model is of the value read; with `"value": null`, how sure it is that the document does not state one |
+| `estimate` | `low`, `high` (no `confidence`) | The range holding 80% of the probability. A wide range means the text does not say enough |
 
 ## Confidence is not accuracy
 

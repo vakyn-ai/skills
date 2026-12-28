@@ -7,8 +7,10 @@ the question types that would carry it.
 
 VAKYN fits a step when **all three** hold:
 
-1. **The answer is one of a known set.** Yes or no, one named option out of up to 255, or a level
-   out of up to 10. If the output is a sentence, a summary or an email, it is writing, not a decision.
+1. **The answer is one of a known set, or a value the text holds.** Yes or no, one named option
+   out of up to 255, a level out of up to 10, a value the document states (a name, an amount, a
+   date), or an estimate of a number it hints at. If the output is a sentence, a summary or an
+   email, it is writing, not a decision.
 2. **The evidence fits in the request.** The document and the question together stay under 32,768
    tokens (about 100 pages of plain text is too much; a ticket, a contract section, a page of a web
    site, a log excerpt is fine). Longer material needs code to pick the relevant part first, or to
@@ -34,9 +36,11 @@ VAKYN fits a step when **all three** hold:
 | "how urgent", "how good", "rate", "severity" | a level on a scale | `score` |
 | "which tool", "next step", "which action" | one option from a list, plus "none" | `choice` |
 | "tag with all that apply" | several independent propositions | one `noul` per tag, in one request |
-| "extract the date / amount / name" | finding a value | code finds candidates, `choice` picks one |
+| "extract the date / amount / name" | reading a value the text states | an extract type (`datetime`, `number`, `span`), with a citation; a whole form: `/v1/extract` |
+| "how long will it take", "what will it cost" | a number the text does not state | `estimate` (a value and an 80% range) |
+| "match these two lists", "rank these CVs", "shorten this document" | a common job | a [task endpoint](api.md#task-endpoints): `/v1/match`, `/v1/rank`, `/v1/compress` |
 | "summarize", "reply", "draft", "translate" | writing | not VAKYN; keep the chat model |
-| "how many", "total", "before or after" | counting or arithmetic | code |
+| "total", "before or after", "add up" | arithmetic on values | code, after extract questions read the values |
 
 ## Worked verdict
 

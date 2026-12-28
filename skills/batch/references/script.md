@@ -16,7 +16,8 @@ as a `.json` file next to the script ([ticket-row.request.json](../examples/tick
 ## Bounded concurrency
 
 - A fixed number of requests in flight: a pool of workers taking rows from a queue (Python
-  threads over a `queue.Queue`, or a `ThreadPoolExecutor`; TypeScript: N workers over one list). Never one task per row
+  threads over a `queue.Queue`, or a `ThreadPoolExecutor`; TypeScript: N workers over one list; Go: N
+  goroutines over one channel). Never one task per row
   for the whole file at once.
 - **Default 8.** Stay under VAKYN Cloud's 60 requests per second per key, summed over every
   process using the key. The examples refuse more than 32 in flight.
@@ -62,6 +63,8 @@ Per question, named after the question:
 | `choice` | `team` (the pick, checked against the offered options), `team_confidence` |
 | `noul` | `refund_p` (probability of yes), `refund` = `yes` / `no` / `unsure` from the cut-offs |
 | `score` | `urgency` (top level's short name), `urgency_score` (weighted), `urgency_confidence` |
+| extract (`span`, `number`, …) | `total` (the value, empty when `null`), `total_confidence`, `total_cited` (the cited text) |
+| `estimate` | `hours` (the value), `hours_low`, `hours_high` (the 80% range) |
 
 Plus `unsure` (true or false), `unsure_why` (which questions), `request_id`, `input_tokens` (from `usage`; the cost), `error`. Keep the
 full probabilities only when the person asks; they are large and easy to recompute.

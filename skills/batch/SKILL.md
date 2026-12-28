@@ -64,7 +64,8 @@ answers or speeds.
 ## Output columns
 
 Per question: `team` + `team_confidence` (`choice`), `refund_p` + `refund` yes / no / unsure
-(`noul`), `urgency` + `urgency_score` + `urgency_confidence` (`score`). Then `unsure`,
+(`noul`), `urgency` + `urgency_score` + `urgency_confidence` (`score`); extract and `estimate`
+questions add a value, its confidence or range, and the cited text. Then `unsure`,
 `unsure_why`, `request_id`, `input_tokens`, `error`. Unsure rows also go to `<name>.review.csv`.
 Details: [script parts](references/script.md#answer-columns).
 

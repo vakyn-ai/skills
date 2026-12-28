@@ -22,6 +22,8 @@ Ask these in order and stop at the first yes.
 | Is it exact: arithmetic, dates, a lookup, a rule over known fields, a format change? | **code** | "Older than 48 hours with no reply → overdue" |
 | Does it only shape the chat model's output (role, tone of the JSON, "respond only in JSON", "think step by step")? | **drop** | "Respond only with JSON" |
 | Is it a rule that draws a line between answers? | **fold** into an option or level description | "Refund requests are always billing" |
+| Does it copy out a value the text states (a name, an amount, a date)? | an **extract** question (`span`, `number`, `datetime`, …), with a citation | "Pull out the order number" |
+| Does it guess a number the text does not state? | **`estimate`** (a value and an 80% range) | "Estimate the hours of work" |
 | Yes or no about one fact? | **`noul`** | "Say whether they threaten to cancel" |
 | One of several named, exclusive answers? | **`choice`** (add an escape option) | "Category: billing, bug, …" |
 | A place on an ordered scale? | **`score`** (levels described in words) | "Priority P1 / P2 / P3" |

@@ -1,7 +1,9 @@
 # Calling VAKYN from code
 
-VAKYN answers on one HTTP endpoint: `POST /v1/systemone` with a JSON body. Any language with an HTTP
-client calls it; there is no VAKYN package to install. The examples below use the Python standard library,
+VAKYN answers questions on `POST /v1/systemone` with a JSON body. The task endpoints
+(`/v1/classify`, `/v1/match`, `/v1/rank`, `/v1/extract`, `/v1/compress`) take the same headers and
+their own body ([task endpoints](api.md#task-endpoints)). Any language with an HTTP client calls
+them; there is no VAKYN package to install. The examples below use the Python standard library,
 TypeScript's built-in `fetch`, Go's `net/http`, Rust's `reqwest`, and curl. Full Go and Rust pages,
 with retries and concurrency: [vakyn.com/docs/go](https://vakyn.com/docs/go),
 [vakyn.com/docs/rust](https://vakyn.com/docs/rust).

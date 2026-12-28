@@ -7,7 +7,7 @@ VAKYN Cloud.
 
 | Topic | On VAKYN Cloud | Look in their code for |
 |---|---|---|
-| Client | plain HTTP: one `POST /v1/systemone` from the standard library, `fetch` or curl; nothing to install | SDK and adapter imports (`typesafe_sdk`, `@typesafe-ai/sdk`, `@ai-sdk/typesafe-ai`, …): their calls are rewritten as HTTP calls |
+| Client | plain HTTP: one `POST /v1/systemone` from the standard library, `fetch`, Go's `net/http`, Rust's `reqwest` or curl; no VAKYN package | SDK and adapter imports (`typesafe_sdk`, `@typesafe-ai/sdk`, `@ai-sdk/typesafe-ai`, …): their calls are rewritten as HTTP calls |
 | Base URL | `VAKYN_BASE_URL`, default `https://api.vakyn.com` (root, no `/v1`) | literals in code; whether the setting includes `/v1` (only the AI SDK provider's does) |
 | Keys | `VAKYN_API_KEY`; start with `vk_`, made and revoked at [vakyn.com/console/keys](https://vakyn.com/console/keys) | where the old key lives (env var, secret store, CI); the new one goes to the same kind of place, never into code |
 | Model names | `vakyn-2`, alias `vakyn-latest` (the default when `model` is left out; moves to the next version when one ships); anything else `400` `model_not_found`. Each response names the version that answered in `model` | the old service's names, which all go: `jev-latest`, pinned hosted names (`jev-1.13.0`), `jev-preview`, provider prefixes (`typesafe/…`, `~typesafe/…`, `typesafe-ai/jev`), `clef`, `gpt-6-luna`, `openjev-latest`. Leave `model` out, or name `vakyn-2` to pin the version (production code that needs stable answers pins it, and runs a drift check from the `check` skill before moving to a new version) |
@@ -23,8 +23,8 @@ VAKYN Cloud.
 | Answers | a different model: answers can differ from the old service; answers can move between calls, more with requests in flight | anything that assumes the same numbers; thresholds tuned on the old model must be checked again |
 | Request id | the `x-vakyn-request-id` response header | logs keyed on the old provider's ids (`id`, `generationId`, the SDKs' `request_id`) |
 
-VAKYN also answers `extract` and `estimate` questions and can return `evidence` on the same call;
-code moved from Jev does not need them.
+VAKYN also answers extract questions (`span`, `number`, `datetime`, …) and `estimate` questions,
+and can return `evidence` on the same call; code moved from Jev does not need them.
 
 Never say how the answers compare in quality, speed or price with the old service before the
 person's own side-by-side run has measured it, and then only for their records.

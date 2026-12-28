@@ -1,8 +1,8 @@
 # The converted code: shape and modes
 
 Write the change into the person's own file, in their language. VAKYN is one HTTP call: the
-Python standard library (`urllib.request`) or the built-in `fetch` in TypeScript, so there is
-nothing to install (see the [HTTP guide](../../get-started/references/http.md)). Key in
+Python standard library (`urllib.request`), the built-in `fetch` in TypeScript, Go's `net/http` or
+Rust's `reqwest`, so there is no VAKYN package to install (see the [HTTP guide](../../get-started/references/http.md)). Key in
 `VAKYN_API_KEY`; the base URL is `https://api.vakyn.com` (`VAKYN_BASE_URL` overrides it). Start from the closest template:
 
 - Python, OpenAI SDK app: [tool_pick_openai.py](../examples/tool_pick_openai.py)
@@ -99,7 +99,8 @@ one record share the `request_id`. When VAKYN fails, write the lines with `null`
 
 ## Checks before you hand over
 
-- The file parses: `python3 -m py_compile app.py`, or `npx tsc --noEmit` for TypeScript.
+- The file parses: `python3 -m py_compile app.py`, `npx tsc --noEmit` for TypeScript, `go vet` for
+  Go, `cargo check` for Rust.
 - The saved request passes the [checklist](../../get-started/references/checklist.md).
 - With VAKYN reachable, run one turn and show VAKYN's pick next to the request. The templates'
   `--dry` flag runs VAKYN alone, without a chat-model key.

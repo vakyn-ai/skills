@@ -23,7 +23,8 @@ How soon does this need a reply?             score  → within the hour   0.87  
 
 It also reads values out of the document with where it found them (a total, a date, an order number),
 estimates numbers the document does not state with an 80% range, and shows the sentences behind
-each answer. There is one model: VAKYN v2 (`vakyn-2`).
+each answer. Shortcut endpoints cover common jobs: sort texts into labels, match two lists, rank
+items, fill a JSON Schema, cut a long document down. There is one model: VAKYN v2 (`vakyn-2`).
 
 These skills teach your coding agent to build with it.
 
@@ -122,13 +123,13 @@ Next: run the convert skill on the routing spot, then test it with the check ski
 | **Start** | `get-started` | Gets you going on VAKYN Cloud: console, balance, key saved on your machine, a first call. Checks if VAKYN fits. |
 | **Find** | `research` | Finds the decisions in your app or process and ranks them in `vakyn-research.md`. Changes nothing. |
 | **Build** | `questions` | Picks the question type (`noul`, `choice`, `score`, extract or `estimate`), writes options and levels, fixes a bad answer. |
-| | `convert` | Turns a prompt or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and code in your language (Python, TypeScript, Go, Rust). |
+| | `convert` | Turns a prompt, an output schema or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and code in your language (Python, TypeScript, Go, Rust). |
 | | `workflow` | Designs a new decision workflow: route, triage, pick a tool, check a claim, rate with a rubric, pick the best match, spot risk, guard an agent's calls, fill a form, and more. |
 | | `cascade` | A cheap chat model drafts, VAKYN checks the draft against its sources, only failed drafts go to the expensive model. |
 | | `judge` | Grades chat-model or agent outputs against your rubric, aligns it with your experts, runs in CI. |
 | | `batch` | Runs a CSV, Parquet or SQL table through VAKYN: pilot, resume, progress, answer columns, a review file for unsure rows. |
 | | `distill` | Turns an agent that repeats a written procedure into a program of code, VAKYN questions and small agent steps, and moves traffic to it in stages. |
-| | `migrate` | Moves code from other decision APIs to VAKYN Cloud and points framework adapters at it. |
+| | `migrate` | Moves code from other decision APIs and framework adapters to plain HTTP calls to VAKYN Cloud. |
 | **Prove** | `check` | Tests against your chat model on 30 records, reads side-by-side logs, sets thresholds, checks calibration and drift, reviews before go-live. |
 | | `optimize` | Tunes a question's wording from your labeled cases: groups the mistakes, adds one rule per kind, keeps a rewrite only if it scores better, confirms on cases it never saw. |
 | | `share` | Turns a decision into a short playground link (`vakyn.com/p/…`) that someone else opens to see the request, run it and debug it. |

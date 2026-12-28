@@ -20,8 +20,8 @@ answers `400` and cuts nothing ([limits](../../get-started/references/api.md)). 
 drafting: keep sources in retrieval order while they fit a budget (the templates use 24,000 tokens
 at about 4 characters per token, leaving room for the question, draft and claims). Then the
 cheap model, the expensive model and the check all see the same sources. A document longer than
-that: pick the relevant part in code, or split it
-([long documents](../../workflow/references/long-documents.md)).
+that: pick the relevant part in code, keep only the sentences that answer the question with
+`/v1/compress`, or split it ([long documents](../../workflow/references/long-documents.md)).
 
 ## The question
 

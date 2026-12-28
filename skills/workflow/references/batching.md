@@ -38,6 +38,8 @@ Cloud a big batch spends the person's balance: estimate it first
 
 ## Never
 
-- Put many records in one state and ask about "each" of them. One record per request.
+- Put many records in one state and ask about "each" of them. One record per request. (Sorting
+  many short texts into one set of labels, with nothing else asked: `/v1/classify` takes up to
+  128 texts in one call; see [task endpoints](../../get-started/references/api.md#task-endpoints).)
 - Send a dependent question in the same request as the one it depends on.
 - Fire the whole batch at once with no cap.

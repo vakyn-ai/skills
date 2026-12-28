@@ -3,8 +3,9 @@
 **Use when** a search, a catalog or a template library gives a few candidates and one must be
 picked for this case: the help article for a question, the product for a request, the reply
 template for a ticket.
-**Not when** the list is long (search or filter first) or the pick follows a rule (cheapest,
-newest): sort in code.
+**Not when** the list is long (search or filter first, or order it with `/v1/rank`, up to 1,024
+items: [task endpoints](../../../get-started/references/api.md#task-endpoints)) or the pick
+follows a rule (cheapest, newest): sort in code.
 
 ## The request
 
