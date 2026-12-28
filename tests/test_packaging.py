@@ -216,7 +216,8 @@ class InstallText(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("VAKYN_NPX_INSTALL") == "1", "set VAKYN_NPX_INSTALL=1 (needs npx and the npm registry)")
 class RealInstall(unittest.TestCase):
-    """`npx skills add <this folder> --skill '*' -y` into an empty project with a temporary HOME."""
+    """`npx skills add <this folder> --skill '*' -y` into an empty project with a temporary HOME and
+    XDG folders, next to another repository's skill named distill."""
 
     def test_install_from_this_folder(self):
         import shutil
@@ -226,13 +227,24 @@ class RealInstall(unittest.TestCase):
             home, proj = pathlib.Path(d, "home"), pathlib.Path(d, "proj")
             home.mkdir()
             proj.mkdir()
-            env = {**os.environ, "HOME": str(home), "DISABLE_TELEMETRY": "1"}
+            # HOME alone is not enough: the skills CLI keeps its global lock under XDG_STATE_HOME.
+            env = {"PATH": os.environ["PATH"], "HOME": str(home), "DISABLE_TELEMETRY": "1",
+                   **{f"XDG_{k}_HOME": str(home / sub) for k, sub in
+                      (("STATE", ".local/state"), ("CONFIG", ".config"), ("DATA", ".local/share"), ("CACHE", ".cache"))}}
             version = os.environ.get("SKILLS_CLI", "skills@1.12.2")
             r = subprocess.run(["npx", "-y", version, "add", str(ROOT), "--skill", "*", "-y"],
                                cwd=proj, env=env, capture_output=True, text=True, timeout=300)
             self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
             installed = proj / ".agents" / "skills"
             self.assertEqual(sorted(p.name for p in installed.iterdir()), [p.name for p in SKILLS])
+            other = pathlib.Path(d, "other", "skills", "distill")
+            other.mkdir(parents=True)
+            (other / "SKILL.md").write_text('---\nname: distill\ndescription: "Another repository\'s skill."\n---\n')
+            r = subprocess.run(["npx", "-y", version, "add", str(other.parent.parent), "--skill", "*", "-y"],
+                               cwd=proj, env=env, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+            self.assertTrue((installed / "distill" / "SKILL.md").exists())
+            self.assertIn("name: vakyn-distill", (installed / "vakyn-distill" / "SKILL.md").read_text())
             self.assertTrue((proj / "skills-lock.json").exists())
             # Links between skills resolve in the installed copy.
             for md in installed.rglob("*.md"):
