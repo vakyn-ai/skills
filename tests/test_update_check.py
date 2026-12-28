@@ -77,3 +77,49 @@ class UpdateCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OldFolders(unittest.TestCase):
+    """0.11.0 names only the old short-name folders that are ours: by lock source or content, never by name."""
+
+    def _install(self, root, old):
+        skills = root / "proj" / ".agents" / "skills"
+        script = skills / "vakyn-get-started" / "examples" / "update_check.py"
+        script.parent.mkdir(parents=True)
+        script.write_text((ROOT / "skills/vakyn-get-started/examples/update_check.py").read_text())
+        lock = {}
+        for name, (heading, source) in old.items():
+            (skills / name).mkdir()
+            (skills / name / "SKILL.md").write_text(f'---\nname: {name}\ndescription: "x"\n---\n\n{heading}\n')
+            if source:
+                lock[name] = {"source": source, "sourceType": "github"}
+        (root / "proj" / "skills-lock.json").write_text(json.dumps({"version": 1, "skills": lock}))
+        return script
+
+    def test_ours_listed_others_left_out(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            script = self._install(pathlib.Path(d), {
+                "check": ("# VAKYN check: test on your data", "vakyn-ai/skills"),
+                "share": ("# VAKYN share: a short link", None),               # no lock entry: by content
+                "distill": ("# Distill", "0x4139/praxis"),                     # another repo's distill
+                "research": ("# Research notes", None),                       # same name, not ours
+                "batch": ("# VAKYN batch: run a file", "someone/else"),       # lock says not ours, content does
+            })
+            names, is_global = update_check.old_folders(script)
+            self.assertEqual(names, ["batch", "check", "share"])
+            self.assertFalse(is_global)
+            notice = update_check.old_folders_notice(script)
+            self.assertIn("`npx skills remove batch check share -y`", notice)
+            self.assertNotIn("distill", notice)
+            self.assertNotIn("research", notice)
+
+    def test_nothing_old_prints_nothing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            script = self._install(pathlib.Path(d), {"distill": ("# Distill", "0x4139/praxis")})
+            self.assertEqual(update_check.old_folders(script), ([], False))
+            self.assertIsNone(update_check.old_folders_notice(script))
+
+    def test_a_clone_or_plugin_is_not_scanned(self):
+        self.assertEqual(update_check.old_folders(), ([], False))  # this repository

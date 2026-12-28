@@ -292,7 +292,8 @@ class SkillNames(unittest.TestCase):
                 continue
             for i, line in enumerate(f.read_text().splitlines(), 1):
                 where = f"{f.relative_to(ROOT)}:{i}"
-                if any(s in line for s in ("npx skills remove batch cascade", "is now `vakyn-", "leave `distill` out")):
+                # The move from the old names (README, cloud.md, update_check.py) names them on purpose.
+                if "is now `vakyn-" in line or "short-name" in line or "short names" in line or f.name == "update_check.py":
                     continue  # the move-over command names the old folders on purpose
                 for m in path.finditer(line):
                     self.fail(f"{where}: old folder '{m.group(0)}'")
@@ -305,3 +306,53 @@ class SkillNames(unittest.TestCase):
                     if value.search(line):
                         continue
                     self.fail(f"{where}: `{m.group(1)}` names a skill; write `vakyn-{m.group(1)}`")
+
+
+@unittest.skipUnless(os.environ.get("VAKYN_NPX_INSTALL") == "1", "set VAKYN_NPX_INSTALL=1 (needs npx and the npm registry)")
+class RealMove(unittest.TestCase):
+    """From 0.10.1 (main) to this folder: add first (removes nothing), then the check names only our old folders."""
+
+    def _env(self, home):
+        return {"PATH": os.environ["PATH"], "HOME": str(home), "DISABLE_TELEMETRY": "1",
+                **{f"XDG_{k}_HOME": str(home / sub) for k, sub in
+                   (("STATE", ".local/state"), ("CONFIG", ".config"), ("DATA", ".local/share"), ("CACHE", ".cache"))}}
+
+    def _move(self, replace_distill):
+        import subprocess
+        import tempfile
+        cli = ["npx", "-y", os.environ.get("SKILLS_CLI", "skills@1.12.2")]
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            home, proj, old = d / "home", d / "proj", d / "old"
+            home.mkdir()
+            proj.mkdir()
+            env = self._env(home)
+            subprocess.run(["git", "clone", "-q", "--no-local", "-b", "main", str(ROOT), str(old)], check=True)
+            run = lambda *a: subprocess.run([*cli, *a], cwd=proj, env=env, capture_output=True, text=True, timeout=300)  # noqa: E731
+            self.assertEqual(run("add", str(old), "--skill", "*", "-y").returncode, 0)
+            if replace_distill:
+                other = d / "other" / "skills" / "distill"
+                other.mkdir(parents=True)
+                (other / "SKILL.md").write_text('---\nname: distill\ndescription: "Another repository\'s skill."\n---\n\n# Distill\n')
+                self.assertEqual(run("add", str(other.parent.parent), "--skill", "*", "-y").returncode, 0)
+            self.assertEqual(run("add", str(ROOT), "--skill", "*", "-y").returncode, 0)
+            skills = proj / ".agents" / "skills"
+            script = skills / "vakyn-get-started" / "examples" / "update_check.py"
+            out = subprocess.run(["python3", "-c", "import runpy,sys; m=runpy.run_path(sys.argv[1]); print(m['old_folders_notice'](sys.argv[1]))",
+                                  str(script)], env=env, capture_output=True, text=True, timeout=30).stdout
+            cmd = re.search(r"`(npx skills remove [^`]+)`", out).group(1)
+            listed = cmd.split()[3:-1]
+            expected = sorted(n for n in OLD_NAMES if not (replace_distill and n == "distill"))
+            self.assertEqual(sorted(listed), expected)
+            self.assertEqual(run(*cmd.split()[2:]).returncode, 0)
+            left = sorted(p.name for p in skills.iterdir())
+            self.assertEqual([n for n in left if not n.startswith("vakyn-")], ["distill"] if replace_distill else [])
+            if replace_distill:
+                self.assertIn("Another repository", (skills / "distill" / "SKILL.md").read_text())
+            self.assertEqual(len([n for n in left if n.startswith("vakyn-")]), 14)
+
+    def test_all_fourteen_ours(self):
+        self._move(replace_distill=False)
+
+    def test_distill_replaced_by_another_repository(self):
+        self._move(replace_distill=True)

@@ -191,14 +191,21 @@ npx skills update -y
 
 Installed before 0.11.0? The skills were renamed `vakyn-…` (`check` is now `vakyn-check`), and
 `npx skills update` alone does not move you: it keeps the old folders and skips the new ones.
-Remove the old names, then install again (add `-g` to both if you installed with `-g`):
 
-```bash
-npx skills remove batch cascade check convert distill get-started judge migrate optimize questions research share train-request workflow -y
-npx skills add vakyn-ai/skills --skill '*'
-```
+1. Install the new names (add `-g` if you installed with `-g`). This removes nothing:
 
-If another repository's `distill` skill replaced ours, leave `distill` out of the remove.
+   ```bash
+   npx skills add vakyn-ai/skills --skill '*' -y
+   ```
+
+2. List the old folders that are ours, and get the command to remove just those (another
+   repository's skill with the same name is left out):
+
+   ```bash
+   python3 .agents/skills/vakyn-get-started/examples/update_check.py      # -g: ~/.agents/skills/...
+   ```
+
+   Run the `npx skills remove …` command it prints.
 
 Installed the earlier Claude Code plugin? Move to npx so the skills don't show up twice:
 `claude plugin uninstall vakyn@vakyn-ai`, then the install command above.

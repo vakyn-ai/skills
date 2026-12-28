@@ -83,7 +83,9 @@ This copy of the skills is the version in [`update_check.py`](../examples/update
 `skills.latest` is newer, tell the person once per conversation, with `npx skills update -y`
 (or `skills.update_npx` when the response has it), or `skills.update` if this copy sits under
 `~/.claude/plugins/` (the earlier Claude Code plugin); then carry on. `skills.update_other_agents`
-is for copies older than 0.11.0, before the skills were named `vakyn-…`.
+is for copies older than 0.11.0, before the skills were named `vakyn-…`. The script also lists
+old short-name folders that are ours, with the command to remove just those; pass that line on
+and let the person run it.
 `python3 examples/update_check.py` does the same check and prints nothing when the copy is
 current.
 
