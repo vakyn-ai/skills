@@ -159,7 +159,7 @@ done. Full page: [vakyn.com/docs/estimate](https://vakyn.com/docs/estimate).
 ## Evidence
 
 Add `"evidence": true` (3 sentences per answer) or a number from 1 to 20 to the request. Each
-answer gains an `evidence` list, best first; nothing else changes. Works on noul, choice, score, extract and estimate questions. `true` can return weak sentences: drop low scores in code.
+answer gains an `evidence` list, best first; nothing else changes. Works on noul, choice, score and extract questions. `true` can return weak sentences: drop low scores in code.
 Full page: [vakyn.com/docs/evidence](https://vakyn.com/docs/evidence).
 
 ```json
