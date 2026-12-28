@@ -1,8 +1,9 @@
-<img alt="VAKYN skills for Claude Code, Codex, Cursor and OpenCode" src="docs/media/header.png">
+<img alt="VAKYN skills for any coding agent" src="docs/media/header.png">
 
 # VAKYN skills
 
-For Claude Code, Codex, Cursor and OpenCode.
+For any coding agent: Claude Code, Codex, Cursor, Gemini CLI, OpenCode and any other agent that
+reads skills.
 
 Find the decisions a chat model makes in your app, move them to VAKYN, and check the result on
 your own data before you switch.
@@ -30,18 +31,21 @@ These skills teach your coding agent to build with it.
 
 ## Install (30 seconds)
 
-```bash
-claude plugin marketplace add vakyn-ai/skills
-claude plugin install vakyn@vakyn-ai
-```
-
-Run `/reload-plugins` in an open session, or start a new one.
-
-Codex, Cursor or OpenCode, from your project folder:
+From your project folder:
 
 ```bash
-npx skills add vakyn-ai/skills --skill '*' -a codex -a cursor -a opencode
+npx skills add vakyn-ai/skills --skill '*'
 ```
+
+It finds the coding agents on your machine, or asks which ones. Then start a new session.
+
+```bash
+npx skills add vakyn-ai/skills --skill '*' -a claude-code -a codex   # chosen agents
+npx skills add vakyn-ai/skills --skill '*' -g                        # every project
+npx skills update -y                                                 # update
+```
+
+Keep `--skill '*'`: the skills link to each other. More options: [docs/install-other-agents.md](docs/install-other-agents.md).
 
 ## Get a key
 
@@ -93,7 +97,7 @@ Label the 40,000 rows in reviews.csv by topic and sentiment.
 Grade our support bot's replies with this rubric and gate the CI on it.
 ```
 
-Or call one directly: `/vakyn:convert`.
+Or ask for one by name: "use the convert skill".
 
 A real run on a small helpdesk app (Python, OpenAI SDK), trimmed:
 
@@ -165,7 +169,7 @@ API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
 ## How we test it
 
-- **Graded runs.** Each skill has cases that run Claude Code headless with the plugin on a real
+- **Graded runs.** Each skill has cases that run Claude Code headless with the skills on a real
   request, such as "convert this triage prompt" or "find the decisions in this app", and a grader
   scores the result. See [evals/](evals/README.md).
 - **Real answers.** Every request the skills write during those runs, and every example request
@@ -174,28 +178,29 @@ API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
 ## What you need
 
-- Claude Code, Codex, Cursor or OpenCode.
+- A coding agent that reads skills: Claude Code, Codex, Cursor, Gemini CLI, OpenCode or another.
+- Node.js 22.20 or newer, for `npx`.
 - A VAKYN Cloud API key ([get one](#get-a-key)).
 
 <details>
 <summary><strong>Update</strong></summary>
 
-Installed plugins update in the background when a new version is released. To update now:
-
 ```bash
-claude plugin marketplace update vakyn-ai
-claude plugin update vakyn@vakyn-ai
+npx skills update -y
 ```
+
+Installed the earlier Claude Code plugin? Move to npx so the skills don't show up twice:
+`claude plugin uninstall vakyn@vakyn-ai`, then the install command above.
 
 </details>
 
 <details>
-<summary><strong>Other coding agents: details</strong></summary>
+<summary><strong>Where the skills land</strong></summary>
 
-The skills land in `.agents/skills/`, which Codex, Cursor and OpenCode all read. Add `-g` for
-every project. Install all of them: they link to each other. Their folder names are short (`get-started`, `check`, `convert`…); if another skill already uses one of those names, install into a separate project or rename it there. Update with `npx skills update -y`,
-remove with `npx skills remove --all`. Details: [docs/install-other-agents.md](docs/install-other-agents.md).
-Want another agent? Open an issue and say which.
+In `.agents/skills/`, which most coding agents read; Claude Code gets a link in `.claude/skills/`.
+Their folder names are short (`get-started`, `check`, `convert`…); if another skill already uses
+one of those names, install into a separate project or rename it there. Remove with
+`npx skills remove --all`. Details: [docs/install-other-agents.md](docs/install-other-agents.md).
 
 </details>
 
@@ -203,7 +208,7 @@ Want another agent? Open an issue and say which.
 <summary><strong>Develop</strong></summary>
 
 ```bash
-claude --plugin-dir .                     # try the plugin from this folder
+npx skills add . --skill '*' -a claude-code   # try the skills from this folder
 make test                                 # offline: manifests, skills, links, voice, example requests
 VAKYN_API_KEY=... make test-live          # send every example request to VAKYN_BASE_URL (default: VAKYN Cloud)
 VAKYN_API_KEY=... make eval TAG=get-started     # headless Claude Code runs per skill, graded

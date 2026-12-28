@@ -10,7 +10,7 @@ on a few examples. This skill writes a script **into the person's project** that
 through VAKYN and writes the answers next to the data: pilot first, then the full run, with
 resume, progress and a review file for unsure rows.
 
-The files in [examples/](examples/) are templates to adapt, not tools to run from the plugin.
+The files in [examples/](examples/) are templates to adapt, not tools to run from the skill folder.
 Shared material: [API reference](../get-started/references/api.md), [HTTP guide](../get-started/references/http.md),
 [pre-send checklist](../get-started/references/checklist.md),
 [thresholds](../check/references/thresholds.md#starting-values-and-sample-sizes) (the

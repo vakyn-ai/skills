@@ -81,7 +81,8 @@ million input tokens (`price_per_million_input_tokens`) and the newest release o
 
 This copy of the skills is the version in [`update_check.py`](../examples/update_check.py). When
 `skills.latest` is newer, tell the person once per conversation, with the command in
-`skills.update` (Claude Code) or `skills.update_other_agents` (other agents); then carry on.
+`skills.update_other_agents` (`npx skills update -y`), or `skills.update` if this copy sits
+under `~/.claude/plugins/` (the earlier Claude Code plugin); then carry on.
 `python3 examples/update_check.py` does the same check and prints nothing when the copy is
 current.
 

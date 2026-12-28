@@ -1,7 +1,7 @@
 """Layout checks for installing the skills outside Claude Code.
 
 `npx skills add` (vercel-labs/skills) copies each `skills/<name>/` folder into the agent's skill
-folder (`.agents/skills/<name>/` for Codex, Cursor and OpenCode). These checks guard what that
+folder (`.agents/skills/<name>/`, read by most coding agents). These checks guard what that
 installer and the Agent Skills format (agentskills.io) need:
 
 - every skill folder has a SKILL.md whose frontmatter parses as strict YAML, with `name` equal to
@@ -173,3 +173,78 @@ class InstalledLayout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+INSTALL_TEXT = [ROOT / "README.md", ROOT / "docs" / "install-other-agents.md"]
+
+
+class InstallText(unittest.TestCase):
+    """npx first, for any coding agent (owner, 2026-12-28); the plugin files stay for people who have it."""
+
+    def test_readme_leads_with_npx_for_any_agent(self):
+        readme = (ROOT / "README.md").read_text()
+        install = readme.split("## Install", 1)[1].split("\n## ", 1)[0]
+        first = re.search(r"```bash\n(.+?)\n", install).group(1)
+        self.assertEqual(first, "npx skills add vakyn-ai/skills --skill '*'")
+        self.assertIn("For any coding agent", readme.split("## ", 1)[0])
+        self.assertIn('alt="VAKYN skills for any coding agent"', readme)
+
+    def test_every_add_command_installs_all_skills(self):
+        # The skills link to each other, so a partial install has broken links.
+        for f in INSTALL_TEXT:
+            for m in re.finditer(r"npx skills add [^\n`]+", f.read_text()):
+                with self.subTest(file=f.name, command=m.group(0)):
+                    self.assertIn("--skill '*'", m.group(0))
+
+    def test_no_plugin_only_instructions(self):
+        files = [*INSTALL_TEXT, *SKILLS_DIR.rglob("*.md"), *SKILLS_DIR.rglob("*.py")]
+        for f in files:
+            if "__pycache__" in f.parts:
+                continue
+            text = f.read_text()
+            for m in re.finditer(r"/vakyn:[a-z-]+|CLAUDE_PLUGIN_ROOT|claude plugin (install|marketplace add)|/reload-plugins", text):
+                line = text.count("\n", 0, m.start()) + 1
+                self.fail(f"{f.relative_to(ROOT)}:{line}: '{m.group(0)}': use the npx install and plain skill names")
+
+    def test_plugin_files_stay_valid_for_existing_users(self):
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+        self.assertEqual(plugin["name"], "vakyn")
+        self.assertEqual([p["name"] for p in market["plugins"]], ["vakyn"])
+        self.assertNotIn("Claude Code skills", market["description"])
+
+
+@unittest.skipUnless(os.environ.get("VAKYN_NPX_INSTALL") == "1", "set VAKYN_NPX_INSTALL=1 (needs npx and the npm registry)")
+class RealInstall(unittest.TestCase):
+    """`npx skills add <this folder> --skill '*' -y` into an empty project with a temporary HOME."""
+
+    def test_install_from_this_folder(self):
+        import shutil
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            home, proj = pathlib.Path(d, "home"), pathlib.Path(d, "proj")
+            home.mkdir()
+            proj.mkdir()
+            env = {**os.environ, "HOME": str(home), "DISABLE_TELEMETRY": "1"}
+            version = os.environ.get("SKILLS_CLI", "skills@1.12.2")
+            r = subprocess.run(["npx", "-y", version, "add", str(ROOT), "--skill", "*", "-y"],
+                               cwd=proj, env=env, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+            installed = proj / ".agents" / "skills"
+            self.assertEqual(sorted(p.name for p in installed.iterdir()), [p.name for p in SKILLS])
+            self.assertTrue((proj / "skills-lock.json").exists())
+            # Links between skills resolve in the installed copy.
+            for md in installed.rglob("*.md"):
+                for m in LINK_RE.finditer(md.read_text()):
+                    target = m.group(1)
+                    if "://" in target or target.startswith("mailto:"):
+                        continue
+                    with self.subTest(file=str(md.relative_to(installed)), link=target):
+                        self.assertTrue((md.parent / target).exists())
+            # The installed update check knows it came from npx.
+            uc = installed / "get-started" / "examples" / "update_check.py"
+            out = subprocess.run(["python3", "-c", "import runpy,sys; m=runpy.run_path(sys.argv[1]); print(m['install_kind'](sys.argv[1]))", str(uc)],
+                                 capture_output=True, text=True, timeout=30)
+            self.assertEqual(out.stdout.strip(), "npx", out.stderr)
+            shutil.rmtree(home, ignore_errors=True)

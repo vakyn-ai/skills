@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "vakyn-ai",
-  "description": "Claude Code skills for building with VAKYN, the decision model",
+  "description": "Skills for any coding agent to build with VAKYN, the decision model",
   "owner": {
     "name": "VAKYN"
   },
