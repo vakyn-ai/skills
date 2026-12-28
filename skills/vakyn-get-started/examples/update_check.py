@@ -16,7 +16,7 @@ import pathlib
 import urllib.request
 
 # This copy's version; `make release` keeps it equal to .claude-plugin/plugin.json.
-VERSION = "0.10.1"
+VERSION = "0.11.0"
 
 
 def parse(v):
