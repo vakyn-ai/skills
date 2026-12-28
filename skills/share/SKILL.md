@@ -20,7 +20,11 @@ the organization of the person who runs it. Links are free and do not expire.
      names;
    - a decision described in words: write the questions with the `questions` skill's rules (an
      escape option, options and levels that describe themselves);
-   - a chat-model prompt or tool list: run `convert` first, then come back.
+   - a chat-model prompt or tool list: run `convert` first, then come back;
+   - a task endpoint body (`/v1/classify`, `/v1/match`, `/v1/rank`, `/v1/extract`,
+     `/v1/compress`): links do not hold these. Share the JSON file or a curl command with
+     `$VAKYN_API_KEY` in place of the key. Extract and estimate questions inside a
+     `/v1/systemone` request do open in the playground.
 2. **Write `vakyn-request.json`** next to their code: `state`, `questions`, and `model` only when
    their code pins a version (`vakyn-2`). Check it with the [pre-send checklist](../get-started/references/checklist.md). Never put an API key, a
    password or data the person did not choose to share into it; ask before including personal data.
@@ -47,3 +51,5 @@ the organization of the person who runs it. Links are free and do not expire.
 - The link holds the request, never the key. Answers are not stored in the link: the person who
   opens it runs it again.
 - Making a link is free; running it in the playground is a normal, charged call.
+- Links hold `/v1/systemone` requests only: `state`, `questions`, and optionally `model` and
+  `evidence`.

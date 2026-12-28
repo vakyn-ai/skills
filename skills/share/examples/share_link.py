@@ -30,6 +30,11 @@ def main() -> int:
         return 2
     with open(sys.argv[1]) as f:
         request = json.load(f)
+    if not isinstance(request, dict) or "state" not in request or not request.get("questions"):
+        print("A playground link holds a /v1/systemone request (state and questions). For a task endpoint "
+              "body (classify, match, rank, extract, compress), share the JSON file or a curl command instead.",
+              file=sys.stderr)
+        return 2
     if "VAKYN_API_KEY" not in os.environ:
         print("Set VAKYN_API_KEY (vakyn.com/console/keys) to make a link; until then, share the JSON file.", file=sys.stderr)
         return 1
