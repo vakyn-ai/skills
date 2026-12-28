@@ -78,6 +78,9 @@ def check(req):
         errors.append("state is required and cannot be null")
     elif not isinstance(req["state"], (str, dict, list)):
         errors.append("state must be a string, object or array")
+    ev = req.get("evidence", False)
+    if not isinstance(ev, bool) and not (isinstance(ev, int) and 1 <= ev <= 20):
+        errors.append("evidence must be true, false or a number of sentences from 1 to 20")
     qs = req.get("questions")
     if not isinstance(qs, dict) or not qs:
         errors.append("questions must be a non-empty object")
@@ -101,6 +104,11 @@ def check(req):
             errors.append(f"{where}: unknown fields {sorted(extra)}")
         if t == "estimate" and q.get("unit") == "date" and not q.get("from"):
             errors.append(f"{where}: an estimate with unit date needs from, the day counting starts")
+        lo, hi = q.get("min"), q.get("max")
+        if t == "estimate" and isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and hi <= lo:
+            errors.append(f"{where}: an estimate's max must be above its min")
+        if "item_type" in q and q["item_type"] not in EXTRACT_TYPES - {"list"}:
+            errors.append(f"{where}: item_type must be span, number, integer, datetime or duration")
         raw = q.get("instructions")
         if not described(raw):
             errors.append(f"{where}: instructions must be a non-empty string, object or list")

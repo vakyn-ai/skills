@@ -2,8 +2,9 @@
 
 **Use when** an assistant fills a form by talking with a person (a claim, an intake, an order) and
 must choose which empty field to ask about next, or when to stop or hand over.
-**Not when** the order is fixed: a list in code is simpler. VAKYN does not pull the values out of
-the reply either; your chat model or a parser fills fields.
+**Not when** the order is fixed: a list in code is simpler. To read the field values out of the
+reply, add extract questions to the same request ([read and check](read-and-check.md)); text the
+person wrote freely stays with your chat model.
 
 ## The request
 

@@ -94,10 +94,12 @@ def fit(node: dict, defs: dict, name: str, depth: int = 0) -> dict:
         out["type"] = "object"
         out["properties"] = {k: fit(v, defs, f"{name}.{k}", depth + 1) for k, v in node["properties"].items()}
     if node.get("type") == "array":
-        item = fit(node.get("items") or {"type": "string"}, defs, f"{name}[]", depth + 1)
-        if item.get("type") in ("object", "array"):
+        items = node.get("items") or {"type": "string"}
+        if "$ref" in items:
+            items = defs[items["$ref"].rsplit("/", 1)[-1]]
+        if items.get("type") in ("object", "array") or "properties" in items:
             raise ValueError(f"{name}: arrays of objects are not read; send each row as its own document")
-        out["items"] = item
+        out["items"] = fit(items, defs, f"{name}[]", depth + 1)
     return out
 
 

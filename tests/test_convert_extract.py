@@ -68,7 +68,7 @@ class SchemaExtract(unittest.TestCase):
         class Order(BaseModel):
             rows: list[Row]
 
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "each row as its own document"):
             self.mod.extract_schema(Order, set())
 
     def test_decimal_and_optional_become_plain_types(self):

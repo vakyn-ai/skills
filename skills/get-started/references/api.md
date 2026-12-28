@@ -184,9 +184,13 @@ job. Full pages: [vakyn.com/docs](https://vakyn.com/docs).
 | `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation` or `probabilities` per field (nested names joined with a dot) |
 | `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5) | `compressed` text, `kept` sentences with offsets and scores, `tokens` before and after |
 
+- `classify`: `none_label` works only without `multi_label` (with `multi_label`, every label is a
+  yes or no of its own).
 - `match` with `amount` keeps a group only when its totals agree, so one payment can match a
-  receipt paid in two pieces (a group of two on the left). Its tokens grow with left × right:
-  filter candidates in code first on large lists.
+  receipt paid in two pieces (a group of two on the left). With `amount`, every item needs a number
+  in `fields` under that name. Left × right is at most 1,024 pairs, and tokens grow with it:
+  filter candidates in code first (by amount, date or reference).
+- `rank`: `levels` works only without `k`; with `k`, the items are one pick of the best.
 - `compress` is for cutting a long document down before another call (a chat model, or a
   `/v1/systemone` request over the limit); the kept text is the document's own sentences.
 
