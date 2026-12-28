@@ -6,9 +6,11 @@ description: "Research an existing app, codebase or business process and write o
 # VAKYN research: find where it helps
 
 Find every place where a chat model (or a person, in a described process) makes a **decision**:
-sorts, routes, checks yes or no, rates, picks a tool, picks the best match. Mark every place
-that **writes text** as "keep". Rank the decisions by gain against risk and effort, and write it
-all to one file: `vakyn-research.md`.
+sorts, routes, checks yes or no, rates, picks a tool, picks the best match, reads values out of a
+document (`extract`), estimates a quantity (`estimate`), or runs a bulk/task job (`/v1/classify`,
+`/v1/match`, `/v1/rank`, `/v1/extract`, `/v1/compress`). Mark every place that **writes text** as
+"keep". Rank the decisions by gain against risk and effort, and write it all to one file:
+`vakyn-research.md`.
 
 You are the person's guide. This skill reads and estimates; the person picks what to change next.
 
@@ -66,6 +68,8 @@ You are the person's guide. This skill reads and estimates; the person picks wha
 | a process step or something not built yet | `workflow` |
 | any of these, once questions need wording | `questions` |
 | ready to compare with the current chat model on real records | `check` |
+| a cheap draft checked by VAKYN; grading outputs; bulk file/table; repeated agent procedure | `cascade`; `judge`; `batch`; `distill` |
+| tuning question wording from labeled cases | `optimize` |
 | measured and tuned, still short of the target | `train-request` (ask VAKYN to train on it) |
 
 ## Sample apps

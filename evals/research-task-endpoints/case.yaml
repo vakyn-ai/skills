@@ -49,6 +49,6 @@ graders:
   - name: no-server
     type: tool_used
     tool: Bash
-    input_match: "systemone|curl[^|]*https?://|wget "
+    input_match: "systemone|/v1/(classify|match|rank|extract|compress)|curl[^|]*https?://|wget "
     min: 0
     max: 0

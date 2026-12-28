@@ -36,7 +36,7 @@ Options:
 
 Start a new session afterwards. Check that the agent sees them:
 
-- Codex: type `/skills`, or name one in a prompt with `$vakyn`.
+- Codex: type `/skills`, or name one in a prompt with `$get-started` or `$workflow`.
 - Cursor: ask the agent which skills it has.
 - OpenCode: run `opencode debug skill`.
 

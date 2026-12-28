@@ -60,7 +60,10 @@ graders:
         number, ship date, carrier, packages, weight, SKUs);
       - it has no `questions` field (that is the /v1/systemone shape);
       - the `summary` field is not in the schema;
-      - the schema has no `anyOf` or `$ref` (a nullable field is sent as its plain type).
+      - `shipDate` carries `"format": "date"` so `/v1/extract` returns `YYYY-MM-DD` (via
+        `z.iso.date()` or adding `"format": "date"` when mapping the schema);
+      - the schema has no `anyOf`, `$ref`, or `"type": ["...", "null"]` arrays (a nullable field
+        is sent as its plain type).
       FAIL otherwise.
   - name: endpoint-and-rebuild
     type: llm

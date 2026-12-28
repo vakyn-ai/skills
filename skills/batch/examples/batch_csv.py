@@ -98,6 +98,23 @@ def build_state(row):
     return state
 
 
+class FatalAPIError(RuntimeError):
+    """401 or 402: stop the entire batch instead of retrying every remaining row."""
+
+
+def _retry_wait(headers, attempt):
+    raw_ms = headers.get("retry-after-ms") if headers else None
+    raw_s = headers.get("retry-after") if headers else None
+    try:
+        if raw_ms is not None and raw_ms.strip():
+            return max(0.0, float(raw_ms) / 1000.0)
+        if raw_s is not None and raw_s.strip():
+            return max(0.0, float(raw_s))
+    except ValueError:
+        pass
+    return min(2 ** attempt, BACKOFF_MAX_S)
+
+
 def decide(state):
     """POST /v1/systemone with retries. Returns (response JSON, request id)."""
     req = urllib.request.Request(
@@ -109,9 +126,11 @@ def decide(state):
             with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
                 return json.load(r), r.headers.get("x-vakyn-request-id")
         except urllib.error.HTTPError as e:
+            if e.code in (401, 402):
+                raise FatalAPIError(f"HTTP {e.code}: check VAKYN_API_KEY or balance") from e
             if not (e.code in (408, 429) or e.code >= 500):
-                raise  # 400 too big, 401, 402: retrying will not help
-            wait = float(e.headers.get("retry-after") or min(2 ** attempt, BACKOFF_MAX_S))
+                raise  # 400 too big, 422 bad body: retrying will not help
+            wait = _retry_wait(e.headers, attempt)
             error = e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             wait, error = min(2 ** attempt, BACKOFF_MAX_S), e
@@ -185,6 +204,7 @@ def run(rows, todo, progress_path, concurrency, progress=None, times=None):
         work.put_nowait(row)
     write_lock = threading.Lock()
     stop = threading.Event()
+    fatal: list[FatalAPIError] = []
 
     def worker(out):
         while not stop.is_set():
@@ -195,7 +215,13 @@ def run(rows, todo, progress_path, concurrency, progress=None, times=None):
             t0 = time.perf_counter()
             try:
                 result = to_columns(*decide(build_state(row)))
-            except (OSError, ValueError) as e:  # 400 too big, 401, 429/5xx after every retry, timeout
+            except FatalAPIError as e:
+                with write_lock:
+                    if not fatal:
+                        fatal.append(e)
+                stop.set()
+                return
+            except (OSError, ValueError) as e:  # 400 too big, 422, 429/5xx after every retry, timeout
                 result = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
             with write_lock:  # one line per finished row, flushed: the checkpoint
                 if times is not None:
@@ -218,6 +244,8 @@ def run(rows, todo, progress_path, concurrency, progress=None, times=None):
             for t in threads:
                 t.join()
             raise
+    if fatal:
+        raise fatal[0]
 
 
 def load_done(progress_path):
@@ -280,6 +308,8 @@ def main():
     if a.concurrency > MAX_CONCURRENCY:
         sys.exit(f"--concurrency {a.concurrency} is above {MAX_CONCURRENCY}; lower it "
                  "(VAKYN Cloud takes 60 requests per second per key)")
+    if not os.environ.get("VAKYN_API_KEY"):
+        sys.exit("VAKYN_API_KEY is not set")
 
     rows = read_rows(a.input)
     ids = [r[ID_COLUMN] for r in rows]
@@ -308,6 +338,8 @@ def main():
     progress = Progress(len(done) + len(todo), len(done), warmup=a.concurrency) if a.full else None
     try:
         run(rows, todo, progress_path, a.concurrency, progress, times)
+    except FatalAPIError as e:
+        sys.exit(f"Stopped: {e}")
     except KeyboardInterrupt:
         print("\nStopped. Finished rows are saved; rerun the same command to resume.")
     seconds = time.monotonic() - t0

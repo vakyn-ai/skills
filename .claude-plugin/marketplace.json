@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "vakyn",
-      "description": "Build with VAKYN: find where it helps, write questions, convert prompts and tool-calling apps, design workflows, test on your data",
+      "description": "Build with VAKYN: find decisions, write questions, extract values, estimate ranges, call task endpoints, convert prompts and tool lists, test on your data",
       "source": "./",
       "category": "development",
       "homepage": "https://github.com/vakyn-ai/skills"

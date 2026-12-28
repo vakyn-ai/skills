@@ -12,11 +12,12 @@ It covers `/v1/systemone` requests; the task endpoints take other fields
 3. `questions` is a non-empty object; each value has `type` and `instructions`. `instructions` is
    a non-empty string, or an object or list (see 9).
 4. `type` is `noul`, `choice` or `score` (other field: `criteria`); an extract type `span`,
-   `number`, `integer`, `datetime`, `duration` or `list` (other fields: `minimum`, `maximum`,
-   `format`, `item_type`); or `estimate` (other fields: `unit`, `min`, `max`, `from`, which
-   `"unit": "date"` requires). Nothing else.
-5. `choice`: `criteria` is an object with 2–255 options.
-6. `score`: `criteria` is a list of 2–10 levels, lowest first.
+   `number`, `integer`, `datetime`, `duration` or `list` (optional fields: `minimum`/`maximum`
+   for numbers, `format` for `datetime`, `item_type` for `list`); or `estimate` (**required:**
+   `unit`; optional: `min`, `max`; `from` as `YYYY-MM-DD` required when `"unit": "date"`).
+   Nothing else.
+5. `choice`: `criteria` is an object with 1–255 options (use at least 2).
+6. `score`: `criteria` is a list of 1–10 levels, lowest first (use at least 2).
 7. `noul`: `criteria` is absent, or an object with only the keys `true` and `false`.
 8. Size: state plus the longest question under 32,768 tokens; state plus all questions under 65,536
    (about 4 characters per token).

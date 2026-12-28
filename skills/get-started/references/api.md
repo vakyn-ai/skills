@@ -22,7 +22,7 @@ VAKYN Cloud's API. Full reference: [vakyn.com/docs/api](https://vakyn.com/docs/a
 
 Auth: `Authorization: Bearer vk_...`. Every response carries a request id (the
 `x-vakyn-request-id` header); log it. Calling it from code: [HTTP guide](http.md).
-There is no streaming and no batch endpoint: send independent requests concurrently instead.
+There is no streaming and no general batch endpoint (only `/v1/classify` takes up to 128 texts at once): send independent requests concurrently instead.
 
 ## Request
 
@@ -121,8 +121,9 @@ Optional fields: `minimum`, `maximum` (`number`, `integer`: a value outside is n
 
 - `citation`: character offsets in the state as the model reads it (`state[start:end]` in Python
   gives the text back when the state is a string). `span` answers also list up to 10
-  `candidates`; `list` answers list every `items` entry with its own value, confidence and
-  citation.
+  `candidates`; `list` answers have **no top-level `confidence` or `citation`** — each entry in
+  `items` carries its own `value`, `confidence` and `citation`, while top-level `value` drops any
+  item whose value could not be read as the type (`null`).
 - No value in the document: `"value": null`, `"citation": null`, and `confidence` is how sure the
   model is that the value is absent. Cited text that does not read as the type: `value` is
   `null` and the citation stays.
@@ -148,11 +149,15 @@ done. Full page: [vakyn.com/docs/estimate](https://vakyn.com/docs/estimate).
           "ranges": [{"from": 0.249, "to": 0.295, "probability": 0.01}, "…"], "stats": {}}
 ```
 
-- `unit`: `hours`, `days`, `count`, a currency code such as `USD`, or `date` (then `from`, the day
-  counting starts, is required, and the answers come back as dates).
-- `min`, `max`: the values you would call impossible, not the ones you expect.
+- `unit`: required (`1–40` characters): `hours`, `days`, `count`, a currency code such as `USD`, or
+  `date` (then `from`, the day counting starts as `YYYY-MM-DD`, is required, and the answers come
+  back as ISO dates).
+- `min`, `max`: the values you would call impossible, not the ones you expect. When omitted, `min`
+  defaults to `0` and `max` defaults to a large unit default.
 - `value` is the middle of the distribution; `low` to `high` is the range holding 80% of the
-  probability. A wide range means the text does not say enough: ask for more or send it to a person.
+  probability. When `low`, `value` or `high` falls outside the bounds, the server clamps it to the
+  bound and adds `"open": true`. A wide range or `"open": true` means the text does not say enough:
+  ask for more or send it to a person.
 - Each estimate question reads 48 ranges, so it costs more input tokens than a `noul`.
 - A number the document states is an extract question, not an estimate.
 
@@ -180,21 +185,83 @@ job. Full pages: [vakyn.com/docs](https://vakyn.com/docs).
 
 | Endpoint | Request | Answer |
 |---|---|---|
-| `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255), optional `multi_label` or `none_label` (not both), `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one per text) |
-| `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance`, `floor` | `groups` (ids on each side, `confidence`, `pairs` with probabilities, totals with `amount`), `unmatched` |
-| `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels`, `k` (best k only, up to 255 items) | `ranking`: `id`, `score`, `probabilities` per level, best first |
-| `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation` or `probabilities` per field (nested names joined with a dot) |
-| `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5) | `compressed` text, `kept` sentences with offsets and scores, `tokens` before and after |
+| `/v1/classify` | `text` or `texts` (1–128), `labels` `[{name, rubric}]` (1–255; 1–254 with `none_label`), optional `multi_label` or `none_label` (boolean, not both), `instructions` | `top_label`, `scores` per label (with `texts`: `results`, one `{top_label, scores}` per text) |
+| `/v1/match` | `left`, `right`: items `{id, text}` or `{id, fields}`; optional `instructions`, `amount` (a field name), `tolerance`, `floor` (default `0.5`) | `groups` (`left`, `right`, `confidence`, `pairs` with `left`, `right`, `probability`, plus `left_total`, `right_total` with `amount`), `unmatched` (`left`, `right`) |
+| `/v1/rank` | `instructions`, `items` `{id, text}` or `{id, fields}` (up to 1,024); optional `state`, `levels`, `k` (best k only, up to 255 items) | without `k`: `ranking` (`id`, `score`, `probabilities` per level); with `k`: `ranking` (`id`, `probability`); best first |
+| `/v1/extract` | `document`, `schema` (JSON Schema, `"type": "object"`); optional `evidence` | `data` in the shape of the schema; `fields` with `confidence` and `citation`, `probabilities`, or `items` (for arrays) per field (nested names joined with a dot) |
+| `/v1/compress` | `document`, `query`; optional `keep` (share up to 1, or a token budget above 1, default 0.4), `context` (0–5) | `compressed` text, `kept` (`start`, `end`, `text`, `score`), `tokens` (`before`, `after`) |
 
-- `classify`: `none_label` works only without `multi_label` (with `multi_label`, every label is a
-  yes or no of its own).
+- `classify`: `none_label` (`true`) works only without `multi_label`, adds the escape label `"none"`
+  (so your own labels cannot be named `"none"`, and at most 254 are allowed). With
+  `multi_label: true`, every label is a yes or no of its own; `top_label` is still returned even
+  when every score is low, so check each `scores[label]` against your cut-off.
 - `match` with `amount` keeps a group only when its totals agree, so one payment can match a
   receipt paid in two pieces (a group of two on the left). With `amount`, every item needs a number
-  in `fields` under that name. Left × right is at most 1,024 pairs, and tokens grow with it:
-  filter candidates in code first (by amount, date or reference).
-- `rank`: `levels` works only without `k`; with `k`, the items are one pick of the best.
-- `compress` is for cutting a long document down before another call (a chat model, or a
-  `/v1/systemone` request over the limit); the kept text is the document's own sentences.
+  in `fields` under that name (`{id, text}` is refused). Left × right is at most 1,024 pairs, and
+  tokens grow with it: filter candidates in code first (by amount, date or reference).
+- `rank`: `levels` works only without `k`. With `k`, all items go into one choice (at most 255
+  items and within the 32,768-token limit), and each `ranking` entry has `id` and `probability`
+  (no `score` or `probabilities`). Without `k`, each item becomes one score question (at most 1,024
+  items and within the 65,536-token total), and each entry has `id`, `score` and `probabilities`.
+  Split or pre-filter long items in code so the packed request fits.
+- `extract`: array (`list`) fields return `{"items": [...]}` in `fields` with no top-level
+  `confidence` or `citation`.
+- `compress`: enforces the same 32,768-token limit on `document + query` as `/v1/systemone` (over
+  it returns `400`). Use it to trim a document that fits under 32,768 tokens before a chat-model
+  call or before a multi-question `/v1/systemone` call that would pass 65,536 total tokens. A
+  document over 32,768 tokens must be narrowed or split in code first.
+
+Example bodies:
+
+`/v1/classify` (single-label with `none_label`; drop `none_label` and add `"multi_label": true` for
+all that apply, or pass `"texts": [...]` for up to 128 texts):
+
+```json
+{
+  "text": "I was charged twice for my April invoice.",
+  "labels": [
+    {"name": "billing", "rubric": "Invoices, charges and refunds"},
+    {"name": "access", "rubric": "Sign-in, passwords and permissions"}
+  ],
+  "none_label": true
+}
+```
+
+`/v1/match` (with `amount` and `tolerance`):
+
+```json
+{
+  "left": [{"id": "rc-1", "fields": {"vendor": "Hilltop Cafe", "amount": 14.8}}],
+  "right": [{"id": "bk-1", "fields": {"merchant": "SQ *HILLTOP", "amount": 14.8}}],
+  "amount": "amount",
+  "tolerance": 0.01
+}
+```
+
+`/v1/rank` (`k` mode returns `{"ranking": [{"id": "cv-1", "probability": 0.91}]}`; without `k`,
+each entry has `id`, `score`, `probabilities`):
+
+```json
+{
+  "instructions": "Rank candidates for a night-shift warehouse lead role.",
+  "items": [
+    {"id": "cv-1", "text": "4 years night-shift hub lead, forklift licence."},
+    {"id": "cv-2", "text": "Retail store manager, 6 years."}
+  ],
+  "k": 1
+}
+```
+
+`/v1/compress`:
+
+```json
+{
+  "document": "Section 1: Overview. Section 2: Refunds are issued within 14 days.",
+  "query": "How long do refunds take?",
+  "keep": 0.4,
+  "context": 1
+}
+```
 
 ## Limits
 

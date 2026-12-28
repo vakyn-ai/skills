@@ -21,6 +21,7 @@ Field shapes and limits: [API reference](../get-started/references/api.md). Code
 | The person has… | Do |
 |---|---|
 | A chat-model prompt that sorts, routes, flags or rates | [Sort table](references/prompt-sort.md) |
+| An existing tagging, matching, ranking, or context-trimming prompt | [Task endpoints](../get-started/references/api.md#task-endpoints): `/v1/classify`, `/v1/match`, `/v1/rank`, `/v1/compress` |
 | A structured output schema (Pydantic, `instructor`, Zod, JSON Schema, a forced Anthropic tool) | [Output schema](references/output-schema.md) |
 | An OpenAI tool list (`tools=[{"type": "function", ...}]`) | [OpenAI reader](references/openai-tools.md), then [tool pick](references/tool-pick.md) |
 | An Anthropic tool list (`tools=[{"name", "input_schema"}]`) | [Anthropic reader](references/anthropic-tools.md), then [tool pick](references/tool-pick.md) |

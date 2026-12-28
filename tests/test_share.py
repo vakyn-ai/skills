@@ -34,6 +34,9 @@ class Share(unittest.TestCase):
     def test_posts_the_request_and_returns_the_link(self):
         server = HTTPServer(("localhost", 0), Server)
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        old_base = share_link.BASE_URL
+        old_key = os.environ.get("VAKYN_API_KEY")
+        Server.seen = []
         try:
             share_link.BASE_URL = f"http://localhost:{server.server_port}"
             os.environ["VAKYN_API_KEY"] = "vk_test"
@@ -41,6 +44,12 @@ class Share(unittest.TestCase):
             self.assertEqual(share_link.share(request), "https://vakyn.com/p/k3x9m2pa")
             self.assertEqual(Server.seen, [("/v1/playground-links", "Bearer vk_test", request)])
         finally:
+            share_link.BASE_URL = old_base
+            if old_key is None:
+                os.environ.pop("VAKYN_API_KEY", None)
+            else:
+                os.environ["VAKYN_API_KEY"] = old_key
+            Server.seen = []
             server.shutdown()
             server.server_close()
 

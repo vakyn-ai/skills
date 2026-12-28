@@ -27,8 +27,9 @@ expect the model to guess.
 - **Use an object with plain field names.** `{"message": "…", "plan": "business, 40 seats"}`. Field
   names are read as labels, so `latest_email` tells the model more than `f3`.
 - **Keep it short.** Every token counts toward the limits (state plus the longest question up to
-  32,768 tokens). Long documents: split on sections and combine the answers in code, or keep only
-  the sentences that matter with `/v1/compress` ([long documents](../../workflow/references/long-documents.md)).
+  32,768 tokens). Documents under 32,768 tokens can be trimmed with `/v1/compress` before a chat call
+  or many questions; documents over 32,768 tokens must be split on sections in code first
+  ([long documents](../../workflow/references/long-documents.md)).
 
 ## Refer to fields
 

@@ -24,6 +24,11 @@ SERVER = pathlib.Path(os.environ.get("VAKYN_SERVER_DIR", ROOT.parent / "server")
 DOCS_EXAMPLES = pathlib.Path(os.environ.get("VAKYN_DOCS_EXAMPLES",
                                             ROOT.parent / "website" / "content" / "docs-examples.json"))
 HAVE_SERVER = (SERVER / "vakyn_server" / "contract.py").exists()
+try:
+    import pydantic  # noqa: F401
+    HAVE_PYDANTIC = True
+except ImportError:
+    HAVE_PYDANTIC = False
 HAVE_RECORDED = DOCS_EXAMPLES.exists()
 
 QUESTION_TYPES = {"noul", "choice", "score", "span", "number", "integer", "datetime", "duration", "list", "estimate"}
@@ -154,7 +159,7 @@ class Guards(unittest.TestCase):
 
 # ---------------------------------------------------------------- contract (local, against the server)
 
-@unittest.skipUnless(HAVE_SERVER, f"server source not found at {SERVER}")
+@unittest.skipUnless(HAVE_SERVER and HAVE_PYDANTIC, f"server source or pydantic not available ({SERVER})")
 class ServerContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -220,8 +225,9 @@ class ServerContract(unittest.TestCase):
         server = set(typing.get_args(self.contract.Extract.model_fields["type"].annotation))
         self.assertEqual(documented, server)
         optional = re.search(r"Optional fields: (.*?)\n\n", section(self.api, "Extract"), re.S).group(1)
-        self.assertEqual({t for t in ticked(optional) if t in self.contract.Extract.model_fields},
-                         set(self.contract.EXTRACT_FIELDS))
+        extract_types = set(typing.get_args(self.contract.Extract.model_fields["type"].annotation))
+        documented_opt = {t for t in ticked(optional) if t not in extract_types}
+        self.assertEqual(documented_opt, set(self.contract.EXTRACT_FIELDS))
 
     def test_extract_value_examples_match_the_server_formatter(self):
         # The `value` column: `$4,990.00` → `4990.0`, `net 30 days` → `P30D`.
@@ -264,7 +270,13 @@ class ServerContract(unittest.TestCase):
         models = {"/v1/classify": self.tasks.ClassifyRequest, "/v1/match": self.tasks.MatchRequest,
                   "/v1/rank": self.tasks.RankRequest, "/v1/extract": self.v2.ExtractRequest,
                   "/v1/compress": self.v2.CompressRequest}
-        nested = {"name", "rubric", "id", "text", "fields"}  # labels [{name, rubric}], items {id, text|fields}
+        nested_by_ep = {
+            "/v1/classify": {"name", "rubric"},
+            "/v1/match": {"id", "text", "fields"},
+            "/v1/rank": {"id", "text", "fields"},
+            "/v1/extract": {"type", "object"},
+            "/v1/compress": set(),
+        }
         for row in table_rows(section(self.api, "Task endpoints")):
             endpoint = ticked(row[0])[0]
             model = models[endpoint]
@@ -272,7 +284,7 @@ class ServerContract(unittest.TestCase):
             for word in ticked(row[1]):
                 for name in re.findall(r"[a-z_]+", word.split(":")[0]):
                     with self.subTest(endpoint=endpoint, field=name):
-                        self.assertIn(name, names | nested | {"type", "object"}, "not a request field")
+                        self.assertIn(name, names | nested_by_ep[endpoint], "not a request field")
 
     def test_task_endpoint_limits_match_the_server(self):
         tasks = section(self.api, "Task endpoints")
@@ -333,6 +345,15 @@ class ServerContract(unittest.TestCase):
                                      "format": "YYYY-MM-DD"},
             "estimate max below min": {"type": "estimate", "instructions": "How many hours will the repair take?",
                                        "unit": "hours", "min": 40, "max": 2},
+            "estimate missing unit": {"type": "estimate", "instructions": "How many hours will the repair take?"},
+            "estimate bad from date": {"type": "estimate", "instructions": "When will the parcel arrive?",
+                                       "unit": "date", "from": "tomorrow"},
+            "estimate negative max": {"type": "estimate", "instructions": "How many hours will the repair take?",
+                                      "unit": "hours", "max": -5},
+            "one option choice": {"type": "choice", "instructions": "Which team?",
+                                  "criteria": {"billing": "Charges and refunds"}},
+            "one level score": {"type": "score", "instructions": "How urgent?",
+                                "criteria": ["Urgent: act now"]},
             "unknown type": {"type": "email", "instructions": "The customer's email address"},
             "list of lists": {"type": "list", "instructions": "The line items", "item_type": "list"},
             "score with 11 levels": {"type": "score", "instructions": "How urgent is the message?",
@@ -357,6 +378,7 @@ class RecordedResponses(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.by_endpoint = {}
+        cls.by_type = {}
         for e in json.loads(DOCS_EXAMPLES.read_text())["examples"]:
             curl = e["curl"] if isinstance(e["curl"], str) else " ".join(map(str, e["curl"]))
             m = re.search(r"/v1/[a-z]+", curl)
@@ -364,15 +386,28 @@ class RecordedResponses(unittest.TestCase):
             if isinstance(r, str):
                 r = json.loads(r)
             if m and e.get("status") == 200:
-                cls.by_endpoint.setdefault(m.group(0), set()).update(keys_in(r))
+                ep = m.group(0)
+                cls.by_endpoint.setdefault(ep, set()).update(keys_in(r))
+                if ep == "/v1/systemone" and isinstance(r, dict):
+                    for ans in (r.get("answers") or {}).values():
+                        if isinstance(ans, dict) and ans.get("type"):
+                            cls.by_type.setdefault(ans["type"], set()).update(ans.keys())
         cls.api = API_MD.read_text()
 
     def test_task_endpoint_answer_fields_are_real(self):
-        for row in table_rows(section(self.api, "Task endpoints")):
+        rows = table_rows(section(self.api, "Task endpoints"))
+        expected_eps = {"/v1/classify", "/v1/match", "/v1/rank", "/v1/extract", "/v1/compress"}
+        self.assertEqual({ticked(r[0])[0] for r in rows}, expected_eps)
+        for ep in expected_eps:
+            self.assertIn(ep, self.by_endpoint, f"{ep} missing from docs-examples.json")
+        rank_row = next(r for r in rows if ticked(r[0])[0] == "/v1/rank")
+        self.assertIn("`probability`", rank_row[2], "api.md must document rank k-mode probability field")
+        extra_by_ep = {
+            "/v1/extract": {"items"},  # array fields return {"items": [...]}, not in the single recorded extract example
+        }
+        for row in rows:
             endpoint = ticked(row[0])[0]
-            real = self.by_endpoint.get(endpoint)
-            if real is None:
-                continue
+            real = self.by_endpoint[endpoint] | extra_by_ep.get(endpoint, set())
             request_words = {n for w in ticked(row[1]) for n in re.findall(r"[a-z_]+", w)}
             for word in ticked(row[2]):
                 for name in set(re.findall(r"[a-z_]+", word)) - request_words:
@@ -380,19 +415,20 @@ class RecordedResponses(unittest.TestCase):
                         self.assertIn(name, real | {"true", "false"}, "not in a real response")
 
     def test_answer_fields_in_the_docs_are_real(self):
-        # Answer objects in api.md's ```json blocks: a "type" and no "instructions".
-        real = self.by_endpoint["/v1/systemone"]
+        # Answer objects in api.md's ```json blocks: check keys against the same question type's real responses.
         seen = 0
         for value in json_blocks(self.api):
             stack = [value]
             while stack:
                 v = stack.pop()
                 if isinstance(v, dict):
-                    if v.get("type") in QUESTION_TYPES and "instructions" not in v:
-                        for k in keys_in(v) - {"type"}:
+                    qtype = v.get("type")
+                    if qtype in QUESTION_TYPES and "instructions" not in v:
+                        real = self.by_type.get(qtype) or self.by_endpoint["/v1/systemone"]
+                        for k in set(v.keys()) - {"type"}:
                             seen += 1
-                            with self.subTest(answer_type=v["type"], field=k):
-                                self.assertIn(k, real | set(QUESTION_TYPES), "not in a real /v1/systemone answer")
+                            with self.subTest(answer_type=qtype, field=k):
+                                self.assertIn(k, real, f"{k!r} not in a real {qtype!r} answer")
                     stack.extend(v.values())
                 elif isinstance(v, list):
                     stack.extend(v)

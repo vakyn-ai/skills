@@ -23,9 +23,12 @@ Apply [fit-check.md](../../get-started/references/fit-check.md) to each step:
 | The step | Mark |
 |---|---|
 | picks one of a known set, gives yes/no, or a level, by reading the input | **spot** with its question type |
+| copies names, dates, amounts or lists stated in the text; guesses an implied number | **spot**: extract question (`/v1/extract` for a whole schema) or `estimate` |
+| sorts many texts, pairs two lists, or orders many items by one rule | **spot**: `/v1/classify`, `/v1/match`, or `/v1/rank` |
 | writes a letter, reply, summary, note | **keep** (a person or a chat model writes it) |
 | looks something up in a system, checks a date, adds up amounts | **does not fit**: code or the system does it, and the result can go into VAKYN's state |
-| needs a photo, a phone call, or a document too long to read in one go | **does not fit**, with the reason |
+| needs a photo or a phone call | **does not fit**, with the reason |
+| reads a document over 32,768 tokens | **spot** (pick the relevant section or split in code first; `/v1/compress` trims docs under 32,768 tokens) |
 
 People often bundle several judgments into one step ("reads the claim and decides what to do").
 Split it into the separate judgments and list each.

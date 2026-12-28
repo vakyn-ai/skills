@@ -61,6 +61,14 @@ def pick_sample(records, n):
     return out
 
 
+def _norm_label(v):
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str) and v.strip().lower() in ("true", "false"):
+        return v.strip().lower() == "true"
+    return v
+
+
 def vakyn_answer(state, qid, q):
     req = urllib.request.Request(
         f"{BASE_URL}/v1/systemone", data=json.dumps({"state": state, "questions": {qid: q}}).encode(),
@@ -70,15 +78,27 @@ def vakyn_answer(state, qid, q):
         res, request_id = json.load(r), r.headers.get("x-vakyn-request-id")
     ms = (time.perf_counter() - t0) * 1000
     a = res["answers"][qid]
-    if q["type"] == "noul":
-        pick, conf = ("true" if a["noul"] >= 0.5 else "false"), abs(2 * a["noul"] - 1)
+    qt = q["type"]
+    extra = {}
+    if qt == "noul":
+        pick, conf = (a["noul"] >= 0.5), abs(2 * a["noul"] - 1)
         probs = {"true": a["noul"], "false": round(1 - a["noul"], 2)}
-    elif q["type"] == "score":
+    elif qt == "score":
         top = max(a["probabilities"], key=a["probabilities"].get)
         pick, conf, probs = q["criteria"][int(top)], a["confidence"], a["probabilities"]
-    else:
+    elif qt == "choice":
         pick, conf, probs = a["choice"], a["confidence"], a["probabilities"]
-    return {"vakyn_pick": pick, "vakyn_confidence": conf, "vakyn_probabilities": probs,
+    elif qt == "list":
+        items = a.get("items") or []
+        pick, conf, probs = a.get("value"), min((i.get("confidence", 0) for i in items), default=0.0), None
+    elif qt in ("span", "number", "integer", "datetime", "duration"):
+        pick, conf, probs = a.get("value"), a.get("confidence"), None
+    elif qt == "estimate":
+        pick, conf, probs = a.get("value"), None, None
+        extra = {"vakyn_low": a.get("low"), "vakyn_high": a.get("high"), "vakyn_open": bool(a.get("open"))}
+    else:
+        raise ValueError(f"Unsupported question type: {qt!r}")
+    return {"vakyn_pick": pick, "vakyn_confidence": conf, "vakyn_probabilities": probs, **extra,
             "request_id": request_id, "vakyn_ms": round(ms),
             "vakyn_tokens_in": (res.get("usage") or {}).get("input_tokens") or 0}
 
@@ -89,8 +109,10 @@ def chat_answer(state, q):
         options = "\n".join(f"- {k}: {v}" for k, v in q["criteria"].items())
     elif q["type"] == "score":
         options = "\n".join(f"- {v}" for v in q["criteria"])
-    else:
+    elif q["type"] == "noul":
         options = "- true\n- false"
+    else:
+        raise ValueError(f"--ask-chat-model supports noul, choice and score; got {q['type']!r}")
     prompt = (f"{q['instructions']}\n\nAnswer with exactly one of these, and nothing else:\n{options}\n\n"
               f"state:\n{json.dumps(state, ensure_ascii=False)}")
     body = {"model": os.environ["CHAT_MODEL"], "temperature": 0,
@@ -142,11 +164,13 @@ def main():
             elif a.ask_chat_model:
                 row.update(chat_answer(state, q))
             if "chat_pick" in row:
-                row["agree"] = row["vakyn_pick"] == row["chat_pick"]
+                row["agree"] = _norm_label(row["vakyn_pick"]) == _norm_label(row["chat_pick"])
             out.write(json.dumps(row) + "\n")  # keep every answer, good or bad
             results.append(row)
-            print(f"{row['id']:<6} VAKYN {row['vakyn_pick']:<16} {row['vakyn_confidence']:.2f}"
-                  f"  chat {row.get('chat_pick', '-'):<16} label {row['label'] or '-'}")
+            conf_s = f"{row['vakyn_confidence']:.2f}" if row["vakyn_confidence"] is not None else "  - "
+            lbl_s = "-" if row["label"] is None else row["label"]
+            print(f"{row['id']:<6} VAKYN {str(row['vakyn_pick']):<16} {conf_s}"
+                  f"  chat {str(row.get('chat_pick', '-')):<16} label {lbl_s}")
 
     n = len(results)
     print(f"\n{n} records (stopped here; run the full batch only after reviewing this).")
@@ -156,13 +180,13 @@ def main():
         print(f"Agreement with the chat model: {ag}/{len(both)} ({ag / len(both):.0%}). Agreement is not accuracy.")
     labeled = [r for r in results if r["label"] is not None]
     if labeled:
-        v = sum(r["vakyn_pick"] == r["label"] for r in labeled)
+        v = sum(_norm_label(r["vakyn_pick"]) == _norm_label(r["label"]) for r in labeled)
         line = f"Against person labels ({len(labeled)}): VAKYN right {v}"
         if both:
-            c = sum(r.get("chat_pick") == r["label"] for r in labeled if "chat_pick" in r)
+            c = sum(_norm_label(r.get("chat_pick")) == _norm_label(r["label"]) for r in labeled if "chat_pick" in r)
             line += f", chat model right {c}"
         print(line)
-    unsure = [r for r in results if r["vakyn_confidence"] < a.threshold]
+    unsure = [r for r in results if r["vakyn_confidence"] is not None and r["vakyn_confidence"] < a.threshold]
     print(f"VAKYN unsure (confidence < {a.threshold}): {len(unsure)}/{n}")
     for r in unsure:
         print(f"  {r['id']}: {r['vakyn_pick']} {r['vakyn_confidence']:.2f}  {r['vakyn_probabilities']}")
@@ -170,8 +194,10 @@ def main():
     if dis:
         print("Disagreements, side by side:")
         for r in dis:
-            print(f"  {r['id']}: VAKYN {r['vakyn_pick']} ({r['vakyn_confidence']:.2f})  chat {r['chat_pick']}"
-                  f"  label {r['label'] or '-'}")
+            conf_s = f"{r['vakyn_confidence']:.2f}" if r["vakyn_confidence"] is not None else "-"
+            lbl_s = "-" if r["label"] is None else r["label"]
+            print(f"  {r['id']}: VAKYN {r['vakyn_pick']} ({conf_s})  chat {r['chat_pick']}"
+                  f"  label {lbl_s}")
     vms = [r["vakyn_ms"] for r in results]
     where = BASE_URL
     print(f"VAKYN time per call: median {statistics.median(vms):.0f} ms, max {max(vms)} ms ({where}, one at a time)")

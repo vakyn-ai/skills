@@ -20,8 +20,9 @@ answers `400` and cuts nothing ([limits](../../get-started/references/api.md)). 
 drafting: keep sources in retrieval order while they fit a budget (the templates use 24,000 tokens
 at about 4 characters per token, leaving room for the question, draft and claims). Then the
 cheap model, the expensive model and the check all see the same sources. A document longer than
-that: pick the relevant part in code, keep only the sentences that answer the question with
-`/v1/compress`, or split it ([long documents](../../workflow/references/long-documents.md)).
+that: pick the relevant part in code or split it ([long documents](../../workflow/references/long-documents.md)).
+`/v1/compress` itself enforces the same 32,768-token limit, so use it to shrink a source that fits
+under 32,768 tokens before the chat call or before many questions that would pass 65,536 total.
 
 ## The question
 
@@ -45,8 +46,10 @@ named setting (`CASCADE_MIN_CONFIDENCE`), and set the real value on the person's
 lines with `check`. Every other answer, and `supported` below the bar, is not accepted.
 
 Adapt the wording to the domain: "help articles" for support, "the contract" for document Q&A,
-"the invoice" for extraction (there, `draft` is the extracted fields written as sentences:
-"Invoice total: 1,240.00 EUR. Due date: 2026-11-02.").
+"the invoice" for checking a chat-model extraction draft (`draft` is the extracted fields written
+as sentences: "Invoice total: 1,240.00 EUR. Due date: 2026-11-02."). For plain invoice or form
+extraction, VAKYN v2 can read the values directly with `extract` questions (`workflow`
+read-and-check) or `/v1/extract` (`convert`) without needing a cheap LLM draft.
 
 ## Answers from VAKYN v2
 

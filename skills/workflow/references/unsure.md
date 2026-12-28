@@ -18,14 +18,17 @@ answer costs and who can fix it.
 |---|---|---|
 | `choice` | the pick is the escape option, or `confidence` is below the setting | `pick.choice == "other" or pick.confidence < MIN_CONFIDENCE` |
 | `noul` | between two settings (the middle band) | `CLEAR < p < FLAG` |
-| `score` | `confidence` below the setting, or a risky level has real probability | `s.confidence < MIN_CONFIDENCE or s.probabilities[3] > 0.2` |
+| `score` | `confidence` below the setting, or a risky level has real probability | `s.confidence < MIN_CONFIDENCE or s.probabilities["3"] > 0.2` |
+| extract (scalar) | `confidence` below the setting, or `value` is `null` on a required field | `a.confidence < MIN_CONFIDENCE or a.value is None` |
+| extract (`list`) | any `items[].confidence` below the setting, `items[].value` is `None`, or a sum check fails | `min((i["confidence"] for i in a["items"]), default=0) < MIN_CONFIDENCE` |
+| `estimate` | range is too wide for the decision, or `"open": true` (bound hit) | `a.get("open") or (a["high"] - a["low"]) > MAX_WIDTH` |
 
 Escape options (`other`, `none`, `no_good_match`, `not_enough_evidence`, `needs_person`) are
 answers, not errors: each has its own path in code.
 
 When the path is a person, add `"evidence": true` to the request and show the cited sentences
 next to the answer ([evidence](../../get-started/references/api.md#evidence)); their score is
-relevance, not correctness.
+relevance, not correctness — drop low-scoring sentences in code.
 
 ## Settings, not guesses
 

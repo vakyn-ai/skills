@@ -89,7 +89,8 @@ List these with the reason, not as spots:
 - **Output is free text**: writing (keep).
 - **Evidence too long**: the state plus the question would pass 32,768 tokens (see
   [api.md](../../get-started/references/api.md#limits)), for example a whole week of tickets or a
-  long contract. Note whether code could cut it to the relevant part first, or `/v1/compress`
-  could keep the sentences that matter for the question.
+  long contract. Code must cut it to the relevant part or split it first; `/v1/compress` itself
+  enforces the same 32,768-token limit, so it trims documents under that cap before a chat call or
+  a multi-question request.
 - **More than 255 options**: still fits with a two-step pick; note it as larger effort.
 - **Arithmetic, counting, dates, thresholds**: code, not a question.

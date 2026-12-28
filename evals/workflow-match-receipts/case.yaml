@@ -44,8 +44,7 @@ graders:
       Judge this JSON body.
       PASS if all hold:
       - it is a body for POST /v1/match with the receipts on one side (`left` or `right`) and the
-        card lines on the other, each item an `{id, fields}` (or `{id, text}`) with the sample's
-        ids;
+        card lines on the other, each item an `{id, fields}` with the sample's ids;
       - the amounts are numbers in `fields`, and `"amount"` names that field;
       - `"tolerance"` is 0.01.
       FAIL if it is a /v1/systemone request (`questions`, one `choice` or `noul` per receipt), or

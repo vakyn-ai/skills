@@ -108,6 +108,57 @@ class SchemaExtract(unittest.TestCase):
         self.assertIn("supplier.vat_id", unsure)
         self.assertTrue(any(u.startswith("line_amounts") for u in unsure))
 
+        # Taxed invoice must not trigger a false subtotal != total mismatch.
+        taxed = {**data, "tax_charged": True, "line_amounts": [100.0], "total": 120.0}
+        taxed_fields = {**fields, "supplier.vat_id": {"confidence": 0.95, "citation": cite("x")},
+                        "line_amounts": {"items": [{"value": 100.0, "confidence": 0.95, "citation": cite("x")}]}}
+        _, unsure = self.mod.rebuild({"data": taxed, "fields": taxed_fields}, self.mod.DOCUMENT)
+        self.assertFalse(any(u.startswith("line_amounts") for u in unsure))
+
+        # Nested required field missing must be reported in unsure.
+        missing_nested = {**data, "line_amounts": [1840.0, 360.0, 45.0],
+                          "supplier": {"name": None, "vat_id": "GB 1"}}
+        _, unsure = self.mod.rebuild({"data": missing_nested, "fields": fields}, self.mod.DOCUMENT)
+        self.assertIn("supplier.name", unsure)
+
+        # Unparsed list item (value=None) must flag line_amounts as unsure even with high confidence.
+        bad_item_fields = {**fields, "supplier.vat_id": {"confidence": 0.95, "citation": cite("x")},
+                           "line_amounts": {"items": [{"value": None, "confidence": 0.95, "citation": cite("bad")}]}}
+        _, unsure = self.mod.rebuild({"data": {**data, "line_amounts": []}, "fields": bad_item_fields}, self.mod.DOCUMENT)
+        self.assertIn("line_amounts", unsure)
+
+    def test_fit_rejects_unions_maps_bad_arrays_and_handles_type_list(self):
+        from typing import Union
+
+        from pydantic import BaseModel, Field
+
+        class MixedUnion(BaseModel):
+            code: Union[int, str]
+
+        class DictModel(BaseModel):
+            meta: dict[str, str]
+
+        class EnumList(BaseModel):
+            currencies: list[self.mod.Currency]
+
+        class BoolList(BaseModel):
+            flags: list[bool]
+
+        class ScoreList(BaseModel):
+            ratings: list[int] = Field(default_factory=list)
+
+        for cls in (MixedUnion, DictModel, EnumList, BoolList):
+            with self.subTest(model=cls.__name__):
+                with self.assertRaises(ValueError):
+                    self.mod.extract_schema(cls, set())
+
+        # Direct JSON Schema checks: allOf rejected, nullable type list normalized, bounded int array rejected.
+        with self.assertRaises(ValueError):
+            self.mod.fit({"allOf": [{"type": "string"}]}, {}, "x")
+        self.assertEqual(self.mod.fit({"type": ["string", "null"]}, {}, "x"), {"type": "string"})
+        with self.assertRaises(ValueError):
+            self.mod.fit({"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 5}}, {}, "scores")
+
 
 if __name__ == "__main__":
     unittest.main()

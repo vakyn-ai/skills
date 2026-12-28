@@ -69,7 +69,9 @@ Only after a clear yes to the request as shown:
 data**, or emails it.
 
 The labeled cases themselves are shared later, only after VAKYN replies and the terms are agreed
-(a DPA for GDPR, a BAA for HIPAA when needed), never in the request.
+(a DPA for GDPR, a BAA for HIPAA when needed), never in the request. `/v1/training-requests`
+currently accepts `noul`, `choice` and `score` questions; for `extract` or `estimate` requests,
+use the contact form fallback above.
 
 ## Rules
 

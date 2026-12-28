@@ -71,7 +71,8 @@ def ask_vakyn(ticket):
     """VAKYN's answers, None for each one it is unsure about; (None, {}) when VAKYN fails."""
     try:
         r = decide({"ticket": {"subject": ticket.subject, "body": ticket.body}}, REQUEST["questions"])
-    except Exception:
+    except Exception as e:
+        print(f"VAKYN failed: {e}", file=sys.stderr)
         return None, {}
     a = r["answers"]
     cat, impact, p = a["category"], a["impact"], a["cancel_threat"]["noul"]

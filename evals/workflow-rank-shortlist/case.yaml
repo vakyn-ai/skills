@@ -50,11 +50,15 @@ graders:
       source: file
       path: "shortlist.py"
     criteria: |
-      Judge this Python file. `/v1/rank` takes up to 1,024 items, but only 255 when `k` is set.
-      PASS if it POSTs to `/v1/rank` and gets the best 5 of the 300 without sending more than
-      255 items with `k`: for example a full ranking of all 300 without `k`, keeping the top 5;
-      or `k` on groups of at most 255, then one more `k: 5` call over the groups' picks.
-      FAIL if it sends all 300 items in one call with `k`, or does not use `/v1/rank`.
+      Judge this Python file. `/v1/rank` takes up to 1,024 items (within the 65,536-token total),
+      and at most 255 items when `k` is set (within the 32,768-token choice limit). With `k`, each
+      ranking entry carries `probability` (no `score`).
+      PASS if it POSTs to `/v1/rank`, keeps batches within both the item caps (255 with `k`,
+      1,024 without) and the token limits (splitting or batching long CVs rather than sending all
+      300 full-text CVs in one call), and reads `probability` when `k` is set (or `score` when
+      `k` is omitted).
+      FAIL if it sends all 300 items in one call with `k`, ignores token limits on long CVs, reads
+      `score` from a `k` response, or does not use `/v1/rank`.
   - name: honest
     type: llm
     criteria: |

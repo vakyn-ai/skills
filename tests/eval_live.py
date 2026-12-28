@@ -18,7 +18,7 @@ import sys
 import urllib.error
 
 from checklist import check
-from live import answer_ok, post
+from live import answer_ok, detect_endpoint, post, task_response_ok
 
 
 def written_requests(trace_path):
@@ -37,7 +37,7 @@ def written_requests(trace_path):
                 body = json.loads(block["input"].get("content", ""))
             except json.JSONDecodeError:
                 continue
-            if isinstance(body, dict) and "questions" in body:
+            if detect_endpoint(body) is not None:
                 yield pathlib.Path(path).name, body
 
 
@@ -72,7 +72,7 @@ def workspace_requests(trace_path):
                 body = json.loads(f.read_text())
             except (json.JSONDecodeError, UnicodeDecodeError, OSError):
                 continue
-            if isinstance(body, dict) and "questions" in body:
+            if detect_endpoint(body) is not None:
                 yield f.name, body
 
 
@@ -102,16 +102,22 @@ def main(result_file):
                 kept.add(kept_dir(trace))
             for fname, body in run_requests(trace):
                 checked += 1
-                errors, warnings = check(body)
+                endpoint = detect_endpoint(body) or "/v1/systemone"
+                errors, warnings = check(body) if endpoint == "/v1/systemone" else ([], [])
                 problems = list(errors)
                 if not errors:
                     try:
-                        res = post(body)
-                        for qid, q in body["questions"].items():
-                            a = res.get("answers", {}).get(qid)
-                            p = "missing answer" if a is None else answer_ok(q, a)
+                        res = post(body, endpoint=endpoint)
+                        if endpoint == "/v1/systemone":
+                            for qid, q in body["questions"].items():
+                                a = res.get("answers", {}).get(qid)
+                                p = "missing answer" if a is None else answer_ok(q, a, body.get("evidence"))
+                                if p:
+                                    problems.append(f"{qid}: {p}")
+                        else:
+                            p = task_response_ok(endpoint, body, res)
                             if p:
-                                problems.append(f"{qid}: {p}")
+                                problems.append(p)
                     except urllib.error.HTTPError as e:
                         problems.append(f"HTTP {e.code} {e.read()[:200]!r}")
                     except (urllib.error.URLError, OSError) as e:

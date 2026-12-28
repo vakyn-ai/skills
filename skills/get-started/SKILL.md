@@ -84,7 +84,7 @@ Offer the next skill: `research` (find decisions in their app), `convert` (a pro
 | Turn an agent that repeats a written procedure into a program | `distill` |
 | Test on their own data or get ready to go live | `check` |
 | Make a question more accurate from labeled cases | `optimize` |
-| Ask VAKYN to train on their decisions (a custom model) | `train-request` |
+| Ask VAKYN to train on their decisions; share a playground link | `train-request`; `share` |
 
 A vague request ("help me use VAKYN"): ask what they want to decide and whether they have an app,
 then route. A concrete one ("route these emails"): build it with the matching skill.

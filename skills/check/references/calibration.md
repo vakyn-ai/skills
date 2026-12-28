@@ -28,10 +28,18 @@ Group the records by the number VAKYN gave, then compare it with what happened:
 
 | Column | `choice` / `score` | `noul` |
 |---|---|---|
-| Groups by | `confidence` (bands such as 0.5–0.7, …, 0.95–1.0) | the `noul` value itself, 0 to 1 (both sides) |
-| Stated | mean confidence in the group | mean `noul` in the group |
+| Groups by | `p_top`, the top option's probability from `probabilities` (bands such as 0.5–0.7, …, 0.95–1.0) | the `noul` value itself, 0 to 1 (both sides) |
+| Stated | mean `p_top` in the group | mean `noul` in the group |
 | Observed | share VAKYN got right | share a person labeled true |
 | Gap | stated minus observed: above 0 means too sure | above 0 means it says yes more readily than people do |
+
+Use `p_top` (`max(probabilities.values())`), not `confidence`, when checking calibration for
+`choice` and `score`: `choice` `confidence` is rescaled above an even split
+(`(p_top - 1/n) / (1 - 1/n)`), and `score` `confidence` measures spread around the mode, so both
+sit below the true predicted probability even on a perfectly calibrated model (for example, a
+2-option choice at `p_top = 0.75` reports `confidence = 0.50`). `calibration.py` reads
+`vakyn_probabilities` / `probabilities` when present and prints a note if it has to fall back to
+rescaled `confidence` (as in older logs without probabilities, such as the sample below).
 
 Also show the count per group and a 95% range for the observed share. A group with few records has
 a wide range; do not read calibration from it.

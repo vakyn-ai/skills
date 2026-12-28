@@ -40,7 +40,8 @@ Shared material: [API reference](../get-started/references/api.md), [HTTP guide]
    Never fill in a price; leave placeholders if they do not know.
 3. **Trim sources once, in code, before drafting**, so both models and the check see the same
    list and the state stays under 32,768 tokens ([check](references/check.md#the-state)). One long
-   document as the source: `/v1/compress` with the question as `query` keeps the sentences that matter.
+   document under 32,768 tokens: `/v1/compress` with the question as `query` keeps the sentences
+   that matter (over 32,768 tokens, split or pick a section in code first).
 4. **Write the check**: state `{question, sources, draft}` and one `choice` with `supported`,
    `unsupported`, `cannot_answer_from_sources`, `off_topic`, one line each. Long drafts: one more
    `choice` per sentence in the same request, combined in code ([check](references/check.md)).

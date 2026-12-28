@@ -18,12 +18,13 @@ Postgres and DuckDB versions of the SQL: see the skill's references/sources.md.
 
 import argparse
 import csv
+import os
 import sqlite3
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from batch_csv import CONCURRENCY, MAX_CONCURRENCY, PILOT_ROWS, Progress, build_state, decide, to_columns
+from batch_csv import CONCURRENCY, MAX_CONCURRENCY, PILOT_ROWS, FatalAPIError, Progress, build_state, decide, to_columns
 
 SOURCE, ID = "tickets", "ticket_id"
 RESULTS = "ticket_answers"
@@ -36,11 +37,11 @@ CREATE TABLE IF NOT EXISTS {RESULTS} (
     refund TEXT, refund_p REAL,
     urgency TEXT, urgency_score REAL, urgency_confidence REAL,
     unsure INTEGER, unsure_why TEXT,
-    request_id TEXT, error TEXT NOT NULL DEFAULT '',
+    request_id TEXT, input_tokens INTEGER, error TEXT NOT NULL DEFAULT '',
     answered_at TEXT NOT NULL DEFAULT (datetime('now'))
 )"""
 COLUMNS = ["team", "team_confidence", "refund", "refund_p", "urgency", "urgency_score",
-           "urgency_confidence", "unsure", "unsure_why", "request_id", "error"]
+           "urgency_confidence", "unsure", "unsure_why", "request_id", "input_tokens", "error"]
 UPSERT = (f"INSERT INTO {RESULTS} ({ID}, {', '.join(COLUMNS)}) VALUES ({', '.join('?' * (len(COLUMNS) + 1))}) "
           f"ON CONFLICT({ID}) DO UPDATE SET " + ", ".join(f"{c} = excluded.{c}" for c in COLUMNS)
           + ", answered_at = datetime('now')")
@@ -55,6 +56,8 @@ PILOT = (f"SELECT * FROM (SELECT t.*, ROW_NUMBER() OVER (ORDER BY t.{ID}) AS rn 
 def answer(row):
     try:
         return row[ID], to_columns(*decide(build_state(row)))
+    except FatalAPIError:
+        raise
     except (OSError, ValueError) as e:  # kept with its error; a rerun tries it again
         return row[ID], {"error": f"{type(e).__name__}: {str(e)[:200]}"}
 
@@ -80,12 +83,20 @@ def run(db, args, total, done):
                 return sent
             last_id = rows[-1][ID]
             results = []
+            fatal = None
             for future in as_completed([pool.submit(answer, dict(r)) for r in rows]):
-                rid, r = future.result()
+                try:
+                    rid, r = future.result()
+                except FatalAPIError as e:
+                    fatal = fatal or e
+                    continue
                 results.append((rid, r))
                 if progress:
                     progress.tick(not r.get("error"))
-            save(db, results)
+            if results:
+                save(db, results)
+            if fatal:
+                raise fatal
             sent += len(rows)
 
 
@@ -119,6 +130,8 @@ def main():
     args = ap.parse_args()
     if args.concurrency > MAX_CONCURRENCY:
         sys.exit(f"concurrency above {MAX_CONCURRENCY}; lower it (VAKYN Cloud takes 60 requests per second per key)")
+    if not os.environ.get("VAKYN_API_KEY"):
+        sys.exit("VAKYN_API_KEY is not set")
 
     db = sqlite3.connect(args.db)
     db.row_factory = sqlite3.Row
@@ -140,6 +153,8 @@ def main():
     t0 = time.monotonic()
     try:
         sent = run(db, args, total, done)
+    except FatalAPIError as e:
+        sys.exit(f"Stopped: {e}")
     except KeyboardInterrupt:
         sent = None
         print("\nStopped. Batches already saved stay saved; rerun the same command to resume.")

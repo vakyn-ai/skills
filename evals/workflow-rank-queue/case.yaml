@@ -49,8 +49,8 @@ graders:
     criteria: |
       Judge this Python file.
       PASS if all hold:
-      - it POSTs to `/v1/rank` with all open tickets in one call when there are at most 1,024,
-        and has a plan for more (split, or rank only the newest);
+      - it POSTs to `/v1/rank` within the 1,024-item and 65,536-token limits (sending tickets in
+        one call when they fit, or splitting into batches when they exceed the item or token limit);
       - it reads `ranking` (ids best first, each with a `score`) and returns the tickets in that
         order;
       - a VAKYN error or timeout keeps the old order instead of emptying the queue.

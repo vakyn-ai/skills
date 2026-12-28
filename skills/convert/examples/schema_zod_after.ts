@@ -94,7 +94,7 @@ const BASE_URL = process.env.VAKYN_BASE_URL ?? "https://api.vakyn.com";
 // The answers by question name, as VAKYN returns them.
 type Answers = {
   decision: { choice: string; confidence: number; probabilities: Record<string, number> };
-  quality: { score: number; confidence: number; legend: string[]; probabilities: Record<string, number> };
+  quality: { score: number; confidence: number; legend: Record<string, string>; probabilities: Record<string, number> };
 } & Record<`issue_${Issue}` | "seller_looks_like_business", { noul: number }>;
 
 // POST /v1/systemone; returns the answers by question name and the request id.

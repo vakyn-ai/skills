@@ -75,6 +75,7 @@ async function decide(state: unknown, questions: Record<string, unknown>) {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.VAKYN_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ state, questions }),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`VAKYN ${response.status}: ${await response.text()}`);
   return (await response.json()).answers;
@@ -93,22 +94,38 @@ const answers = await decide({ ticket: ticketText }, {
 Go (standard library only):
 
 ```go
+var httpClient = &http.Client{Timeout: 30 * time.Second}
+
 func decide(state any, questions map[string]any) (map[string]any, error) {
-	body, _ := json.Marshal(map[string]any{"state": state, "questions": questions})
-	req, _ := http.NewRequest("POST", baseURL+"/v1/systemone", bytes.NewReader(body))
+	body, err := json.Marshal(map[string]any{"state": state, "questions": questions})
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequest("POST", baseURL+"/v1/systemone", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
 	req.Header.Set("Authorization", "Bearer "+os.Getenv("VAKYN_API_KEY"))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("VAKYN %d: %s", resp.StatusCode, raw)
 	}
-	var out struct{ Answers map[string]any }
-	return out.Answers, json.Unmarshal(raw, &out)
+	var out struct {
+		Answers map[string]any `json:"answers"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return out.Answers, nil
 }
 ```
 
@@ -181,15 +198,24 @@ def decide_with_retry(state, questions, attempts=4):
 
 ```ts
 async function decideWithRetry(state: unknown, questions: Record<string, unknown>, attempts = 4) {
-  for (let attempt = 0; ; attempt++) {
-    const response = await fetch(`${BASE_URL}/v1/systemone`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${process.env.VAKYN_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ state, questions }),
-    });
+  const maxAttempts = Math.max(1, attempts);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(`${BASE_URL}/v1/systemone`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.VAKYN_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ state, questions }),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch (err) {
+      if (attempt === maxAttempts - 1) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 2 ** attempt * 1000));
+      continue;
+    }
     if (response.ok) return (await response.json()).answers;
     const retry = response.status === 429 || response.status >= 500;
-    if (!retry || attempt === attempts - 1) throw new Error(`VAKYN ${response.status}: ${await response.text()}`);
+    if (!retry || attempt === maxAttempts - 1) throw new Error(`VAKYN ${response.status}: ${await response.text()}`);
     const wait = Number(response.headers.get("retry-after")) || 2 ** attempt;
     await new Promise((resolve) => setTimeout(resolve, wait * 1000));
   }
@@ -201,7 +227,7 @@ questions, raise it rather than letting retries pile up.
 
 ## Many requests at once
 
-There is no batch endpoint: send independent requests concurrently, under a cap. VAKYN Cloud takes
+There is no general batch endpoint (except `/v1/classify`, which takes up to 128 texts at once): send independent requests concurrently, under a cap. VAKYN Cloud takes
 60 requests per second per key, summed over every process using it. Over it, the answer is `429`,
 and the retry above waits. Every answered request spends balance: estimate the cost first ([cost](cloud.md#cost)).
 

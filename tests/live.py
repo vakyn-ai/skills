@@ -20,11 +20,30 @@ KEY = os.environ.get("VAKYN_API_KEY", "")
 MODEL = os.environ.get("VAKYN_MODEL", "")
 
 
-def post(body):
+def detect_endpoint(body):
+    """Return the VAKYN endpoint path for a JSON request body, or None if not a known request."""
+    if not isinstance(body, dict):
+        return None
+    if "questions" in body:
+        return "/v1/systemone"
+    if "labels" in body and ("text" in body or "texts" in body):
+        return "/v1/classify"
+    if "left" in body and "right" in body:
+        return "/v1/match"
+    if "items" in body and "instructions" in body:
+        return "/v1/rank"
+    if "document" in body and "schema" in body:
+        return "/v1/extract"
+    if "document" in body and "query" in body:
+        return "/v1/compress"
+    return None
+
+
+def post(body, endpoint="/v1/systemone"):
     if MODEL and "model" not in body:
         body = {"model": MODEL, **body}
     req = urllib.request.Request(
-        f"{BASE}/v1/systemone",
+        f"{BASE}{endpoint}",
         data=json.dumps(body).encode(),
         headers={"content-type": "application/json", "authorization": f"Bearer {KEY}"},
     )
@@ -95,7 +114,9 @@ def estimate_problem(q, a):
             ok = a["low"] <= a["value"] <= a["high"]  # ISO dates compare as text
         else:
             ok = all(isinstance(a[k], (int, float)) for k in ("value", "low", "high")) and a["low"] <= a["value"] <= a["high"]
-            ok = ok and q.get("min", a["low"]) <= a["low"] and a["high"] <= q.get("max", a["high"])
+            lo = a["low"] if q.get("min") is None else q["min"]
+            hi = a["high"] if q.get("max") is None else q["max"]
+            ok = ok and lo <= a["low"] and a["high"] <= hi
     except (KeyError, TypeError):
         return "estimate answer without value, low and high"
     if not ok:
@@ -122,10 +143,54 @@ def answer_ok(q, a, evidence=None):
     elif q["type"] in EXTRACT_TYPES:
         p = extract_problem(q, a)
     elif q["type"] == "estimate":
-        return estimate_problem(q, a)  # estimate answers carry no evidence
+        p = estimate_problem(q, a)
     else:
         return f"unknown question type {q['type']!r}"
     return p or evidence_problem(a, evidence)
+
+
+def task_response_ok(endpoint, body, res):
+    """Validate a task-endpoint response dict; returns a problem string or None."""
+    if not isinstance(res, dict):
+        return "response is not a JSON object"
+    if endpoint == "/v1/classify":
+        if "texts" in body:
+            results = res.get("results")
+            if not isinstance(results, list) or len(results) != len(body["texts"]):
+                return "classify batch response missing matching results list"
+            for r in results:
+                if "top_label" not in r or not isinstance(r.get("scores"), dict):
+                    return f"classify result missing top_label/scores: {r!r}"
+            return None
+        if "top_label" not in res or not isinstance(res.get("scores"), dict):
+            return "classify response missing top_label/scores"
+        return None
+    if endpoint == "/v1/match":
+        if not isinstance(res.get("groups"), list) or not isinstance(res.get("unmatched"), dict):
+            return "match response missing groups/unmatched"
+        return None
+    if endpoint == "/v1/rank":
+        ranking = res.get("ranking")
+        if not isinstance(ranking, list):
+            return "rank response missing ranking list"
+        if body.get("k") is not None:
+            for item in ranking:
+                if "id" not in item or not isinstance(item.get("probability"), (int, float)):
+                    return f"rank-k item missing id/probability: {item!r}"
+        else:
+            for item in ranking:
+                if "id" not in item or not isinstance(item.get("score"), (int, float)) or not isinstance(item.get("probabilities"), dict):
+                    return f"rank item missing id/score/probabilities: {item!r}"
+        return None
+    if endpoint == "/v1/extract":
+        if not isinstance(res.get("data"), dict) or not isinstance(res.get("fields"), dict):
+            return "extract response missing data/fields"
+        return None
+    if endpoint == "/v1/compress":
+        if not isinstance(res.get("compressed"), str) or not isinstance(res.get("kept"), list) or not isinstance(res.get("tokens"), dict):
+            return "compress response missing compressed/kept/tokens"
+        return None
+    return f"unknown task endpoint {endpoint!r}"
 
 
 def main():
@@ -140,29 +205,38 @@ def main():
         print("FAIL: set VAKYN_API_KEY")
         return 1
 
-    files = sorted(ROOT.glob("skills/**/*.request.json"))
+    files = sorted({*ROOT.glob("skills/**/*.request.json"), *ROOT.glob("skills/**/*.extract.json")})
     failed = 0
     for f in files:
         rel = f.relative_to(ROOT)
         body = json.loads(f.read_text())
+        endpoint = detect_endpoint(body) or "/v1/systemone"
         try:
-            res = post(body)
+            res = post(body, endpoint=endpoint)
         except urllib.error.HTTPError as e:
             print(f"FAIL {rel}: HTTP {e.code} {e.read()[:200]!r}")
             failed += 1
             continue
         problems = []
-        for qid, q in body["questions"].items():
-            a = res.get("answers", {}).get(qid)
-            p = "missing answer" if a is None else answer_ok(q, a, body.get("evidence"))
+        if endpoint == "/v1/systemone":
+            for qid, q in body["questions"].items():
+                a = res.get("answers", {}).get(qid)
+                p = "missing answer" if a is None else answer_ok(q, a, body.get("evidence"))
+                if p:
+                    problems.append(f"{qid}: {p}")
+        else:
+            p = task_response_ok(endpoint, body, res)
             if p:
-                problems.append(f"{qid}: {p}")
+                problems.append(p)
         if problems:
             failed += 1
             print(f"FAIL {rel}: " + "; ".join(problems))
         else:
-            short = {k: next((v[f] for f in ("choice", "noul", "score", "value") if f in v), None)
-                     for k, v in res["answers"].items()}
+            if endpoint == "/v1/systemone":
+                short = {k: next((v[f] for f in ("choice", "noul", "score", "value") if f in v), None)
+                         for k, v in res["answers"].items()}
+            else:
+                short = endpoint
             print(f"ok   {rel} {short}")
     print(f"{len(files) - failed}/{len(files)} example requests answered")
     return 1 if failed else 0

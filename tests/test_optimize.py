@@ -316,9 +316,15 @@ class Metrics(unittest.TestCase):
         self.assertEqual(len(groups["false positive (said true, label false)"]), 1)
         self.assertEqual(len(groups["false negative (said false, label true)"]), 1)
         cases = [{"id": "a", "label": 2}, {"id": "b", "label": 0}, {"id": "c", "label": 3}]
-        answers = {"a": {"score": 2}, "b": {"score": 1}, "c": {"score": 1}}
+        # Real VAKYN score answers are fractional probability-weighted floats alongside probabilities.
+        answers = {
+            "a": {"score": 1.86, "probabilities": {"0": 0.01, "1": 0.12, "2": 0.87, "3": 0.0}},
+            "b": {"score": 0.92, "probabilities": {"0": 0.10, "1": 0.88, "2": 0.02, "3": 0.0}},
+            "c": {"score": 1.12, "probabilities": {"0": 0.05, "1": 0.80, "2": 0.13, "3": 0.02}},
+        }
         s = optimize.score("score", cases, answers, 0.5)
-        self.assertEqual((s["right"], s["within_one"], s["mae"]), (1, 2 / 3, 1.0))
+        self.assertEqual((s["right"], s["within_one"]), (1, 2 / 3))
+        self.assertAlmostEqual(s["mae"], (0.14 + 0.92 + 1.88) / 3)
         groups = dict(optimize.miss_groups("score", cases, answers, 0.5))
         self.assertEqual((len(groups["too high"]), len(groups["too low"])), (1, 1))
 

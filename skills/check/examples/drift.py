@@ -32,18 +32,35 @@ import hashlib
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 
 BASE_URL = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
 
 
-def call(path, body=None, timeout=60):
-    """GET (no body) or POST JSON to VAKYN. Returns (parsed JSON, request id)."""
+def call(path, body=None, timeout=60, attempts=4):
+    """GET (no body) or POST JSON to VAKYN with 429/5xx retries. Returns (parsed JSON, request id)."""
     req = urllib.request.Request(
         f"{BASE_URL}{path}", data=None if body is None else json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {os.environ['VAKYN_API_KEY']}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r), r.headers.get("x-vakyn-request-id")
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r), r.headers.get("x-vakyn-request-id")
+        except urllib.error.HTTPError as e:
+            if (e.code != 429 and e.code < 500) or attempt == attempts - 1:
+                raise
+            raw_wait = e.headers.get("retry-after")
+            try:
+                wait = float(raw_wait) if raw_wait else 2 ** attempt
+            except ValueError:
+                wait = 2 ** attempt
+            time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2 ** attempt)
 
 
 def build_state(record):
@@ -66,15 +83,26 @@ def ask(template, record):
         a = answers[name]
         row = {"id": record["id"], "question": name, "question_hash": question_hash(q), "type": q["type"],
                "request_id": request_id, "model": res.get("model")}
-        if q["type"] == "noul":
+        qt = q["type"]
+        if qt == "noul":
             row.update(noul=a["noul"], pick=a["noul"] >= 0.5, confidence=round(abs(2 * a["noul"] - 1), 2),
                        probabilities={"true": a["noul"], "false": round(1 - a["noul"], 2)})
-        elif q["type"] == "score":
+        elif qt == "score":
             top = max(a["probabilities"], key=a["probabilities"].get)
             row.update(pick=q["criteria"][int(top)], score=a["score"], confidence=a["confidence"],
                        probabilities=a["probabilities"])
-        else:
+        elif qt == "choice":
             row.update(pick=a["choice"], confidence=a["confidence"], probabilities=a["probabilities"])
+        elif qt == "list":
+            items = a.get("items") or []
+            row.update(pick=a.get("value"), confidence=min((i.get("confidence", 0) for i in items), default=0.0),
+                       items=items)
+        elif qt in ("span", "number", "integer", "datetime", "duration"):
+            row.update(pick=a.get("value"), confidence=a.get("confidence"), citation=a.get("citation"))
+        elif qt == "estimate":
+            row.update(pick=a.get("value"), low=a.get("low"), high=a.get("high"), open=bool(a.get("open")))
+        else:
+            raise ValueError(f"Unsupported question type: {qt!r}")
         rows.append(row)
     return rows
 

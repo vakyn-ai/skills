@@ -252,14 +252,17 @@ class Checklist(unittest.TestCase):
     def test_errors(self):
         cases = [
             {"model": "vakyn-2", "state": None, "questions": {"q": {"type": "noul", "instructions": "x?"}}},
-            self.base(type="choice", instructions="Which?", criteria={"a": "A"}),
             self.base(type="choice", instructions="Which?", criteria={"a": "", "none": "n"}),
+            self.base(type="choice", instructions="Which?", criteria={}),
             self.base(type="score", instructions="How?", criteria=["1", "2", "3"]),
-            self.base(type="score", instructions="How?", criteria=["only one"]),
+            self.base(type="score", instructions="How?", criteria=[]),
             self.base(type="noul", instructions="Is it?", criteria={"yes": "y"}),
             self.base(type="rank", instructions="x"),
             self.base(type="number", instructions="The total", criteria={"a": "A"}),
             self.base(type="estimate", instructions="When?", unit="date"),
+            self.base(type="estimate", instructions="When?", unit="date", **{"from": "tomorrow"}),
+            self.base(type="estimate", instructions="How long?"),
+            self.base(type="estimate", instructions="How long?", unit="hours", max=-5),
             self.base(type="span", instructions="The name", unit="hours"),
             self.base(type="choice", instructions="Which?", criteria={"a": None, "none": "n"}),
             self.base(type="choice", instructions="Which?", criteria={"a": {}, "none": "n"}),
@@ -305,6 +308,8 @@ class Checklist(unittest.TestCase):
     def test_warnings(self):
         cases = [
             self.base(type="choice", instructions="Which team?", criteria={"billing": "B", "access": "A"}),
+            self.base(type="choice", instructions="Which?", criteria={"a": "A"}),
+            self.base(type="score", instructions="How?", criteria=["only one"]),
             self.base(type="noul", instructions="Is it urgent and about billing?"),
             self.base(type="choice", instructions="Is option 2 right?", criteria={"a": "A", "none": "N"}),
         ]

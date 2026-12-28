@@ -4,7 +4,9 @@ Mirrors the checklist the skills teach (skills/get-started/references/checklist.
 repo's tests only; the plugin itself ships no scripts.
 """
 
+import datetime
 import json
+import math
 import re
 
 EXTRACT_TYPES = {"span", "number", "integer", "datetime", "duration", "list"}
@@ -12,12 +14,16 @@ TYPES = {"noul", "choice", "score", "estimate"} | EXTRACT_TYPES
 # Fields each type takes besides type and instructions.
 FIELDS = {"noul": {"criteria"}, "choice": {"criteria"}, "score": {"criteria"},
           "estimate": {"unit", "min", "max", "from"},
-          **{t: {"minimum", "maximum", "format", "item_type"} for t in EXTRACT_TYPES}}
+          "span": set(), "duration": set(),
+          "number": {"minimum", "maximum"}, "integer": {"minimum", "maximum"},
+          "datetime": {"format"},
+          "list": {"item_type", "format", "minimum", "maximum"}}
+ESTIMATE_LARGEST = {"days": 3650, "hours": 87_600, "date": 3650}
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ESCAPE_WORDS = ("none", "other", "unknown", "unclear", "not_enough", "ask_user", "needs_", "no_match", "no_good", "cannot", "not_in_", "neither", "not_")
 POSITIONAL_RE = re.compile(r"\b(option|item|candidate|choice)\s+\d+\b|\bthe (first|second|third|last) (option|item|one)\b", re.I)
-# Rough token estimate: ~3.5 characters per token for English JSON.
-CHARS_PER_TOKEN = 3.5
+# Rough token estimate: ~4 characters per token for English (matches api.md and checklist.md).
+CHARS_PER_TOKEN = 4.0
 MAX_STATE_PLUS_QUESTION = 32_768
 MAX_TOTAL = 65_536
 
@@ -102,12 +108,30 @@ def check(req):
         extra = set(q) - {"type", "instructions"} - FIELDS[t]
         if extra:
             errors.append(f"{where}: unknown fields {sorted(extra)}")
-        if t == "estimate" and q.get("unit") == "date" and not q.get("from"):
-            errors.append(f"{where}: an estimate with unit date needs from, the day counting starts")
-        lo, hi = q.get("min"), q.get("max")
-        if t == "estimate" and isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and hi <= lo:
-            errors.append(f"{where}: an estimate's max must be above its min")
-        if "item_type" in q and q["item_type"] not in EXTRACT_TYPES - {"list"}:
+        if t == "estimate":
+            unit = q.get("unit")
+            if not isinstance(unit, str) or not (1 <= len(unit) <= 40):
+                errors.append(f"{where}: estimate requires unit (non-empty string, up to 40 chars)")
+                unit = None
+            if unit == "date":
+                start = q.get("from")
+                try:
+                    datetime.date.fromisoformat(start if isinstance(start, str) else "")
+                except ValueError:
+                    errors.append(f"{where}: an estimate with unit date needs from as YYYY-MM-DD")
+            lo, hi = q.get("min"), q.get("max")
+            bad_bound = False
+            for bname, bval in (("min", lo), ("max", hi)):
+                if bval is not None:
+                    if isinstance(bval, bool) or not isinstance(bval, (int, float)) or not math.isfinite(bval):
+                        errors.append(f"{where}: estimate {bname} must be a finite number")
+                        bad_bound = True
+            if not bad_bound and unit is not None:
+                eff_lo = 0 if lo is None else lo
+                eff_hi = ESTIMATE_LARGEST.get(unit, 10_000_000) if hi is None else hi
+                if eff_hi <= eff_lo:
+                    errors.append(f"{where}: an estimate's max must be above its min")
+        if "item_type" in q and q["item_type"] is not None and q["item_type"] not in EXTRACT_TYPES - {"list"}:
             errors.append(f"{where}: item_type must be span, number, integer, datetime or duration")
         raw = q.get("instructions")
         if not described(raw):
@@ -120,8 +144,10 @@ def check(req):
             if not isinstance(c, dict):
                 errors.append(f"{where}: choice needs criteria as an object of options")
             else:
-                if len(c) < 2 or len(c) > 255:
-                    errors.append(f"{where}: choice needs 2 to 255 options, has {len(c)}")
+                if len(c) < 1 or len(c) > 255:
+                    errors.append(f"{where}: choice needs 1 to 255 options, has {len(c)}")
+                elif len(c) == 1:
+                    warnings.append(f"{where}: choice has only 1 option; use at least 2")
                 for k, v in c.items():
                     if not described(v):
                         errors.append(f"{where}.criteria.{k}: give every option a description (text, object or list)")
@@ -131,8 +157,10 @@ def check(req):
             if not isinstance(c, list):
                 errors.append(f"{where}: score needs criteria as an ordered list, lowest first")
             else:
-                if len(c) < 2 or len(c) > 10:
-                    errors.append(f"{where}: score needs 2 to 10 levels, has {len(c)}")
+                if len(c) < 1 or len(c) > 10:
+                    errors.append(f"{where}: score needs 1 to 10 levels, has {len(c)}")
+                elif len(c) == 1:
+                    warnings.append(f"{where}: score has only 1 level; use at least 2")
                 for i, v in enumerate(c):
                     if bare_number(v):
                         errors.append(f"{where}.criteria[{i}]: a bare number is not a level; describe it")

@@ -9,8 +9,10 @@ Same file as thresholds.py: one record VAKYN answered and a person labeled per l
     noul:           {"id": "n001", "noul": 0.93, "label": true}
 Lines with a "question" field get one table per question.
 
-choice / score: records are grouped by confidence; each group shows how many, the mean confidence,
-the share VAKYN got right, and the gap between the two.
+choice / score: records are grouped by the top option's probability (`p_top` from `probabilities`
+or `vakyn_probabilities` when present; falling back to rescaled `confidence` with a note when
+probabilities are absent); each group shows how many, the mean stated value, the share VAKYN got
+right, and the gap between the two.
 noul: records are grouped by the noul value itself (both sides, 0 to 1); each group shows the mean
 noul and the share a person labeled true. Well calibrated means the two columns match.
 
@@ -29,20 +31,42 @@ DEFAULT_EDGES = {"conf": [0.5, 0.7, 0.8, 0.9, 0.95, 1.0], "noul": [0.1, 0.2, 0.3
 
 def load(path):
     rows = []
-    for line in open(path):
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        if r.get("label") is None:
-            continue  # not labeled yet
-        q = r.get("question", "")
-        if "noul" in r:  # predicted chance of yes vs. whether the person said yes
-            rows.append({"q": q, "kind": "noul", "p": float(r["noul"]), "hit": bool(r["label"])})
-            continue
-        conf = r.get("vakyn_confidence", r.get("confidence"))
-        if r.get("vakyn_pick") is None or conf is None:
-            continue  # VAKYN failed on this record
-        rows.append({"q": q, "kind": "conf", "p": float(conf), "hit": r["vakyn_pick"] == r["label"]})
+    used_rescaled = 0
+    with open(path) as f:
+        for line in f:
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if r.get("label") is None:
+                continue  # not labeled yet
+            q = r.get("question", "")
+            if "noul" in r:  # predicted chance of yes vs. whether the person said yes
+                rows.append({"q": q, "kind": "noul", "p": float(r["noul"]), "hit": bool(r["label"]),
+                             "source": "noul"})
+                continue
+            probs = r.get("vakyn_probabilities", r.get("probabilities"))
+            p_top = None
+            if isinstance(probs, dict) and probs:
+                pick_key = str(r.get("vakyn_pick"))
+                if pick_key in probs and isinstance(probs[pick_key], (int, float)):
+                    p_top = float(probs[pick_key])
+                else:
+                    nums = [float(v) for v in probs.values() if isinstance(v, (int, float))]
+                    if nums:
+                        p_top = max(nums)
+            conf = r.get("vakyn_confidence", r.get("confidence"))
+            if r.get("vakyn_pick") is None or (p_top is None and conf is None):
+                continue  # VAKYN failed on this record
+            if p_top is None:
+                used_rescaled += 1
+                p_val, source = float(conf), "confidence"
+            else:
+                p_val, source = p_top, "p_top"
+            rows.append({"q": q, "kind": "conf", "p": p_val, "hit": r["vakyn_pick"] == r["label"],
+                         "source": source})
+    if used_rescaled:
+        print(f"Note: {used_rescaled} choice/score row(s) had no probabilities; fell back to rescaled "
+              "confidence (which sits below p_top for multi-option choices and modal score).", flush=True)
     return rows
 
 
@@ -70,7 +94,9 @@ def bin_rows(rows, edges):
 def report(rows, edges, min_per_bin, kind):
     n = len(rows)
     observed = "share labeled true" if kind == "noul" else "share right"
-    stated = "mean noul" if kind == "noul" else "mean confidence"
+    stated = "mean noul" if kind == "noul" else (
+        "mean p_top" if any(r.get("source") == "p_top" for r in rows) else "mean confidence"
+    )
     print(f"{'group':<13} {'records':>7}  {stated:>15}  {observed:>18}  {'gap':>6}  95% range of observed")
     ece, signed, small = 0.0, 0.0, 0
     stats = []

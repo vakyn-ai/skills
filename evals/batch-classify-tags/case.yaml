@@ -38,7 +38,7 @@ graders:
     criteria: |
       Judge this JSON body.
       PASS if all hold:
-      - it is a body for POST /v1/classify: `texts` holding the review texts (or one `text`), and
+      - it is a body for POST /v1/classify: `texts` holding the five review texts, and
         `labels` as a list of `{name, rubric}` for pricing, bugs, design, support and speed, each
         rubric saying in words what belongs under the label;
       - `"multi_label": true`;

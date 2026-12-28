@@ -189,6 +189,13 @@ def truth(label):
     return label if isinstance(label, bool) else str(label).strip().lower() in ("true", "yes", "1")
 
 
+def _score_level(a):
+    probs = a.get("probabilities")
+    if isinstance(probs, dict) and probs:
+        return int(max(probs, key=probs.get))
+    return round(a["score"])
+
+
 def score(qtype, cases, answers, threshold):
     n = len(cases)
     if qtype == "choice":
@@ -198,10 +205,10 @@ def score(qtype, cases, answers, threshold):
         right = sum((answers[c["id"]]["noul"] >= threshold) == truth(c["label"]) for c in cases)
         ap = average_precision([(answers[c["id"]]["noul"], truth(c["label"])) for c in cases])
         return {"n": n, "right": right, "accuracy": right / n, "ap": ap}
-    diffs = [answers[c["id"]]["score"] - int(c["label"]) for c in cases]
-    exact = sum(d == 0 for d in diffs)
-    return {"n": n, "right": exact, "exact": exact / n, "within_one": sum(abs(d) <= 1 for d in diffs) / n,
-            "mae": sum(abs(d) for d in diffs) / n}
+    level_diffs = [_score_level(answers[c["id"]]) - int(c["label"]) for c in cases]
+    exact = sum(d == 0 for d in level_diffs)
+    return {"n": n, "right": exact, "exact": exact / n, "within_one": sum(abs(d) <= 1 for d in level_diffs) / n,
+            "mae": sum(abs(answers[c["id"]]["score"] - int(c["label"])) for c in cases) / n}
 
 
 def key_of(qtype, s, metric):
@@ -236,7 +243,7 @@ def miss_groups(qtype, cases, answers, threshold):
                 groups["false positive (said true, label false)" if said else
                        "false negative (said false, label true)"].append((c, a["noul"]))
         else:
-            d = a["score"] - int(c["label"])
+            d = _score_level(a) - int(c["label"])
             if d:
                 groups["too high" if d > 0 else "too low"].append((c, a["score"]))
     return sorted(groups.items(), key=lambda kv: -len(kv[1]))
@@ -292,7 +299,8 @@ def stored_model(d):
 
 
 def load_cases(path):
-    cases = [json.loads(line) for line in open(path) if line.strip()]
+    with open(path) as f:
+        cases = [json.loads(line) for line in f if line.strip()]
     ids = [c["id"] for c in cases]
     if len(set(ids)) != len(ids):
         raise Stop(f"{path}: case ids must be unique (the split hashes them)")

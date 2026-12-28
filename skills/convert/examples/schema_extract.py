@@ -78,11 +78,22 @@ def fit(node: dict, defs: dict, name: str, depth: int = 0) -> dict:
     """One field of a Pydantic JSON Schema → the subset. Raises ValueError on what the subset can't hold."""
     if "$ref" in node:  # Pydantic puts nested models and Enum classes in $defs
         node = {**defs[node["$ref"].rsplit("/", 1)[-1]], **{k: v for k, v in node.items() if k != "$ref"}}
+    if isinstance(node.get("type"), list):  # JSON Schema nullable type list, e.g. ["string", "null"]
+        non_null = [t for t in node["type"] if t != "null"]
+        if len(non_null) != 1:
+            raise ValueError(f"{name}: a union of several types; pick one type for this field")
+        node = {**node, "type": non_null[0]}
+    for bad in ("allOf", "oneOf", "not", "if", "patternProperties"):
+        if bad in node:
+            raise ValueError(f"{name}: {bad} is not supported by /v1/extract")
     if "anyOf" in node:  # Optional[X]: keep X; a value the document lacks comes back as null anyway
         kinds = [n for n in node["anyOf"] if n.get("type") != "null"]
-        numbers = [n for n in kinds if n.get("type") in ("number", "integer")]
-        if len(kinds) > 1 and numbers:  # Decimal: a number, or a string with a pattern
-            kinds = numbers[:1]
+        if len(kinds) == 2:
+            # Pydantic's Decimal schema is number + string (with or without pattern); reject int|str, float|bool, etc.
+            nums = [n for n in kinds if n.get("type") == "number"]
+            strs = [n for n in kinds if n.get("type") == "string"]
+            if len(nums) == 1 and len(strs) == 1:
+                kinds = nums
         if len(kinds) != 1:
             raise ValueError(f"{name}: a union of several types; pick one type for this field")
         rest = {k: v for k, v in node.items() if k not in ("anyOf", "default")}
@@ -91,15 +102,24 @@ def fit(node: dict, defs: dict, name: str, depth: int = 0) -> dict:
     if node.get("type") == "object" or "properties" in node:
         if depth >= 1:
             raise ValueError(f"{name}: objects nest one level at most; flatten it")
+        if not isinstance(node.get("properties"), dict):
+            raise ValueError(f"{name}: objects must declare properties (dicts/maps are not supported)")
         out["type"] = "object"
         out["properties"] = {k: fit(v, defs, f"{name}.{k}", depth + 1) for k, v in node["properties"].items()}
     if node.get("type") == "array":
         items = node.get("items") or {"type": "string"}
         if "$ref" in items:
-            items = defs[items["$ref"].rsplit("/", 1)[-1]]
-        if items.get("type") in ("object", "array") or "properties" in items:
-            raise ValueError(f"{name}: arrays of objects are not read; send each row as its own document")
-        out["items"] = fit(items, defs, f"{name}[]", depth + 1)
+            items = {**defs[items["$ref"].rsplit("/", 1)[-1]], **{k: v for k, v in items.items() if k != "$ref"}}
+        if items.get("type") == "object" or "properties" in items:
+            raise ValueError(f"{name}: arrays of objects are not supported; send each row as its own document")
+        item_fit = fit(items, defs, f"{name}[]", depth + 1)
+        if item_fit.get("type") in ("object", "array", "boolean") or "enum" in item_fit:
+            raise ValueError(f"{name}: arrays of {item_fit.get('type') or 'enum'} are not supported; "
+                              "send each row as its own document")
+        if item_fit.get("type") == "integer" and "minimum" in item_fit and "maximum" in item_fit:
+            if 2 <= item_fit["maximum"] - item_fit["minimum"] + 1 <= 10:
+                raise ValueError(f"{name}: arrays of bounded-score integers are not supported")
+        out["items"] = item_fit
     return out
 
 
@@ -134,19 +154,38 @@ def confidence(field: dict) -> float:
     return min((i.get("confidence", 0) for i in field.get("items") or []), default=0)
 
 
+def _missing_required(model_cls: type[BaseModel], data: dict, prefix: str = "") -> list[str]:
+    missing = []
+    for name, finfo in model_cls.model_fields.items():
+        if name in KEEP_WITH_CHAT_MODEL and not prefix:
+            continue
+        path = f"{prefix}{name}"
+        val = data.get(name) if isinstance(data, dict) else None
+        ann = finfo.annotation
+        if isinstance(val, dict) and isinstance(ann, type) and issubclass(ann, BaseModel):
+            missing.extend(_missing_required(ann, val, f"{path}."))
+        elif val is None and finfo.is_required():
+            missing.append(path)
+    return missing
+
+
 def rebuild(answer: dict, document: str) -> tuple[Optional[Invoice], list[str]]:
     data, fields = answer["data"], answer["fields"]
     unsure = [name for name, f in fields.items() if confidence(f) < THRESHOLD]
-    unsure += [k for k, v in data.items() if v is None and k in Invoice.model_fields
-               and Invoice.model_fields[k].is_required()]
+    unsure += [
+        name for name, f in fields.items()
+        if any(i.get("value") is None for i in (f.get("items") or []))
+    ]
+    unsure += _missing_required(Invoice, data)
     # Code checks what must add up: a missed or misread line shows here.
+    # For taxed invoices, add subtotal/tax fields and check sum(lines) + tax == total.
     lines = data.get("line_amounts") or []
-    if data.get("total") is not None and abs(sum(lines) - data["total"]) > 0.005:
+    if data.get("total") is not None and not data.get("tax_charged") and abs(sum(lines) - data["total"]) > 0.005:
         unsure.append("line_amounts (lines do not sum to the total)")
     try:
         invoice = Invoice.model_validate({**data, "summary": write_summary(document)})
     except ValidationError as e:
-        return None, unsure + [f"schema: {err['loc']}" for err in e.errors()]
+        return None, sorted(set(unsure + [f"schema: {err['loc']}" for err in e.errors()]))
     return invoice, sorted(set(unsure))
 
 

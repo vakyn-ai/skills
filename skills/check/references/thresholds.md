@@ -48,6 +48,9 @@ prompt has one line per question with a `question` field
 | `choice` | `confidence` | One cut-off for all options, or one per option if some cost more when wrong |
 | `score` | `confidence` | Also decide in code how to round the weighted `score` |
 | `noul` | distance from 0.5: `abs(2 * noul - 1)` | Or separate cut-offs: act on yes at `noul >= hi`, on no at `noul <= lo`, when a wrong yes costs more than a wrong no |
+| extract (scalar) | `confidence` | Check absent (`"value": null`) separately: high confidence on `null` means VAKYN is sure the value is missing |
+| extract (`list`) | lowest `items[].confidence` | No top-level `confidence` on `list`; also flag any `items[].value is None` and failed sum checks |
+| `estimate` | range width (`high - low`, or `high / low` when `low > 0`) and `open` | No `confidence` field; treat `"open": true` as unsure (clamped at a bound) and compare dates in days |
 
 ## Steps
 
