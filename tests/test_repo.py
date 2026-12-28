@@ -8,7 +8,7 @@ import pathlib
 import re
 import unittest
 
-from checklist import check
+from checklist import check, check_task
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILLS = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
@@ -323,6 +323,95 @@ class Checklist(unittest.TestCase):
         req = self.base(type="noul", instructions="Is it?")
         req["state"] = "word " * 40_000
         self.assertNotEqual(check(req)[0], [])
+
+    def test_extract_examples_pass_task_checklist(self):
+        files = sorted(ROOT.glob("skills/**/*.extract.json"))
+        self.assertTrue(files)
+        for f in files:
+            with self.subTest(file=str(f.relative_to(ROOT))):
+                errors, _ = check_task("/v1/extract", json.loads(f.read_text()))
+                self.assertEqual(errors, [])
+
+    def test_check_task_endpoints(self):
+        # /v1/classify: valid, warnings, and errors
+        cls_ok = {"text": "charged twice", "labels": [{"name": "billing", "rubric": "Invoices and charges"}], "none_label": True}
+        self.assertEqual(check(cls_ok, "/v1/classify"), ([], []))
+        _, cls_warn = check_task("/v1/classify", {"text": "hi", "labels": [{"name": "billing"}]})
+        self.assertTrue(cls_warn)
+        for bad in (
+            {"text": "hi", "texts": ["hi"], "labels": [{"name": "a"}]},
+            {"labels": [{"name": "a"}]},
+            {"text": "hi", "labels": [{"name": "a"}], "multi_label": True, "none_label": True},
+            {"text": "hi", "labels": [{"name": "none"}], "none_label": True},
+            {"text": "hi", "labels": [{"name": "a"}, {"name": "a"}]},
+            {"texts": ["x"] * 129, "labels": [{"name": "a"}]},
+            {"text": "hi", "labels": [{"name": "a"}], "extra": 1},
+        ):
+            with self.subTest(endpoint="/v1/classify", body=bad):
+                self.assertNotEqual(check_task("/v1/classify", bad)[0], [])
+
+        # /v1/match
+        match_ok = {
+            "left": [{"id": "l1", "fields": {"vendor": "Cafe", "amount": 12.5}}],
+            "right": [{"id": "r1", "fields": {"merchant": "SQ CAFE", "amount": 12.5}}],
+            "amount": "amount", "tolerance": 0.01, "floor": 0.5,
+        }
+        self.assertEqual(check_task("/v1/match", match_ok), ([], []))
+        for bad in (
+            {"left": [{"id": "l1", "text": "a"}], "right": [{"id": "r1", "fields": {"amount": 1}}], "amount": "amount"},
+            {"left": [{"id": "l1", "text": "a", "fields": {"x": 1}}], "right": [{"id": "r1", "text": "b"}]},
+            {"left": [{"id": "l1", "text": "a"}] * 33, "right": [{"id": "r1", "text": "b"}] * 32},
+            {"left": [{"id": "l1", "text": "a"}], "right": [{"id": "r1", "text": "b"}], "tolerance": -1},
+            {"left": [{"id": "l1", "text": "a"}], "right": [{"id": "r1", "text": "b"}], "floor": 1.5},
+            {"left": [{"id": "l1", "text": "a"}], "right": [{"id": "r1", "text": "b"}], "bogus": True},
+        ):
+            with self.subTest(endpoint="/v1/match", body=bad):
+                self.assertNotEqual(check_task("/v1/match", bad)[0], [])
+
+        # /v1/rank
+        rank_ok = {"instructions": "Best first", "items": [{"id": "a", "text": "one"}, {"id": "b", "text": "two"}], "k": 1}
+        self.assertEqual(check_task("/v1/rank", rank_ok), ([], []))
+        _, rank_warn = check_task("/v1/rank", {"instructions": "Best first", "items": [{"id": "a", "text": "one"}], "levels": ["1", "2"]})
+        self.assertTrue(rank_warn)
+        for bad in (
+            {"instructions": "Best first", "items": [{"id": "a", "text": "one"}], "k": 1, "levels": ["low", "high"]},
+            {"instructions": "Best first", "items": [{"id": str(i), "text": "x"} for i in range(256)], "k": 1},
+            {"instructions": "Best first", "items": [{"id": "a", "text": "x"}], "state": "word " * 40_000, "k": 1},
+            {"instructions": "Best first", "items": [{"id": "a", "text": "x"}], "extra": 1},
+        ):
+            with self.subTest(endpoint="/v1/rank", body=bad):
+                self.assertNotEqual(check_task("/v1/rank", bad)[0], [])
+
+        # /v1/extract
+        ext_ok = {"document": "Total $10", "schema": {"type": "object", "properties": {"total": {"type": "number", "description": "Total due"}}}}
+        self.assertEqual(check_task("/v1/extract", ext_ok), ([], []))
+        _, ext_warn = check_task("/v1/extract", {"document": "Total $10", "schema": {"type": "object", "properties": {"total": {"type": "number"}}}})
+        self.assertTrue(ext_warn)
+        for bad in (
+            {"document": None, "schema": {"type": "object", "properties": {"a": {"type": "string"}}}},
+            {"document": "x", "schema": {"type": "object", "properties": {}}},
+            {"document": "x", "schema": {"type": "object", "properties": {"rows": {"type": "array", "items": {"type": "object"}}}}},
+            {"document": "x", "schema": {"type": "object", "properties": {"a": {"anyOf": [{"type": "string"}]}}}},
+            {"document": "x", "schema": {"type": "object", "properties": {"a": {"type": "string"}}}, "evidence": 21},
+            {"document": "x", "schema": {"type": "object", "properties": {"a": {"type": "string"}}}, "extra": 1},
+        ):
+            with self.subTest(endpoint="/v1/extract", body=bad):
+                self.assertNotEqual(check_task("/v1/extract", bad)[0], [])
+
+        # /v1/compress
+        cmp_ok = {"document": "a. b. c.", "query": "find b", "keep": 0.4, "context": 1}
+        self.assertEqual(check_task("/v1/compress", cmp_ok), ([], []))
+        for bad in (
+            {"document": "a", "query": ""},
+            {"document": "a", "query": "q", "keep": 0},
+            {"document": "a", "query": "q", "context": 6},
+            {"document": "word " * 40_000, "query": "q"},
+            {"document": "a", "query": "q", "extra": 1},
+        ):
+            with self.subTest(endpoint="/v1/compress", body=bad):
+                self.assertNotEqual(check_task("/v1/compress", bad)[0], [])
+
+        self.assertNotEqual(check_task("/v1/unknown", {})[0], [])
 
 
 if __name__ == "__main__":

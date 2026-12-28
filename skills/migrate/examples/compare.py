@@ -19,6 +19,7 @@ service's: it goes to A only. B gets no model (vakyn-latest answers, today vakyn
 variables named by --a-key-env and --b-key-env and never printed.
 --dry sends nothing: it checks every line and prints what would be sent where.
 Standard library only. Each request is sent once per side; nothing is rerun.
+Supports noul, choice, score, extract (span, number, integer, datetime, duration, list) and estimate.
 Agreement is not accuracy: two models can be wrong the same way. Labels decide who is right.
 """
 
@@ -26,6 +27,7 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import math
 import os
 import statistics
 import sys
@@ -48,12 +50,16 @@ def load(path, n):
     return rows[:n]
 
 
+EXTRACT_TYPES = ("span", "number", "integer", "datetime", "duration", "list")
+VALID_TYPES = ("noul", "choice", "score", "estimate") + EXTRACT_TYPES
+
+
 def check_row(row):
     req = row["request"]
     problems = [f"missing {k}" for k in ("state", "questions") if req.get(k) is None]
     for qid, q in (req.get("questions") or {}).items():
-        if q.get("type") not in ("noul", "choice", "score"):
-            problems.append(f"{qid}: type {q.get('type')!r} is not noul, choice or score")
+        if q.get("type") not in VALID_TYPES:
+            problems.append(f"{qid}: type {q.get('type')!r} is not a supported question type")
     return problems
 
 
@@ -82,15 +88,47 @@ def top_level(a):
     return max(probs, key=probs.get) if probs else str(round(a["score"]))
 
 
+def _same_scalar(kind, va, vb):
+    if va is None or vb is None:
+        return va is None and vb is None
+    if kind == "number":
+        return math.isclose(float(va), float(vb), rel_tol=1e-6, abs_tol=1e-9)
+    if kind == "span":
+        norm = lambda s: " ".join(str(s).split()).casefold()
+        return norm(va) == norm(vb)
+    return va == vb
+
+
 def compare_answer(q, a, b):
     """Returns (agree, detail) for one question."""
-    if q["type"] == "noul":
+    qt = q["type"]
+    if qt == "noul":
         return (a["noul"] >= 0.5) == (b["noul"] >= 0.5), {"a": a["noul"], "b": b["noul"]}
-    if q["type"] == "choice":
+    if qt == "choice":
         return a["choice"] == b["choice"], {"a": a["choice"], "a_conf": a.get("confidence"),
                                             "b": b["choice"], "b_conf": b.get("confidence")}
-    return top_level(a) == top_level(b), {"a": a["score"], "b": b["score"],
-                                          "a_level": top_level(a), "b_level": top_level(b)}
+    if qt == "score":
+        return top_level(a) == top_level(b), {"a": a["score"], "b": b["score"],
+                                              "a_level": top_level(a), "b_level": top_level(b)}
+    if qt == "list":
+        va, vb = a.get("value") or [], b.get("value") or []
+        kind = q.get("item_type") or "span"
+        agree = len(va) == len(vb) and all(_same_scalar(kind, x, y) for x, y in zip(va, vb))
+        return agree, {"a": va, "b": vb}
+    if qt in EXTRACT_TYPES:
+        va, vb = a.get("value"), b.get("value")
+        return _same_scalar(qt, va, vb), {"a": va, "a_conf": a.get("confidence"),
+                                          "b": vb, "b_conf": b.get("confidence")}
+    # estimate
+    va, vb = a.get("value"), b.get("value")
+    if va is None or vb is None:
+        agree = va is None and vb is None
+    elif all(x.get("low") is not None and x.get("high") is not None for x in (a, b)):
+        agree = a["low"] <= vb <= a["high"] and b["low"] <= va <= b["high"]
+    else:
+        agree = va == vb
+    return agree, {"a": va, "a_range": [a.get("low"), a.get("high")],
+                   "b": vb, "b_range": [b.get("low"), b.get("high")]}
 
 
 def main():
@@ -177,7 +215,8 @@ def main():
         for side in ("A", "B"):
             if res[side]["status"] != 200:
                 print(f"  {row['id']} {side}: HTTP {res[side]['status']} {str(res[side]['error'])[:120]}")
-    print("\nagreement per question (noul: same side of 0.5; choice: same pick; score: same top level)")
+    print("\nagreement per question (noul: same side of 0.5; choice: same pick; score: same top level; "
+          "extract: same value; estimate: each value inside the other's 80% range)")
     for qid, (agree, total) in per_q.items():
         print(f"  {qid:<20} {agree}/{total}  {100 * agree / total:.0f}%")
     for side in ("A", "B"):

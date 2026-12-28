@@ -24,24 +24,30 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from batch_csv import CONCURRENCY, MAX_CONCURRENCY, PILOT_ROWS, FatalAPIError, Progress, build_state, decide, to_columns
+from batch_csv import (ANSWER_COLUMNS, CONCURRENCY, EXTRACT_TYPES, MAX_CONCURRENCY, PILOT_ROWS, QUESTIONS,
+                       FatalAPIError, Progress, build_state, decide, to_columns)
 
 SOURCE, ID = "tickets", "ticket_id"
 RESULTS = "ticket_answers"
 READ_BATCH = 200  # rows read from the table at a time; memory stays flat on any table size
 
-CREATE_RESULTS = f"""
-CREATE TABLE IF NOT EXISTS {RESULTS} (
-    {ID} TEXT PRIMARY KEY,
-    team TEXT, team_confidence REAL,
-    refund TEXT, refund_p REAL,
-    urgency TEXT, urgency_score REAL, urgency_confidence REAL,
-    unsure INTEGER, unsure_why TEXT,
-    request_id TEXT, input_tokens INTEGER, error TEXT NOT NULL DEFAULT '',
-    answered_at TEXT NOT NULL DEFAULT (datetime('now'))
-)"""
-COLUMNS = ["team", "team_confidence", "refund", "refund_p", "urgency", "urgency_score",
-           "urgency_confidence", "unsure", "unsure_why", "request_id", "input_tokens", "error"]
+
+def _col_type(col):
+    if col.endswith(("_confidence", "_p", "_score")):
+        return "REAL"
+    if col in ("unsure", "input_tokens") or col.endswith("_open"):
+        return "INTEGER"
+    return "TEXT"
+
+
+COLUMNS = list(ANSWER_COLUMNS)
+_COL_DEFS = [f"{c} {_col_type(c)}" + (" NOT NULL DEFAULT ''" if c == "error" else "") for c in COLUMNS]
+CREATE_RESULTS = (
+    f"CREATE TABLE IF NOT EXISTS {RESULTS} (\n"
+    f"    {ID} TEXT PRIMARY KEY,\n    "
+    + ",\n    ".join(_COL_DEFS)
+    + ",\n    answered_at TEXT NOT NULL DEFAULT (datetime('now'))\n)"
+)
 UPSERT = (f"INSERT INTO {RESULTS} ({ID}, {', '.join(COLUMNS)}) VALUES ({', '.join('?' * (len(COLUMNS) + 1))}) "
           f"ON CONFLICT({ID}) DO UPDATE SET " + ", ".join(f"{c} = excluded.{c}" for c in COLUMNS)
           + ", answered_at = datetime('now')")
@@ -100,18 +106,29 @@ def run(db, args, total, done):
             sent += len(rows)
 
 
-def report(db, out_review):
+def report(db, out_review, questions=QUESTIONS):
     print(f"\nRows in {SOURCE}: {db.execute(f'SELECT count(*) FROM {SOURCE}').fetchone()[0]}")
     ok, err = db.execute(f"SELECT sum(error = ''), sum(error != '') FROM {RESULTS}").fetchone()
     print(f"Answered: {ok or 0}  errors: {err or 0}")
-    for col in ("team", "refund", "urgency"):
-        counts = db.execute(f"SELECT {col}, count(*) FROM {RESULTS} WHERE error = '' GROUP BY 1 ORDER BY 2 DESC")
-        print(f"  {col}: " + ", ".join(f"{k} {n}" for k, n in counts))
+    for qid, q in questions.items():
+        qt = q["type"]
+        if qt in ("choice", "noul", "score"):
+            counts = db.execute(f"SELECT {qid}, count(*) FROM {RESULTS} WHERE error = '' GROUP BY 1 ORDER BY 2 DESC")
+            print(f"  {qid}: " + ", ".join(f"{k} {n}" for k, n in counts))
+        elif qt in EXTRACT_TYPES:
+            found = db.execute(
+                f"SELECT sum({qid} IS NOT NULL AND {qid} NOT IN ('', '[]')) FROM {RESULTS} WHERE error = ''"
+            ).fetchone()[0] or 0
+            print(f"  {qid}: found {found}/{ok or 0}, missing {(ok or 0) - found}")
+        elif qt == "estimate":
+            opened = db.execute(f"SELECT sum({qid}_open) FROM {RESULTS} WHERE error = ''").fetchone()[0] or 0
+            print(f"  {qid}: open {opened}/{ok or 0}")
     unsure = db.execute(f"SELECT sum(unsure) FROM {RESULTS} WHERE error = ''").fetchone()[0] or 0
     if ok:
         print(f"  unsure: {unsure}/{ok} ({unsure / ok:.0%})")
-    cur = db.execute(f"SELECT t.{ID}, t.subject, t.body, a.team, a.team_confidence, a.refund_p, a.urgency, "
-                     f"a.urgency_confidence, a.unsure_why FROM {RESULTS} a JOIN {SOURCE} t USING ({ID}) "
+    answer_cols = [f"a.{c}" for c in COLUMNS if c != "error"]
+    cur = db.execute(f"SELECT t.{ID}, t.subject, t.body, {', '.join(answer_cols)} "
+                     f"FROM {RESULTS} a JOIN {SOURCE} t USING ({ID}) "
                      f"WHERE a.unsure = 1 AND a.error = '' ORDER BY t.{ID}")
     with open(out_review, "w", newline="") as f:
         w = csv.writer(f)

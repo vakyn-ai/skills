@@ -38,7 +38,9 @@ back as 420, 358 and 430: the fourth line, "Delivery: $35.00", was missed.
 [examples/read_invoice.py](../../examples/read_invoice.py)
 
 1. **One request** per invoice, all eight questions.
-2. **Each value** must be found and read at `MIN_CONFIDENCE` (0.8) or more; each line item too.
+2. **Each value** must be found and read at `MIN_CONFIDENCE` (`0.8`, the starting value from
+   [thresholds](../../../check/references/thresholds.md#starting-values-and-sample-sizes)) or more;
+   each line item too.
 3. **Tax:** no tax amount counts as 0 only when `charges_tax` is under 0.2. A tax amount needs it
    over 0.8. Anything else goes to a person.
 4. **Sums, with a one-cent tolerance:** the lines add up to the subtotal; subtotal plus tax is

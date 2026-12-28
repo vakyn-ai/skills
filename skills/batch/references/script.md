@@ -2,8 +2,9 @@
 
 Write the script into the person's project (for example `scripts/vakyn_batch.py`), in their
 language, with plain HTTP calls ([HTTP guide](../../get-started/references/http.md)). Start from
-[batch_csv.py](../examples/batch_csv.py) for files and [batch_sql.py](../examples/batch_sql.py) for
-tables. Each part below is in both.
+[batch_csv.py](../examples/batch_csv.py) for files, [batch_classify.py](../examples/batch_classify.py)
+for labels-only `/v1/classify` batches (up to 128 texts per call), and
+[batch_sql.py](../examples/batch_sql.py) for tables. Each part below is in all three.
 
 ## One request per row, all questions in it
 
@@ -64,7 +65,7 @@ Per question, named after the question:
 | `noul` | `refund_p` (probability of yes), `refund` = `yes` / `no` / `unsure` from the cut-offs |
 | `score` | `urgency` (top level's short name), `urgency_score` (weighted), `urgency_confidence` |
 | extract (`span`, `number`, …) | `total` (the value, empty when `null`), `total_confidence`, `total_cited` (the cited text) |
-| `estimate` | `hours` (the value), `hours_low`, `hours_high` (the 80% range) |
+| `estimate` | `hours` (the value), `hours_low`, `hours_high` (the 80% range), `hours_open` (true if clamped at a bound) |
 
 Plus `unsure` (true or false), `unsure_why` (which questions), `request_id`, `input_tokens` (from `usage`; the cost), `error`. Keep the
 full probabilities only when the person asks; they are large and easy to recompute.

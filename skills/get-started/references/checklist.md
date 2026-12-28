@@ -2,8 +2,9 @@
 
 Run it on every request before sending it or writing it into code. Walk the list against the JSON
 yourself; no script is needed. Fix every **must**; fix or consciously accept every **should**.
-It covers `/v1/systemone` requests; the task endpoints take other fields
-([task endpoints](api.md#task-endpoints)).
+The first two sections cover `/v1/systemone`; [task endpoints](#task-endpoints) covers
+`/v1/classify`, `/v1/match`, `/v1/rank`, `/v1/extract` and `/v1/compress`
+([API reference](api.md#task-endpoints)).
 
 ## Must (VAKYN refuses, or ignores a misspelled field, otherwise)
 
@@ -49,3 +50,58 @@ It covers `/v1/systemone` requests; the task endpoints take other fields
     answer, send B in a second request with A's answer in the state, or ask B up front with its
     premise written into it ("Suppose the message is about billing…") and read it only when A
     makes the premise true ([fan-out](../../workflow/references/patterns/fan-out.md)).
+
+## Task endpoints
+
+Check unknown top-level fields on every endpoint (a misspelled field is silently ignored by the
+server otherwise). `model` is optional on all five; when given, it must be a non-empty string.
+
+### `/v1/classify`
+
+- **Must:** top-level keys are only `text` or `texts` (1–128 items, never both or neither),
+  `labels`, and optional `multi_label`, `none_label`, `instructions`, `model`.
+- **Must:** `labels` is a non-empty list of `{name, rubric?}` objects with unique, non-empty
+  `name` values.
+- **Must:** `none_label: true` cannot be combined with `multi_label: true`, forbids a label named
+  `"none"`, and caps `labels` at 254 (255 without `none_label`).
+- **Should:** give every label a non-empty `rubric` describing what belongs in it.
+
+### `/v1/match`
+
+- **Must:** top-level keys are only `left`, `right`, and optional `instructions`, `amount`,
+  `tolerance` (`>= 0`), `floor` (`0–1`), `model`.
+- **Must:** `left` and `right` are non-empty lists of `{id, text}` or `{id, fields}` (never both
+  or neither on one item), with unique `id` values per side (strings or integers, not booleans).
+- **Must:** `len(left) * len(right) <= 1,024` pairs. Narrow candidates in code first if larger.
+- **Must:** when `amount` is set, every item on both sides must have a finite number under
+  `fields[amount]` (`{id, text}` is refused).
+
+### `/v1/rank`
+
+- **Must:** top-level keys are only `instructions`, `items`, and optional `state`, `k` (integer
+  `>= 1`), `levels`, `model`.
+- **Must:** `instructions` is non-empty; `items` is a non-empty list of `{id, text}` or
+  `{id, fields}` with unique `id` values.
+- **Must:** `levels` (list of 2–10 items) cannot be combined with `k`.
+- **Must:** with `k`, at most 255 items (fitting in 32,768 tokens with `state`); without `k`, at
+  most 1,024 items (each item plus `state` under 32,768 tokens, total under 65,536 tokens).
+- **Should:** describe custom `levels` in words rather than bare numbers.
+
+### `/v1/extract`
+
+- **Must:** top-level keys are only `document`, `schema`, and optional `evidence` (`true`, `false`
+  or integer `1–20`), `model`.
+- **Must:** `document` is a string, object or array (not null); `schema` has `"type": "object"`
+  with non-empty `properties`.
+- **Must:** stay within the supported JSON Schema subset: no `oneOf`, `anyOf`, `allOf`, `not`,
+  `pattern`, `$ref`, `patternProperties` or `if`; objects nest at most one level; arrays hold
+  scalar extract types only (never objects, booleans, enums, score-range integers or nested
+  arrays); `enum` has 1–255 values.
+- **Should:** give every schema field a non-empty `description`.
+
+### `/v1/compress`
+
+- **Must:** top-level keys are only `document`, `query`, and optional `keep` (number `> 0`),
+  `context` (integer `0–5`), `model`.
+- **Must:** `document` is a string, object or array (not null); `query` is non-empty.
+- **Must:** `document` plus `query` stays under 32,768 tokens (about 4 characters per token).

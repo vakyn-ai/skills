@@ -26,6 +26,14 @@ POSITIONAL_RE = re.compile(r"\b(option|item|candidate|choice)\s+\d+\b|\bthe (fir
 CHARS_PER_TOKEN = 4.0
 MAX_STATE_PLUS_QUESTION = 32_768
 MAX_TOTAL = 65_536
+MAX_OPTIONS = 255
+MAX_SCORE_LEVELS = 10
+MAX_TEXTS = 128
+MAX_PAIRS = 1024
+MAX_RANK_ITEMS = 1024
+TASK_ENDPOINTS = {"/v1/classify", "/v1/match", "/v1/rank", "/v1/extract", "/v1/compress"}
+SCHEMA_UNSUPPORTED = ("oneOf", "anyOf", "allOf", "not", "pattern", "$ref", "patternProperties", "if")
+DATE_FORMATS = {"date", "date-time", "time"}
 
 
 NUMBER_RE = re.compile(r"\s*\d+(\.\d+)?\s*")
@@ -69,24 +77,322 @@ def tokens(obj):
     return int(len(text) / CHARS_PER_TOKEN) + 1
 
 
-def check(req):
+def _is_finite_number(v):
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v)
+
+
+def _check_model(req, errors):
+    # model is optional: left out, vakyn-latest answers.
+    if "model" in req and (not isinstance(req["model"], str) or not req["model"]):
+        errors.append("model, when given, must be a non-empty string")
+
+
+def _check_evidence(req, errors):
+    ev = req.get("evidence", False)
+    if not isinstance(ev, bool) and not (isinstance(ev, int) and 1 <= ev <= 20):
+        errors.append("evidence must be true, false or a number of sentences from 1 to 20")
+
+
+def _check_items(items, side, errors):
+    if not isinstance(items, list) or not items:
+        errors.append(f"{side} must be a non-empty array of items")
+        return False
+    seen = set()
+    ok = True
+    for i, item in enumerate(items):
+        where = f"{side}[{i}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where}: must be an object")
+            ok = False
+            continue
+        extra = set(item) - {"id", "text", "fields"}
+        if extra:
+            errors.append(f"{where}: unknown fields {sorted(extra)}")
+            ok = False
+        iid = item.get("id")
+        if isinstance(iid, bool) or not isinstance(iid, (str, int)):
+            errors.append(f"{where}: id must be a string or integer")
+            ok = False
+        else:
+            key = str(iid)
+            if key in seen:
+                errors.append(f"{side} ids must be unique; {key!r} appears more than once")
+                ok = False
+            seen.add(key)
+        has_text = item.get("text") is not None
+        has_fields = item.get("fields") is not None
+        if has_text == has_fields:
+            errors.append(f"{where}: provide either text or fields (not both or neither)")
+            ok = False
+        elif has_fields and not isinstance(item["fields"], dict):
+            errors.append(f"{where}: fields must be an object")
+            ok = False
+    return ok
+
+
+def _check_schema_field(name, spec, depth, errors, warnings):
+    """Mirror vakyn_server/extract.py:_field. Returns list of emitted question types."""
+    if not isinstance(spec, dict):
+        errors.append(f"schema.{name}: field spec must be an object")
+        return []
+    bad = [k for k in SCHEMA_UNSUPPORTED if k in spec]
+    if bad:
+        errors.append(f"schema.{name}: {bad[0]} is not supported")
+        return []
+    if not described(spec.get("description")):
+        warnings.append(f"schema.{name}: add a description so the model knows what to read")
+    t = spec.get("type")
+    if "enum" in spec:
+        enum = spec["enum"]
+        if not isinstance(enum, list) or not (1 <= len(enum) <= MAX_OPTIONS):
+            errors.append(f"schema.{name}: enum must be a list of 1 to {MAX_OPTIONS} values")
+            return []
+        return ["choice"]
+    if t == "boolean":
+        return ["noul"]
+    if t == "integer":
+        lo, hi = spec.get("minimum"), spec.get("maximum")
+        if lo is not None and hi is not None and _is_finite_number(lo) and _is_finite_number(hi) and 2 <= hi - lo + 1 <= MAX_SCORE_LEVELS:
+            return ["score"]
+        return ["integer"]
+    if t == "number":
+        return ["number"]
+    if t == "string":
+        fmt = spec.get("format")
+        if fmt in DATE_FORMATS:
+            return ["datetime"]
+        if fmt == "duration":
+            return ["duration"]
+        return ["span"]
+    if t == "array":
+        items = spec.get("items") or {}
+        if not isinstance(items, dict):
+            errors.append(f"schema.{name}: items must be an object")
+            return []
+        if items.get("type") == "object":
+            errors.append(f"schema.{name}: arrays of objects (rows) are not supported")
+            return []
+        if not items:
+            return ["list"]
+        # Do not emit a missing-description warning for array item schemas.
+        sub_warnings = []
+        sub = _check_schema_field(name, items, depth + 1, errors, sub_warnings)
+        if len(sub) != 1 or sub[0] not in (EXTRACT_TYPES - {"list"}):
+            if sub:
+                errors.append(f"schema.{name}: list items must be strings, numbers, integers or dates")
+            return []
+        return ["list"]
+    if t == "object":
+        if depth >= 1:
+            errors.append(f"schema.{name}: objects nest one level at most")
+            return []
+        props = spec.get("properties") or {}
+        if not isinstance(props, dict):
+            errors.append(f"schema.{name}: properties must be an object")
+            return []
+        emitted = []
+        for k, v in props.items():
+            emitted.extend(_check_schema_field(f"{name}.{k}", v, depth + 1, errors, warnings))
+        return emitted
+    errors.append(f"schema.{name}: type {t!r} is not supported")
+    return []
+
+
+def _check_schema(schema, errors, warnings):
+    if not isinstance(schema, dict) or schema.get("type") != "object" or not isinstance(schema.get("properties"), dict):
+        errors.append("schema must be an object with properties")
+        return
+    emitted = []
+    for k, v in schema["properties"].items():
+        emitted.extend(_check_schema_field(k, v, 0, errors, warnings))
+    if not emitted and not errors:
+        errors.append("the schema has no fields")
+
+
+def check_task(endpoint, req):
+    """Return (errors, warnings) for one task-endpoint request body."""
+    errors, warnings = [], []
+    if endpoint not in TASK_ENDPOINTS:
+        return [f"unknown endpoint: {endpoint}"], warnings
+    if not isinstance(req, dict):
+        return ["request is not a JSON object"], warnings
+    _check_model(req, errors)
+
+    if endpoint == "/v1/classify":
+        extra = set(req) - {"model", "text", "texts", "labels", "multi_label", "none_label", "instructions"}
+        if extra:
+            errors.append(f"unknown top-level fields: {sorted(extra)}")
+        has_text = req.get("text") is not None
+        has_texts = req.get("texts") is not None
+        if has_text == has_texts:
+            errors.append("send either text or texts (not both or neither)")
+        if has_texts:
+            texts = req["texts"]
+            if not isinstance(texts, list) or not texts:
+                errors.append("texts must be a non-empty array")
+            elif len(texts) > MAX_TEXTS:
+                errors.append(f"texts must have at most {MAX_TEXTS} items, has {len(texts)}")
+        multi_label = req.get("multi_label", False)
+        none_label = req.get("none_label", False)
+        if not isinstance(multi_label, bool):
+            errors.append("multi_label must be a boolean")
+            multi_label = False
+        if not isinstance(none_label, bool):
+            errors.append("none_label must be a boolean")
+            none_label = False
+        if none_label and multi_label:
+            errors.append("none_label cannot be combined with multi_label")
+        labels = req.get("labels")
+        if not isinstance(labels, list) or not labels:
+            errors.append("labels must be a non-empty array")
+        else:
+            names = []
+            for i, lab in enumerate(labels):
+                if not isinstance(lab, dict):
+                    errors.append(f"labels[{i}]: must be an object")
+                    continue
+                extra_l = set(lab) - {"name", "rubric"}
+                if extra_l:
+                    errors.append(f"labels[{i}]: unknown fields {sorted(extra_l)}")
+                name = lab.get("name")
+                if not isinstance(name, str) or not name:
+                    errors.append(f"labels[{i}]: name must be a non-empty string")
+                    continue
+                names.append(name)
+                if not described(lab.get("rubric")):
+                    warnings.append(f"labels[{i}] ({name}): add a rubric describing what belongs in this label")
+            if len(set(names)) != len(names):
+                errors.append("label names must be unique")
+            if none_label and "none" in names:
+                errors.append('"none" is the escape label when none_label is true; rename that label')
+            if len(names) + (1 if none_label else 0) > MAX_OPTIONS:
+                cap = MAX_OPTIONS - 1 if none_label else MAX_OPTIONS
+                errors.append(f"labels must have at most {cap} entries{' (with none_label)' if none_label else ''}")
+        return errors, warnings
+
+    if endpoint == "/v1/match":
+        extra = set(req) - {"model", "left", "right", "instructions", "amount", "tolerance", "floor"}
+        if extra:
+            errors.append(f"unknown top-level fields: {sorted(extra)}")
+        left_ok = _check_items(req.get("left"), "left", errors)
+        right_ok = _check_items(req.get("right"), "right", errors)
+        if left_ok and right_ok:
+            n_pairs = len(req["left"]) * len(req["right"])
+            if n_pairs > MAX_PAIRS:
+                errors.append(f"left x right is {n_pairs} pairs; must be at most {MAX_PAIRS}")
+        if "tolerance" in req and (not _is_finite_number(req["tolerance"]) or req["tolerance"] < 0):
+            errors.append("tolerance must be a finite number >= 0")
+        if "floor" in req and (not _is_finite_number(req["floor"]) or not (0 <= req["floor"] <= 1)):
+            errors.append("floor must be a finite number between 0 and 1")
+        amount = req.get("amount")
+        if amount is not None:
+            if not isinstance(amount, str):
+                errors.append("amount must be a field name string")
+            else:
+                for side in ("left", "right"):
+                    items = req.get(side)
+                    if not isinstance(items, list):
+                        continue
+                    for i, it in enumerate(items):
+                        if not isinstance(it, dict):
+                            continue
+                        val = (it.get("fields") or {}).get(amount) if isinstance(it.get("fields"), dict) else None
+                        if not _is_finite_number(val):
+                            errors.append(f"{side}[{i}]: needs a finite number in fields.{amount}")
+        return errors, warnings
+
+    if endpoint == "/v1/rank":
+        extra = set(req) - {"model", "instructions", "items", "k", "state", "levels"}
+        if extra:
+            errors.append(f"unknown top-level fields: {sorted(extra)}")
+        if not described(req.get("instructions")):
+            errors.append("instructions must be a non-empty string, object or list")
+        items_ok = _check_items(req.get("items"), "items", errors)
+        k = req.get("k")
+        if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
+            errors.append("k must be an integer >= 1")
+            k = None
+        levels = req.get("levels")
+        if levels is not None:
+            if not isinstance(levels, list):
+                errors.append("levels must be an array")
+            else:
+                if len(levels) < 2 or len(levels) > MAX_SCORE_LEVELS:
+                    errors.append(f"levels must have 2 to {MAX_SCORE_LEVELS} items")
+                for i, v in enumerate(levels):
+                    if bare_number(v) or not described(v):
+                        warnings.append(f"levels[{i}]: describe every level in words")
+            if k is not None:
+                errors.append("levels cannot be combined with k")
+        if items_ok:
+            n_items = len(req["items"])
+            if k is not None and n_items > MAX_OPTIONS:
+                errors.append(f"with k, items must have at most {MAX_OPTIONS} entries, has {n_items}")
+            elif k is None and n_items > MAX_RANK_ITEMS:
+                errors.append(f"items must have at most {MAX_RANK_ITEMS} entries, has {n_items}")
+            state_tok = tokens(req.get("state") if req.get("state") is not None else "")
+            if k is not None:
+                total_tok = state_tok + tokens(req.get("instructions", "")) + tokens(req["items"])
+                if total_tok > MAX_STATE_PLUS_QUESTION:
+                    errors.append(f"rank with k (~{total_tok} tokens) > {MAX_STATE_PLUS_QUESTION}")
+            else:
+                longest = max(tokens(it) for it in req["items"]) + tokens(req.get("instructions", ""))
+                if state_tok + longest > MAX_STATE_PLUS_QUESTION:
+                    errors.append(f"state plus longest item ~{state_tok + longest} tokens > {MAX_STATE_PLUS_QUESTION}")
+                total_tok = state_tok + tokens(req["items"]) + len(req["items"]) * tokens(req.get("instructions", ""))
+                if total_tok > MAX_TOTAL:
+                    errors.append(f"rank total ~{total_tok} tokens > {MAX_TOTAL}")
+        return errors, warnings
+
+    if endpoint == "/v1/extract":
+        extra = set(req) - {"model", "document", "schema", "evidence"}
+        if extra:
+            errors.append(f"unknown top-level fields: {sorted(extra)}")
+        _check_evidence(req, errors)
+        if "document" not in req or req["document"] is None:
+            errors.append("document is required and cannot be null")
+        elif not isinstance(req["document"], (str, dict, list)):
+            errors.append("document must be a string, object or array")
+        _check_schema(req.get("schema"), errors, warnings)
+        return errors, warnings
+
+    # /v1/compress
+    extra = set(req) - {"model", "document", "query", "keep", "context"}
+    if extra:
+        errors.append(f"unknown top-level fields: {sorted(extra)}")
+    if "document" not in req or req["document"] is None:
+        errors.append("document is required and cannot be null")
+    elif not isinstance(req["document"], (str, dict, list)):
+        errors.append("document must be a string, object or array")
+    if not described(req.get("query")):
+        errors.append("query must be a non-empty string, object or list")
+    if "keep" in req and (not _is_finite_number(req["keep"]) or req["keep"] <= 0):
+        errors.append("keep must be a finite number > 0")
+    if "context" in req and (isinstance(req["context"], bool) or not isinstance(req["context"], int) or not (0 <= req["context"] <= 5)):
+        errors.append("context must be an integer from 0 to 5")
+    if req.get("document") is not None and req.get("query") is not None:
+        total_tok = tokens(req["document"]) + tokens(req["query"])
+        if total_tok > MAX_STATE_PLUS_QUESTION:
+            errors.append(f"document plus query ~{total_tok} tokens > {MAX_STATE_PLUS_QUESTION}")
+    return errors, warnings
+
+
+def check(req, endpoint="/v1/systemone"):
     """Return (errors, warnings) for one request body."""
+    if endpoint != "/v1/systemone":
+        return check_task(endpoint, req)
     errors, warnings = [], []
     if not isinstance(req, dict):
         return ["request is not a JSON object"], warnings
     extra = set(req) - {"model", "state", "questions", "evidence"}
     if extra:
         errors.append(f"unknown top-level fields: {sorted(extra)}")
-    # model is optional: left out, vakyn-latest answers.
-    if "model" in req and (not isinstance(req["model"], str) or not req["model"]):
-        errors.append("model, when given, must be a non-empty string")
+    _check_model(req, errors)
     if "state" not in req or req["state"] is None:
         errors.append("state is required and cannot be null")
     elif not isinstance(req["state"], (str, dict, list)):
         errors.append("state must be a string, object or array")
-    ev = req.get("evidence", False)
-    if not isinstance(ev, bool) and not (isinstance(ev, int) and 1 <= ev <= 20):
-        errors.append("evidence must be true, false or a number of sentences from 1 to 20")
+    _check_evidence(req, errors)
     qs = req.get("questions")
     if not isinstance(qs, dict) or not qs:
         errors.append("questions must be a non-empty object")

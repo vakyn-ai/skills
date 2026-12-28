@@ -16,7 +16,7 @@ import sys
 import typing
 import unittest
 
-from checklist import check
+from checklist import check, check_task
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 API_MD = ROOT / "skills" / "get-started" / "references" / "api.md"
@@ -369,6 +369,60 @@ class ServerContract(unittest.TestCase):
             body = {"state": "x", "questions": {"q": noul}, "evidence": value}
             with self.subTest(evidence=value):
                 self.assertEqual(not check(body)[0], self.accepts(self.v2.SystemOneV2Request, body))
+
+    def test_task_checklist_agrees_with_the_server(self):
+        models = {
+            "/v1/classify": self.tasks.ClassifyRequest,
+            "/v1/match": self.tasks.MatchRequest,
+            "/v1/rank": self.tasks.RankRequest,
+            "/v1/extract": self.v2.ExtractRequest,
+            "/v1/compress": self.v2.CompressRequest,
+        }
+        labels = [{"name": "billing", "rubric": "Invoices"}, {"name": "access", "rubric": "Login"}]
+        side = [{"id": "1", "fields": {"amount": 10.0}}]
+        items = [{"id": "a", "text": "one"}, {"id": "b", "text": "two"}]
+        cases = [
+            ("/v1/classify", "single with none", {"text": "hi", "labels": labels, "none_label": True}),
+            ("/v1/classify", "batch multi", {"texts": ["a", "b"], "labels": labels, "multi_label": True}),
+            ("/v1/classify", "both text and texts", {"text": "a", "texts": ["a"], "labels": labels}),
+            ("/v1/classify", "multi and none", {"text": "a", "labels": labels, "multi_label": True, "none_label": True}),
+            ("/v1/classify", "reserved none", {"text": "a", "labels": [{"name": "none"}], "none_label": True}),
+            ("/v1/classify", "duplicate labels", {"text": "a", "labels": [{"name": "a"}, {"name": "a"}]}),
+            ("/v1/classify", "255 labels with none", {"text": "a", "labels": [{"name": f"l{i}"} for i in range(255)], "none_label": True}),
+            ("/v1/classify", "129 texts", {"texts": ["x"] * 129, "labels": labels}),
+            ("/v1/match", "amount valid", {"left": side, "right": side, "amount": "amount", "tolerance": 0.01}),
+            ("/v1/match", "amount on text item", {"left": [{"id": "1", "text": "x"}], "right": side, "amount": "amount"}),
+            ("/v1/match", "negative tolerance", {"left": side, "right": side, "tolerance": -0.5}),
+            ("/v1/match", "floor out of range", {"left": side, "right": side, "floor": 1.1}),
+            ("/v1/match", "duplicate ids", {"left": [side[0], side[0]], "right": side}),
+            ("/v1/match", "too many pairs", {"left": [{"id": str(i), "text": "a"} for i in range(33)],
+                                             "right": [{"id": str(i), "text": "b"} for i in range(32)]}),
+            ("/v1/rank", "full order", {"instructions": "Best first", "items": items}),
+            ("/v1/rank", "k mode", {"instructions": "Best first", "items": items, "k": 1}),
+            ("/v1/rank", "k with levels", {"instructions": "Best first", "items": items, "k": 1, "levels": ["low", "high"]}),
+            ("/v1/rank", "one level", {"instructions": "Best first", "items": items, "levels": ["only"]}),
+            ("/v1/rank", "k too many items", {"instructions": "Best first", "items": [{"id": str(i), "text": "x"} for i in range(256)], "k": 1}),
+            ("/v1/rank", "full too many items", {"instructions": "Best first", "items": [{"id": str(i), "text": "x"} for i in range(1025)]}),
+            ("/v1/rank", "duplicate item id", {"instructions": "Best first", "items": [items[0], items[0]]}),
+            ("/v1/extract", "valid schema", {"document": "Total $10", "schema": {"type": "object", "properties": {"total": {"type": "number"}}}}),
+            ("/v1/extract", "empty schema", {"document": "x", "schema": {"type": "object", "properties": {}}}),
+            ("/v1/extract", "array of objects", {"document": "x", "schema": {"type": "object", "properties": {"rows": {"type": "array", "items": {"type": "object"}}}}}),
+            ("/v1/extract", "array of score ints", {"document": "x", "schema": {"type": "object", "properties": {"s": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 5}}}}}),
+            ("/v1/extract", "array of bools", {"document": "x", "schema": {"type": "object", "properties": {"b": {"type": "array", "items": {"type": "boolean"}}}}}),
+            ("/v1/extract", "nested too deep", {"document": "x", "schema": {"type": "object", "properties": {"a": {"type": "object", "properties": {"b": {"type": "object", "properties": {"c": {"type": "string"}}}}}}}}),
+            ("/v1/extract", "unsupported anyOf", {"document": "x", "schema": {"type": "object", "properties": {"a": {"anyOf": [{"type": "string"}]}}}}),
+            ("/v1/extract", "bad evidence", {"document": "x", "schema": {"type": "object", "properties": {"a": {"type": "string"}}}, "evidence": 0}),
+            ("/v1/compress", "valid", {"document": "a. b.", "query": "b", "keep": 0.4, "context": 1}),
+            ("/v1/compress", "zero keep", {"document": "a.", "query": "a", "keep": 0}),
+            ("/v1/compress", "context too high", {"document": "a.", "query": "a", "context": 6}),
+            # CompressRequest types document as JSONContent (which includes None); missing document is refused by both.
+            ("/v1/compress", "missing document", {"query": "a"}),
+        ]
+        for ep, name, body in cases:
+            server_ok = self.accepts(models[ep], body)
+            errors, _ = check_task(ep, body)
+            with self.subTest(endpoint=ep, case=name):
+                self.assertEqual(not errors, server_ok, f"checklist errors {errors}; server accepts: {server_ok}")
 
 
 @unittest.skipUnless(HAVE_RECORDED, f"recorded responses not found at {DOCS_EXAMPLES}")

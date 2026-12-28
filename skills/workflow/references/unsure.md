@@ -23,6 +23,9 @@ answer costs and who can fix it.
 | extract (`list`) | any `items[].confidence` below the setting, `items[].value` is `None`, or a sum check fails | `min((i["confidence"] for i in a["items"]), default=0) < MIN_CONFIDENCE` |
 | `estimate` | range is too wide for the decision, or `"open": true` (bound hit) | `a.get("open") or (a["high"] - a["low"]) > MAX_WIDTH` |
 
+Starting values for `MIN_CONFIDENCE` and the estimate range width live on one page:
+[thresholds](../../check/references/thresholds.md#starting-values-and-sample-sizes).
+
 Escape options (`other`, `none`, `no_good_match`, `not_enough_evidence`, `needs_person`) are
 answers, not errors: each has its own path in code.
 

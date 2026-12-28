@@ -23,6 +23,7 @@ starting values for `unsure`).
 | Has data and questions, wants a batch run | [Plan](references/plan.md), then the steps below |
 | Has data but no questions yet | Questions first: `workflow` (new) or `questions` |
 | Has a CSV or JSONL file | [batch_csv.py](examples/batch_csv.py) |
+| Only labels per row, nothing else asked | [batch_classify.py](examples/batch_classify.py) |
 | Has a SQLite, Postgres or DuckDB table, Parquet, or a log dump | [Sources](references/sources.md), [batch_sql.py](examples/batch_sql.py) |
 | Has a slow or fragile loop already | [Script parts](references/script.md): add the missing ones |
 | Wants VAKYN next to their chat model on ~30 records | `check` smoke test, not this skill |
@@ -76,8 +77,9 @@ Details: [script parts](references/script.md#answer-columns).
 
 | File | What |
 |---|---|
-| [batch_csv.py](examples/batch_csv.py) | CSV or JSONL, standard library only, worker threads, checkpoint in `<out>.progress.jsonl` |
-| [batch_sql.py](examples/batch_sql.py) | SQLite, answers in a new table, keyset reads, upserts |
+| [batch_csv.py](examples/batch_csv.py) | CSV or JSONL, standard library only, worker threads, checkpoint in `<out>.progress.jsonl`; supports `choice`, `noul`, `score`, extract and `estimate` |
+| [batch_classify.py](examples/batch_classify.py) | CSV or JSONL through `/v1/classify` (up to 128 texts per call, single-label with `none_label` or `multi_label`) |
+| [batch_sql.py](examples/batch_sql.py) | SQLite, answers in a new table, keyset reads, upserts; inherits columns from `batch_csv.py` |
 | [tickets.sample.csv](examples/tickets.sample.csv) | 120 synthetic support tickets with personal-data columns |
 | [ticket-row.request.json](examples/ticket-row.request.json) | One row's request: three questions |
 

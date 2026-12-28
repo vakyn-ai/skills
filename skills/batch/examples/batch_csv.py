@@ -19,6 +19,7 @@ Rerunning never sends a done row again, and rebuilds the same output files.
 import argparse
 import collections
 import csv
+import datetime
 import json
 import os
 import pathlib
@@ -57,12 +58,23 @@ QUESTIONS = {
     "refund": {"type": "noul", "instructions": "Does the customer in state.message ask for money back?"},
     "urgency": {"type": "score", "instructions": "How urgent is the support ticket in state.message?",
                 "criteria": list(URGENCY.values())},
+    # Optional v2 questions — uncomment to read values or estimate numbers (columns and unsure rules follow automatically):
+    # "amount": {"type": "number", "instructions": "The dollar amount the customer asks to be refunded", "minimum": 0},
+    # "line_amounts": {"type": "list", "instructions": "The amount of each line item in state.message", "item_type": "number"},
+    # "hours_to_fix": {"type": "estimate", "instructions": "How many hours will resolving this ticket take?",
+    #                  "unit": "hours", "min": 0, "max": 80},
 }
+SCORE_NAMES = {"urgency": list(URGENCY)}  # optional short names for score levels, lowest first
+EXTRACT_TYPES = {"span", "number", "integer", "datetime", "duration", "list"}
 
 # ---- Unsure rules: starting values from check's thresholds page; tune on labeled rows. ----
 MIN_CONFIDENCE = {"team": 0.6, "urgency": 0.6}  # choice/score that only routes work
 NOUL_YES, NOUL_NO = 0.8, 0.2                   # noul: act on yes at >= 0.8, on no at <= 0.2
 ESCAPE = {"team": "other"}                     # an escape pick is unsure too
+EXTRACT_MIN_CONFIDENCE = 0.8                   # extract scalar and list items
+REQUIRED_EXTRACT = set()                       # question ids where null (or an empty list) is unsure
+ESTIMATE_MAX_REL_WIDTH = 0.5                   # (high - low) / abs(value) <= 0.5 for numeric estimates
+ESTIMATE_MAX_DATE_DAYS = 2                     # high - low <= 2 days for unit == "date"
 
 # ---- Load. ----
 # VAKYN Cloud takes 60 requests per second per key, summed over every process using the key.
@@ -76,8 +88,27 @@ PILOT_ROWS = 30
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PHONE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
-ANSWER_COLUMNS = ["team", "team_confidence", "refund", "refund_p", "urgency", "urgency_score",
-                  "urgency_confidence", "unsure", "unsure_why", "request_id", "input_tokens", "error"]
+
+
+def answer_columns(questions=QUESTIONS):
+    cols = []
+    for qid, q in questions.items():
+        qt = q["type"]
+        if qt == "choice":
+            cols += [qid, f"{qid}_confidence"]
+        elif qt == "noul":
+            cols += [qid, f"{qid}_p"]
+        elif qt == "score":
+            cols += [qid, f"{qid}_score", f"{qid}_confidence"]
+        elif qt in EXTRACT_TYPES:
+            cols += [qid, f"{qid}_confidence", f"{qid}_cited"]
+        elif qt == "estimate":
+            cols += [qid, f"{qid}_low", f"{qid}_high", f"{qid}_open"]
+    cols += ["unsure", "unsure_why", "request_id", "input_tokens", "error"]
+    return cols
+
+
+ANSWER_COLUMNS = answer_columns(QUESTIONS)
 
 
 def read_rows(path):
@@ -139,27 +170,88 @@ def decide(state):
         time.sleep(wait)
 
 
-def to_columns(res, request_id):
+def _estimate_unsure(q, a):
+    if a.get("open"):
+        return True
+    lo, hi, val = a.get("low"), a.get("high"), a.get("value")
+    if lo is None or hi is None or val is None:
+        return True
+    if a.get("unit", q.get("unit")) == "date":
+        try:
+            d_lo = datetime.date.fromisoformat(lo)
+            d_hi = datetime.date.fromisoformat(hi)
+            return (d_hi - d_lo).days > ESTIMATE_MAX_DATE_DAYS
+        except (TypeError, ValueError):
+            return True
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return True
+    width = abs(hi - lo)
+    if abs(val) > 0:
+        return width / abs(val) > ESTIMATE_MAX_REL_WIDTH
+    if q.get("min") is not None and q.get("max") is not None:
+        return width > 0.25 * (q["max"] - q["min"])
+    return False
+
+
+def to_columns(res, request_id, questions=QUESTIONS):
     answers = res["answers"]
-    team, refund, urgency = answers["team"], answers["refund"]["noul"], answers["urgency"]
-    if team["choice"] not in TEAMS:
-        raise ValueError(f"team pick {team['choice']!r} is not an offered option")
-    top_level = max(urgency["probabilities"], key=urgency["probabilities"].get)
-    why = []
-    if team["confidence"] < MIN_CONFIDENCE["team"] or team["choice"] == ESCAPE["team"]:
-        why.append("team")
-    if NOUL_NO < refund < NOUL_YES:
-        why.append("refund")
-    if urgency["confidence"] < MIN_CONFIDENCE["urgency"]:
-        why.append("urgency")
-    return {
-        "team": team["choice"], "team_confidence": team["confidence"],
-        "refund": "yes" if refund >= NOUL_YES else "no" if refund <= NOUL_NO else "unsure", "refund_p": refund,
-        "urgency": list(URGENCY)[int(top_level)], "urgency_score": urgency["score"],
-        "urgency_confidence": urgency["confidence"],
+    row, why = {}, []
+    for qid, q in questions.items():
+        qt = q["type"]
+        a = answers[qid]
+        if qt == "choice":
+            if a["choice"] not in q["criteria"]:
+                raise ValueError(f"{qid} pick {a['choice']!r} is not an offered option")
+            row[qid] = a["choice"]
+            row[f"{qid}_confidence"] = a["confidence"]
+            if a["confidence"] < MIN_CONFIDENCE.get(qid, 0.6) or a["choice"] == ESCAPE.get(qid):
+                why.append(qid)
+        elif qt == "noul":
+            p = a["noul"]
+            row[qid] = "yes" if p >= NOUL_YES else "no" if p <= NOUL_NO else "unsure"
+            row[f"{qid}_p"] = p
+            if NOUL_NO < p < NOUL_YES:
+                why.append(qid)
+        elif qt == "score":
+            top_level = max(a["probabilities"], key=a["probabilities"].get)
+            names = SCORE_NAMES.get(qid)
+            row[qid] = names[int(top_level)] if names else str(top_level)
+            row[f"{qid}_score"] = a["score"]
+            row[f"{qid}_confidence"] = a["confidence"]
+            if a["confidence"] < MIN_CONFIDENCE.get(qid, 0.6):
+                why.append(qid)
+        elif qt == "list":
+            items = a.get("items") or []
+            vals = a.get("value") or []
+            row[qid] = json.dumps(vals, ensure_ascii=False)
+            confs = [it["confidence"] for it in items if it.get("confidence") is not None]
+            row[f"{qid}_confidence"] = min(confs) if confs else (0.0 if qid in REQUIRED_EXTRACT else "")
+            row[f"{qid}_cited"] = " | ".join((it.get("citation") or {}).get("text", "") for it in items)
+            cut = MIN_CONFIDENCE.get(qid, EXTRACT_MIN_CONFIDENCE)
+            bad_item = any(it.get("value") is None or (it.get("confidence") or 0.0) < cut for it in items)
+            if bad_item or (qid in REQUIRED_EXTRACT and not vals):
+                why.append(qid)
+        elif qt in EXTRACT_TYPES:
+            val = a.get("value")
+            conf = a.get("confidence")
+            row[qid] = "" if val is None else val
+            row[f"{qid}_confidence"] = conf
+            row[f"{qid}_cited"] = (a.get("citation") or {}).get("text", "")
+            cut = MIN_CONFIDENCE.get(qid, EXTRACT_MIN_CONFIDENCE)
+            if conf is None or conf < cut or (qid in REQUIRED_EXTRACT and val is None):
+                why.append(qid)
+        elif qt == "estimate":
+            row[qid] = a.get("value")
+            row[f"{qid}_low"] = a.get("low")
+            row[f"{qid}_high"] = a.get("high")
+            row[f"{qid}_open"] = bool(a.get("open"))
+            if _estimate_unsure(q, a):
+                why.append(qid)
+    row.update({
         "unsure": bool(why), "unsure_why": " ".join(why), "request_id": request_id,
         "input_tokens": (res.get("usage") or {}).get("input_tokens"), "error": "",
-    }
+    })
+    return row
 
 
 class Progress:
@@ -280,14 +372,24 @@ def write_outputs(rows, results, out_path, review_path):
                 rw.writerow(merged)
 
 
-def summary(rows, results, seconds, sent):
+def summary(rows, results, seconds, sent, questions=QUESTIONS):
     ok = [r for r in results.values() if not r.get("error")]
     errors = [r for r in results.values() if r.get("error")]
     print(f"\nRows: {len(rows)}  answered: {len(ok)}  errors: {len(errors)}  "
           f"not done: {len(rows) - len(results)}")
-    for col in ("team", "refund", "urgency"):
-        counts = collections.Counter(r[col] for r in ok)
-        print(f"  {col}: " + ", ".join(f"{k} {v}" for k, v in counts.most_common()))
+    for qid, q in questions.items():
+        qt = q["type"]
+        if qt in ("choice", "noul", "score"):
+            counts = collections.Counter(r[qid] for r in ok if qid in r)
+            print(f"  {qid}: " + ", ".join(f"{k} {v}" for k, v in counts.most_common()))
+        elif qt in EXTRACT_TYPES:
+            found = sum(r.get(qid) not in ("", None, "[]") for r in ok)
+            print(f"  {qid}: found {found}/{len(ok)}, missing {len(ok) - found}")
+        elif qt == "estimate":
+            nums = [r[qid] for r in ok if isinstance(r.get(qid), (int, float)) and not isinstance(r.get(qid), bool)]
+            opened = sum(bool(r.get(f"{qid}_open")) for r in ok)
+            med = f"median {statistics.median(nums):.2f}, " if nums else ""
+            print(f"  {qid}: {med}open {opened}/{len(ok)}")
     unsure = sum(bool(r["unsure"]) for r in ok)
     if ok:
         print(f"  unsure: {unsure}/{len(ok)} ({unsure / len(ok):.0%})")
@@ -348,14 +450,22 @@ def main():
 
     if not a.full:
         step = max(len(rows) // PILOT_ROWS, 1)
-        print(f"\n{'id':<7}{'team':<9}{'conf':>5}  {'refund_p':>8}  {'urgency':<8}{'conf':>5}  unsure  subject")
+        default_view = {"team", "refund", "urgency"}.issubset(QUESTIONS)
+        if default_view:
+            print(f"\n{'id':<7}{'team':<9}{'conf':>5}  {'refund_p':>8}  {'urgency':<8}{'conf':>5}  unsure  subject")
+        else:
+            print(f"\n{'id':<7}{'unsure':<12}answers")
         for row in rows[::step][:PILOT_ROWS]:
             r = results.get(row[ID_COLUMN], {})
             if r.get("error") or not r:
                 print(f"{row[ID_COLUMN]:<7}ERROR {r.get('error', 'not run')}")
                 continue
-            print(f"{row[ID_COLUMN]:<7}{r['team']:<9}{r['team_confidence']:>5.2f}  {r['refund_p']:>8.2f}  "
-                  f"{r['urgency']:<8}{r['urgency_confidence']:>5.2f}  {r['unsure_why'] or '-':<7} {row['subject'][:40]}")
+            if default_view:
+                print(f"{row[ID_COLUMN]:<7}{r['team']:<9}{r['team_confidence']:>5.2f}  {r['refund_p']:>8.2f}  "
+                      f"{r['urgency']:<8}{r['urgency_confidence']:>5.2f}  {r['unsure_why'] or '-':<7} {row['subject'][:40]}")
+            else:
+                vals = ", ".join(f"{qid}={r.get(qid)}" for qid in QUESTIONS)
+                print(f"{row[ID_COLUMN]:<7}{r['unsure_why'] or '-':<12}{vals[:90]}")
         if times:
             rate = len(times) / seconds
             print(f"\nTime per row: median {statistics.median(times) * 1000:.0f} ms, "

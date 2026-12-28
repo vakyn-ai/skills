@@ -222,6 +222,209 @@ class BatchTests(unittest.TestCase):
         self.assertIn("input_tokens", cols)
         db.close()
 
+    def test_batch_csv_and_sql_v2_extract_and_estimate(self):
+        bcsv = load_module("batch_csv_v2_mod", "skills/batch/examples/batch_csv.py")
+        sys.modules["batch_csv"] = bcsv
+        try:
+            bsql = load_module("batch_sql_v2_mod", "skills/batch/examples/batch_sql.py")
+        finally:
+            sys.modules.pop("batch_csv", None)
+
+        qs = {
+            "supplier": {"type": "span", "instructions": "Supplier name"},
+            "total": {"type": "number", "instructions": "Total amount"},
+            "lines": {"type": "list", "instructions": "Line amounts", "item_type": "number"},
+            "hours": {"type": "estimate", "instructions": "Hours?", "unit": "hours", "min": 0, "max": 80},
+            "eta": {"type": "estimate", "instructions": "ETA?", "unit": "date", "from": "2026-12-01"},
+        }
+        cols = bcsv.answer_columns(qs)
+        for want in ("supplier", "supplier_confidence", "supplier_cited",
+                     "total", "total_confidence", "total_cited",
+                     "lines", "lines_confidence", "lines_cited",
+                     "hours", "hours_low", "hours_high", "hours_open",
+                     "eta", "eta_low", "eta_high", "eta_open"):
+            self.assertIn(want, cols)
+
+        old_req = bcsv.REQUIRED_EXTRACT
+        bcsv.REQUIRED_EXTRACT = {"total"}
+        try:
+            res_ok = {
+                "answers": {
+                    "supplier": {"type": "span", "value": "Acme", "confidence": 0.95, "citation": {"text": "Acme"}},
+                    "total": {"type": "number", "value": 42.0, "confidence": 0.9, "citation": {"text": "$42"}},
+                    "lines": {"type": "list", "value": [20.0, 22.0], "items": [
+                        {"value": 20.0, "confidence": 0.9, "citation": {"text": "$20"}},
+                        {"value": 22.0, "confidence": 0.85, "citation": {"text": "$22"}},
+                    ]},
+                    "hours": {"type": "estimate", "value": 4.0, "low": 3.0, "high": 5.0, "unit": "hours"},
+                    "eta": {"type": "estimate", "value": "2026-12-03", "low": "2026-12-02", "high": "2026-12-04", "unit": "date"},
+                },
+                "usage": {"input_tokens": 50},
+            }
+            out = bcsv.to_columns(res_ok, "r1", questions=qs)
+            self.assertFalse(out["unsure"])
+            self.assertEqual((out["supplier"], out["supplier_cited"]), ("Acme", "Acme"))
+            self.assertEqual((out["lines"], out["lines_confidence"]), ("[20.0, 22.0]", 0.85))
+            self.assertFalse(out["hours_open"])
+
+            res_unsure = {
+                "answers": {
+                    "supplier": {"type": "span", "value": "Acme", "confidence": 0.5, "citation": {"text": "Acme"}},
+                    "total": {"type": "number", "value": None, "confidence": 0.95, "citation": None},
+                    "lines": {"type": "list", "value": [20.0], "items": [
+                        {"value": 20.0, "confidence": 0.9, "citation": {"text": "$20"}},
+                        {"value": None, "confidence": 0.9, "citation": {"text": "bad"}},
+                    ]},
+                    "hours": {"type": "estimate", "value": 4.0, "low": 1.0, "high": 8.0, "unit": "hours", "open": True},
+                    "eta": {"type": "estimate", "value": "2026-12-05", "low": "2026-12-02", "high": "2026-12-10", "unit": "date"},
+                },
+                "usage": {"input_tokens": 50},
+            }
+            out2 = bcsv.to_columns(res_unsure, "r2", questions=qs)
+            self.assertTrue(out2["unsure"])
+            self.assertEqual(set(out2["unsure_why"].split()), {"supplier", "total", "lines", "hours", "eta"})
+            self.assertTrue(out2["hours_open"])
+
+            # Dynamic column types for SQLite schema generation.
+            self.assertEqual(bsql._col_type("total_confidence"), "REAL")
+            self.assertEqual(bsql._col_type("hours_open"), "INTEGER")
+            self.assertEqual(bsql._col_type("lines"), "TEXT")
+            self.assertEqual(bsql._col_type("eta"), "TEXT")
+        finally:
+            bcsv.REQUIRED_EXTRACT = old_req
+
+    def test_batch_classify_single_multi_retry_and_fail_fast(self):
+        bcls = load_module("batch_classify_mod", "skills/batch/examples/batch_classify.py")
+        with self.assertRaises(ValueError):
+            bcls.classify_batch(["hi"], multi_label=True, none_label=True)
+
+        # Single-label batch with 429 retry and none_label unsure check
+        hits = [0]
+
+        def handler_single(path, body):
+            assert path == "/v1/classify"
+            hits[0] += 1
+            if hits[0] == 1:
+                return 429, {"detail": "slow down"}, {"retry-after": "0"}
+            return 200, {
+                "results": [
+                    {"top_label": "billing", "scores": {"billing": 0.9, "none": 0.1}},
+                    {"top_label": "none", "scores": {"billing": 0.2, "none": 0.8}},
+                ],
+                "usage": {"input_tokens": 20},
+            }, {"x-vakyn-request-id": "cls1"}
+
+        srv = FakeServer(handler_single)
+        old_url, old_key = bcls.BASE_URL, os.environ.get("VAKYN_API_KEY")
+        bcls.BASE_URL = srv.url
+        os.environ["VAKYN_API_KEY"] = "vk_test"
+        try:
+            rows = [
+                {"ticket_id": "t1", "subject": "invoice", "body": "charged twice"},
+                {"ticket_id": "t2", "subject": "hi", "body": "partnership"},
+            ]
+            with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
+                prog = pathlib.Path(f.name)
+            try:
+                bcls.run_batches(rows, prog, batch_size=2, concurrency=1, multi_label=False, none_label=True)
+                done = bcls.load_done(prog)
+                self.assertEqual(hits[0], 2)
+                self.assertEqual((done["t1"]["label"], done["t1"]["unsure"]), ("billing", False))
+                self.assertEqual((done["t2"]["label"], done["t2"]["unsure"]), ("none", True))
+            finally:
+                prog.unlink(missing_ok=True)
+        finally:
+            bcls.BASE_URL = old_url
+            if old_key is None:
+                os.environ.pop("VAKYN_API_KEY", None)
+            else:
+                os.environ["VAKYN_API_KEY"] = old_key
+            srv.close()
+
+        # Multi-label middle-band unsure check
+        ml_row = bcls.to_row_result(
+            {"top_label": "billing", "scores": {"billing": 0.9, "bug": 0.5, "access": 0.05}},
+            "cls2", input_tokens=10, multi_label=True,
+        )
+        self.assertEqual(json.loads(ml_row["labels"]), ["billing"])
+        self.assertTrue(ml_row["unsure"])
+        self.assertEqual(ml_row["unsure_why"], "bug")
+
+        # Fail-fast on 401 and 402
+        for code in (401, 402):
+            hits_f = [0]
+
+            def handler_fail(_path, _body, c=code):
+                hits_f[0] += 1
+                return c, {"detail": "stop"}, {}
+
+            srv2 = FakeServer(handler_fail)
+            old_url2, old_key2 = bcls.BASE_URL, os.environ.get("VAKYN_API_KEY")
+            bcls.BASE_URL = srv2.url
+            os.environ["VAKYN_API_KEY"] = "vk_test"
+            try:
+                rows = [{"ticket_id": f"t{i}", "subject": "s", "body": "b"} for i in range(4)]
+                with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
+                    prog = pathlib.Path(f.name)
+                try:
+                    with self.assertRaises(bcls.FatalAPIError):
+                        bcls.run_batches(rows, prog, batch_size=2, concurrency=1)
+                    self.assertEqual(hits_f[0], 1)
+                finally:
+                    prog.unlink(missing_ok=True)
+            finally:
+                bcls.BASE_URL = old_url2
+                if old_key2 is None:
+                    os.environ.pop("VAKYN_API_KEY", None)
+                else:
+                    os.environ["VAKYN_API_KEY"] = old_key2
+                srv2.close()
+
+
+class MigrateCompareTests(unittest.TestCase):
+    def test_check_row_and_compare_extract_and_estimate(self):
+        cmp_mod = load_module("compare_mod", "skills/migrate/examples/compare.py")
+        req = {"id": "r1", "request": {"state": "x", "questions": {
+            "s": {"type": "span"}, "n": {"type": "number"}, "i": {"type": "integer"},
+            "d": {"type": "datetime"}, "dur": {"type": "duration"}, "l": {"type": "list", "item_type": "number"},
+            "e": {"type": "estimate", "unit": "hours"},
+        }}}
+        self.assertEqual(cmp_mod.check_row(req), [])
+        self.assertTrue(cmp_mod.check_row({"id": "bad", "request": {"state": "x", "questions": {"q": {"type": "bogus"}}}}))
+
+        # span normalization, mismatch, null
+        self.assertTrue(cmp_mod.compare_answer({"type": "span"}, {"value": "  Acme  Corp "}, {"value": "acme corp"})[0])
+        self.assertFalse(cmp_mod.compare_answer({"type": "span"}, {"value": "Acme"}, {"value": "Other"})[0])
+        self.assertTrue(cmp_mod.compare_answer({"type": "span"}, {"value": None}, {"value": None})[0])
+        self.assertFalse(cmp_mod.compare_answer({"type": "span"}, {"value": "Acme"}, {"value": None})[0])
+
+        # number, integer, datetime, duration, list
+        self.assertTrue(cmp_mod.compare_answer({"type": "number"}, {"value": 100}, {"value": 100.0})[0])
+        self.assertFalse(cmp_mod.compare_answer({"type": "number"}, {"value": 100}, {"value": 101})[0])
+        self.assertTrue(cmp_mod.compare_answer({"type": "integer"}, {"value": 3}, {"value": 3})[0])
+        self.assertTrue(cmp_mod.compare_answer({"type": "datetime"}, {"value": "2026-12-01"}, {"value": "2026-12-01"})[0])
+        self.assertTrue(cmp_mod.compare_answer({"type": "duration"}, {"value": "P30D"}, {"value": "P30D"})[0])
+        self.assertTrue(cmp_mod.compare_answer({"type": "list", "item_type": "number"}, {"value": [1, 2.0]}, {"value": [1.0, 2]})[0])
+        self.assertFalse(cmp_mod.compare_answer({"type": "list", "item_type": "number"}, {"value": [1, 2]}, {"value": [1]})[0])
+
+        # estimate numeric & date overlap vs disjoint
+        self.assertTrue(cmp_mod.compare_answer(
+            {"type": "estimate"}, {"value": 5, "low": 3, "high": 7}, {"value": 6, "low": 4, "high": 8},
+        )[0])
+        self.assertFalse(cmp_mod.compare_answer(
+            {"type": "estimate"}, {"value": 2, "low": 1, "high": 3}, {"value": 10, "low": 8, "high": 12},
+        )[0])
+        self.assertTrue(cmp_mod.compare_answer(
+            {"type": "estimate"},
+            {"value": "2026-12-05", "low": "2026-12-04", "high": "2026-12-07"},
+            {"value": "2026-12-06", "low": "2026-12-04", "high": "2026-12-08"},
+        )[0])
+        self.assertFalse(cmp_mod.compare_answer(
+            {"type": "estimate"},
+            {"value": "2026-12-01", "low": "2026-12-01", "high": "2026-12-02"},
+            {"value": "2026-12-10", "low": "2026-12-09", "high": "2026-12-11"},
+        )[0])
+
 
 class RunnerTests(unittest.TestCase):
     def test_detect_endpoint_and_validators(self):
