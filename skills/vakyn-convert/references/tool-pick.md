@@ -36,8 +36,8 @@ Read the tool list first: [OpenAI](openai-tools.md), [Anthropic](anthropic-tools
 ```
 
 Without them VAKYN must pick a tool even for "thanks!" or "it doesn't work". On VAKYN v2, "can you
-help" went to `ask_user` with or without a quoted example in its description (confidence 0.78
-without, 0.55 with, `none` taking most of the rest). Test the `ask_user` wording on a few vague
+help" went to `ask_user` with or without a quoted example in its description, with `none` taking most
+of the rest. Test the `ask_user` wording on a few vague
 requests from the person's logs before relying on it.
 
 ## 3. Build the state

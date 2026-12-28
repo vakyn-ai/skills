@@ -34,7 +34,8 @@ same fields plus `question`
 and set thresholds per question.
 
 Sample: [side-by-side.sample.jsonl](../examples/side-by-side.sample.jsonl) (42 tool picks; on 2,
-VAKYN failed).
+VAKYN failed). It is a log for trying the script, recorded on an earlier VAKYN version; its
+numbers show how to read a summary, not how VAKYN v2 does.
 
 ## Steps
 
@@ -56,7 +57,7 @@ VAKYN failed).
 
 ## Reading the numbers (sample log)
 
-Running the template on the sample reports 2 failed requests, left out, then 31/40 agreement (78%). At confidence ≥ 0.7, VAKYN
+This is sample output of the script, not a result of VAKYN v2. Running the template on the sample reports 2 failed requests, left out, then 31/40 agreement (78%). At confidence ≥ 0.7, VAKYN
 answers 26 of 40 and agrees on 25 of them (96%); the 14 below go to the chat model. Most
 disagreements sit below 0.6. The one confident disagreement ("Can I get my money back?", VAKYN
 `refund_order` at 0.91, chat `ask_user`) is a question of policy: which is right is the person's

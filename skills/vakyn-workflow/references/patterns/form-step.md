@@ -39,7 +39,7 @@ fallback; a wrong hand-over is not.
 ## Common mistakes
 
 - **Not saying what "next" means.** Asked only "which field next?", the same reply split between
-  `emergency_help` (0.46) and `incident_date` (0.30), confidence 0.37. Adding "Ask first about what
+  `emergency_help` and `incident_date`, with low confidence. Adding "Ask first about what
   matters most for the person right now" gave `emergency_help` 0.64 (confidence 0.58). Put the ordering principle in the question.
 - **Offering filled fields.** Code removes them; the model should not track what is filled.
 - **Required-field rules in the question.** "Police report only for theft" is code: decide the

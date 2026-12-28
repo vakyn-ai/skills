@@ -18,9 +18,9 @@ state.hits is about the supplier in state.supplier, even if the name, place or c
 differs. Does the hit report one of the blockers in state.blockers?"
 
 The premise matters. A first version asked "If hit h01 is about the supplier, could it stop the
-onboarding?" and VAKYN v2 answered 0.47 for "Harlow Castings Inc. of Ohio fined for falsifying
-safety test records" and 0.36 for a sanctions listing of "Harlow Trading LLC": it weighed the
-name match, not the blocker, and left both unsure. With the premise stated, both answer 1.00.
+onboarding?" and VAKYN left both "Harlow Castings Inc. of Ohio fined for falsifying safety test
+records" and a sanctions listing of "Harlow Trading LLC" unsure: it weighed the name match, not
+the blocker. With the premise stated, both answer 1.00.
 
 ## The code
 

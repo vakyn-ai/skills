@@ -87,7 +87,8 @@ full probabilities only when the person asks; they are large and easy to recompu
 ## Summary at the end
 
 Rows, answered, errors, not done; counts per answer for each question; the unsure share; the first
-few errors; this run's rows and time. Example (sample file, 120 rows):
+few errors; this run's rows and time. Sample output of the script (sample file, 120 rows, recorded on an
+earlier VAKYN version; it shows the layout, not results of VAKYN v2):
 
 ```text
 Rows: 120  answered: 120  errors: 0  not done: 0

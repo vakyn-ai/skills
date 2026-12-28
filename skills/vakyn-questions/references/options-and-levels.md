@@ -123,13 +123,9 @@ money back"}`, when a definition sits next to the question. For a `noul`, a read
 moves the line between yes and no belongs in the `true` / `false` criteria: in this test it
 moved the answer most. On "The kettle
 leaks. I'd be happy with store credit instead of a new one.", "Does the customer's message ask
-for money back?" got these answers from VAKYN v2:
-
-| Where the rule "store credit counts as money back" was | `noul` |
-|---|---|
-| Nowhere | 0.07 |
-| As a `note` in an `instructions` object | 0.19 |
-| As a second sentence in the `instructions` string | 0.56 |
-| In `criteria.true`: "Asks for money back in any form: a refund, a chargeback or store credit" | 0.92 |
+for money back?" stayed a clear no with the rule "store credit counts as money back" nowhere or
+as a `note`, came out unsure with the rule as a second sentence in the `instructions` string, and
+became a clear yes with it in `criteria.true` ("Asks for money back in any form: a refund, a
+chargeback or store credit").
 
 A rule still serves one question: a rule that says "X or Y" makes it two.
