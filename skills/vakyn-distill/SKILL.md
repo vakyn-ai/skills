@@ -78,7 +78,7 @@ patterns, and the `vakyn-check` pages for
 | [step-map.md](examples/step-map.md) | the step map, triage and early stops, rubric check |
 | [classify.request.json](examples/classify.request.json) | route + classify from the output schema, one request; real answers: route unsure (`new_application`, confidence 0.54–0.57 over two sends), `software` 0.87, personal data 0.90–0.91 |
 | [sift.request.json](examples/sift.request.json) | one `noul` per screening match; real answers 0.99, 1.00, 0.00: two kept, one dropped |
-| [pick.request.json](examples/pick.request.json) | one kept match or none, with its registry record; real answer `none_of_these` 1.00 |
+| [pick.request.json](examples/pick.request.json) | one kept match or none, with its registry record; real answer `none_of_these` |
 | [program.py](examples/program.py) | the program: code, VAKYN, a stubbed look-up agent, escalation, decision records, `--replay` |
 | [rollout.md](examples/rollout.md) | the staged plan, promotion rule and batch report |
 

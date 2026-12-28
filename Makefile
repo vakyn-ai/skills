@@ -1,4 +1,4 @@
-.PHONY: help test test-live eval validate release version
+.PHONY: help test test-live eval validate release release-guard version
 
 PLUGIN_JSON := .claude-plugin/plugin.json
 UPDATE_CHECK := skills/vakyn-get-started/examples/update_check.py
@@ -27,7 +27,11 @@ eval: ## Run skill evals in headless Claude Code, then send the requests they wr
 version: ## Show current version
 	@grep '"version"' $(PLUGIN_JSON) | head -1 | sed 's/.*: *"\(.*\)".*/\1/'
 
-release: validate test ## Bump version (VERSION=x.y.z or next patch), commit, tag, push
+release-guard:
+	@test "$$(git rev-parse --abbrev-ref HEAD)" = "$(BRANCH)" || { echo "make release runs on $(BRANCH) only (fast-forward $(BRANCH) first)"; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo "make release needs a clean working tree"; exit 1; }
+
+release: release-guard validate test ## Bump version (VERSION=x.y.z or next patch), commit, tag, push; on main only
 	$(eval CURRENT := $(shell grep '"version"' $(PLUGIN_JSON) | head -1 | sed 's/.*: *"\(.*\)".*/\1/'))
 	$(eval NEXT := $(shell echo $(CURRENT) | awk -F. '{print $$1"."$$2"."$$3+1}'))
 	$(eval VERSION := $(or $(VERSION),$(NEXT)))

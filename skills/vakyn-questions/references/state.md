@@ -49,7 +49,7 @@ style, VAKYN v2 on VAKYN Cloud): plain words that name the field ("Bob's message
 backticked path never less than 0.92. The `state.` path gave one wrong answer: asked about
 `messages[3]`, it answered for `messages[2]`, as if the index counted from 1. Plain words have
 no index to misread.
-Scripts and results: `docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
+Scripts and results: [docs/experiments/2026-12-22-question-style-v2](https://github.com/vakyn-ai/skills/tree/main/docs/experiments/2026-12-22-question-style-v2) in the skills repository.
 
 So: write the field's meaning in plain words ("Bob's message", "the agent's reply", "the refund
 clause") and give the state matching field names. `state.x` also works, though it missed 1 of 128

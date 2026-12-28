@@ -80,8 +80,8 @@ Plain words: stated confidence is off by about 12 points, on average, from how o
 6 group(s) have fewer than 30 records: their share can move a lot with more labels (see the 95% range). Do not read calibration from those groups.
 ```
 
-How to read it: the error is 0.116 over 79 records. The same script on answers to the same
-tickets recorded on 22 December gave 0.051, so it is about double after one re-run of the same
+How to read it: the error is 0.116 over 79 records. The same script on an earlier recording of
+answers to the same tickets gave 0.051, so it is about double after one re-run of the same
 questions: on a sample this small, calibration moves with the answers. Above 0.5 every group was
 right more often than it said, and the five records under 0.5 were right once. But no group has
 30 records, and every 95% range is wide: 1.00 right at 0.87 could be anything from 0.81 to 1.00.

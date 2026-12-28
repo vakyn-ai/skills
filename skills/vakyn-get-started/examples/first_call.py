@@ -6,10 +6,13 @@ optional (left out, vakyn-latest answers).
 
 import json
 import os
+import sys
 import urllib.request
 
 BASE_URL = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com")
 MODEL = os.environ.get("VAKYN_MODEL")
+if not os.environ.get("VAKYN_API_KEY"):
+    sys.exit("VAKYN_API_KEY is not set: load ~/.config/vakyn/env first (see the vakyn-get-started skill)")
 
 body = {
     "state": {

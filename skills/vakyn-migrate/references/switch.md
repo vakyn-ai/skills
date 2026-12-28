@@ -10,7 +10,7 @@ can prove: [thresholds](../../vakyn-check/references/thresholds.md#starting-valu
 Sources, cheapest first:
 
 1. **Their logs**, with the old answers: no call to the old service is needed. Save each as
-   `{"id", "request", "old_answers"}` (one JSON object per line) and run `compare.py --a recorded`.
+   `{"id", "request", "old_answers"}` (one JSON object per line) and run `python3 compare.py their-log.jsonl --a recorded --b https://api.vakyn.com`.
 2. **Their logs without answers**: replay against both. This calls the old service again, which
    costs money and sends data out. **Ask first** and wait for a yes.
 3. **No logs**: write requests from real records with them, in their code's shape.

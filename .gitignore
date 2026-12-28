@@ -2,5 +2,6 @@ evals/results/
 __pycache__/
 *.pyc
 evals/last*.json
+*.log.jsonl
 spec/
 tests/banned-terms.local.txt

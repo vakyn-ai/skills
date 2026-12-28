@@ -28,7 +28,7 @@ writing change.
 ## SQLite
 
 Run [batch_sql.py](../examples/batch_sql.py): `python3 batch_sql.py tickets.db` (pilot), then
-`--full`. Tested on the sample: 120 rows, pilot then `--limit 50` then the rest, 120 answer rows,
+`--full`. To try it on the sample, add `--create-from tickets.sample.csv` to build `tickets.db` first. Tested on the sample: 120 rows, pilot then `--limit 50` then the rest, 120 answer rows,
 no duplicates, source unchanged.
 
 ## Postgres (psycopg)

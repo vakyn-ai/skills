@@ -169,7 +169,7 @@ API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 
 ## How we test it
 
-- **Graded runs.** Each skill has cases that run Claude Code headless with the skills on a real
+- **Graded runs.** Each skill except vakyn-share has cases that run Claude Code headless with the skills on a real
   request, such as "convert this triage prompt" or "find the decisions in this app", and a grader
   scores the result. See [evals/](evals/README.md).
 - **Real answers.** Every request the skills write during those runs, and every example request

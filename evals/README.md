@@ -7,10 +7,10 @@ with the skill name, so `make eval TAG=<skill>` runs one skill's cases.
 ```sh
 make eval                      # every case, 1 run each, 4 at a time
 make eval TAG=convert    # one skill
-make eval CASE='vakyn-limits'  # one case (one name or glob)
+make eval CASE='get-started-limits'  # one case (one name or glob)
 ```
 
-`make eval` uses your Claude account (about $0.15 per case run) and then runs
+`make eval` uses your Claude account (about $0.15–0.40 per case run) and then runs
 `tests/eval_live.py`, which needs `VAKYN_API_KEY` and a server at `VAKYN_BASE_URL`.
 
 ## How a run works

@@ -102,4 +102,5 @@ Copy the folders yourself. Keep them side by side:
 ```bash
 git clone --depth 1 https://github.com/vakyn-ai/skills /tmp/vakyn-skills
 mkdir -p .agents/skills && cp -r /tmp/vakyn-skills/skills/* .agents/skills/
+mkdir -p .claude/skills && cp -r /tmp/vakyn-skills/skills/* .claude/skills/   # Claude Code reads .claude/skills
 ```

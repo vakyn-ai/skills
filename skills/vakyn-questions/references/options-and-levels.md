@@ -51,7 +51,7 @@ team on 18, plain one-line descriptions on 17. The long string put the most prob
 expected team on average (0.82, against 0.79 structured and 0.77 plain). The set is small and the
 styles differ by one message, so this shows no clear winner between the formats.
 Write the information first; use a structure when it makes the boundary easier to read. Scripts and results:
-`docs/experiments/2026-12-22-question-style-v2/` in the skills repository.
+[docs/experiments/2026-12-22-question-style-v2](https://github.com/vakyn-ai/skills/tree/main/docs/experiments/2026-12-22-question-style-v2) in the skills repository.
 
 Never send an empty description (`""`, `null`, `{}`, `[]`): the model then sees only the name.
 

@@ -29,7 +29,8 @@ the organization of the person who runs it. Links are free and do not expire.
    their code pins a version (`vakyn-2`). Check it with the [pre-send checklist](../vakyn-get-started/references/checklist.md). Never put an API key, a
    password or data the person did not choose to share into it; ask before including personal data.
 3. **Make the link** when `VAKYN_API_KEY` is set (see [save the key](../vakyn-get-started/references/cloud.md#save-the-key)):
-   `python3 examples/share_link.py vakyn-request.json` prints the link. Or with curl:
+   `python3 .agents/skills/vakyn-share/examples/share_link.py vakyn-request.json` prints the link
+   (`~/.agents/skills/...` for a global install). Or with curl:
 
    ```sh
    curl -s https://api.vakyn.com/v1/playground-links \

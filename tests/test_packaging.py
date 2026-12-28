@@ -310,7 +310,7 @@ class SkillNames(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("VAKYN_NPX_INSTALL") == "1", "set VAKYN_NPX_INSTALL=1 (needs npx and the npm registry)")
 class RealMove(unittest.TestCase):
-    """From 0.10.1 (main) to this folder: add first (removes nothing), then the check names only our old folders."""
+    """From the v0.10.1 tag to this folder: add first (removes nothing), then the check names only our old folders."""
 
     def _env(self, home):
         return {"PATH": os.environ["PATH"], "HOME": str(home), "DISABLE_TELEMETRY": "1",
@@ -327,7 +327,7 @@ class RealMove(unittest.TestCase):
             home.mkdir()
             proj.mkdir()
             env = self._env(home)
-            subprocess.run(["git", "clone", "-q", "--no-local", "-b", "main", str(ROOT), str(old)], check=True)
+            subprocess.run(["git", "clone", "-q", "--no-local", "-b", "v0.10.1", str(ROOT), str(old)], check=True)
             run = lambda *a: subprocess.run([*cli, *a], cwd=proj, env=env, capture_output=True, text=True, timeout=300)  # noqa: E731
             self.assertEqual(run("add", str(old), "--skill", "*", "-y").returncode, 0)
             if replace_distill:
