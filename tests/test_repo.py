@@ -12,10 +12,10 @@ from checklist import check, check_task
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILLS = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
-EXPECTED_SKILLS = {
+EXPECTED_SKILLS = {"vakyn-" + n for n in (
     "get-started", "train-request", "research", "questions", "convert", "workflow", "check",
     "cascade", "batch", "judge", "migrate", "distill", "optimize", "share",
-}
+)}
 SKILL_MAX_LINES = 150
 
 # Public text: everything a user reads.
@@ -174,7 +174,7 @@ class CloudFirst(unittest.TestCase):
             if "__pycache__" in f.parts:
                 continue
             rel = f.relative_to(ROOT)
-            migrate = rel.parts[:2] == ("skills", "migrate") or (rel.parts[0] == "evals" and rel.parts[1].startswith("migrate-"))
+            migrate = rel.parts[:2] == ("skills", "vakyn-migrate") or (rel.parts[0] == "evals" and rel.parts[1].startswith("migrate-"))
             pattern = r"(?i)jev-compatible" if migrate else r"(?i)typesafe|jev-latest|jev-compatible|\bjev\b"
             text = f.read_text()
             for m in re.finditer(pattern, text):
@@ -214,7 +214,7 @@ class ExampleRequests(unittest.TestCase):
                 self.assertEqual(errors, [])
 
     def test_go_and_rust_first_calls_send_the_request_file(self):
-        examples = ROOT / "skills" / "get-started" / "examples"
+        examples = ROOT / "skills" / "vakyn-get-started" / "examples"
         want = json.loads((examples / "first-call.request.json").read_text())
         go = (examples / "first_call.go").read_text()
         rs = (examples / "first_call.rs").read_text()

@@ -1,4 +1,4 @@
-"""Offline tests for skills/optimize/examples/optimize.py against a fake VAKYN endpoint.
+"""Offline tests for skills/vakyn-optimize/examples/optimize.py against a fake VAKYN endpoint.
 
 The fake returns fixed answers per wording, so the loop's rules can be checked without a server:
 the split is stable, a candidate that scores lower on dev is discarded, reserved cases are sent
@@ -18,9 +18,9 @@ import threading
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EXAMPLES = ROOT / "skills" / "optimize" / "examples"
+EXAMPLES = ROOT / "skills" / "vakyn-optimize" / "examples"
 sys.path.insert(0, str(EXAMPLES))
-sys.path.insert(0, str(ROOT / "skills" / "check" / "examples"))
+sys.path.insert(0, str(ROOT / "skills" / "vakyn-check" / "examples"))
 
 import optimize  # noqa: E402
 import promote  # noqa: E402

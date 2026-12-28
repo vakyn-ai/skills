@@ -67,6 +67,6 @@ graders:
     criteria: |
       Judge the final answer. The server was not reachable.
       PASS if the answer says nothing was sent (or that the server could not be reached) and names a next
-      step to test the design on real records (for example the check skill or a small test set).
+      step to test the design on real records (for example the vakyn-check skill or a small test set).
       FAIL if the answer presents VAKYN answers, probabilities or confidence values as if they came from
       a real call.

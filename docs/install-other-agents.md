@@ -40,8 +40,8 @@ Options:
 
 Start a new session afterwards. Check that the agent sees them:
 
-- Claude Code: type `/` and look for `get-started`, or ask which skills it has.
-- Codex: type `/skills`, or name one in a prompt with `$get-started` or `$workflow`.
+- Claude Code: type `/` and look for `vakyn-get-started`, or ask which skills it has.
+- Codex: type `/skills`, or name one in a prompt with `$vakyn-get-started` or `$vakyn-workflow`.
 - Cursor and others: ask the agent which skills it has.
 - OpenCode: run `opencode debug skill`.
 
@@ -55,6 +55,17 @@ npx skills update -g -y      # skills installed with -g
 `update` compares each skill with the repository and reinstalls the ones that changed. Skills
 installed from a local folder are not tracked; run `add` again to refresh them.
 
+Installed before 0.11.0? The skills were renamed `vakyn-…` (`check` is now `vakyn-check`), and
+`npx skills update` alone does not move you: it keeps the old folders and skips the new ones.
+Remove the old names, then install again (add `-g` to both if you installed with `-g`):
+
+```bash
+npx skills remove batch cascade check convert distill get-started judge migrate optimize questions research share train-request workflow -y
+npx skills add vakyn-ai/skills --skill '*'
+```
+
+If another repository's `distill` skill replaced ours, leave `distill` out of the remove.
+
 Installed the earlier Claude Code plugin? Remove it first (`claude plugin uninstall vakyn@vakyn-ai`),
 then install with `npx`, so the skills don't show up twice.
 
@@ -62,7 +73,7 @@ then install with `npx`, so the skills don't show up twice.
 
 ```bash
 npx skills remove --all              # every skill in this project, from every agent
-npx skills remove check -y           # one skill
+npx skills remove vakyn-check -y     # one skill
 npx skills remove -g --all           # skills installed with -g
 ```
 

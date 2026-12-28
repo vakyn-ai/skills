@@ -9,7 +9,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("share_link", ROOT / "skills/share/examples/share_link.py")
+spec = importlib.util.spec_from_file_location("share_link", ROOT / "skills/vakyn-share/examples/share_link.py")
 share_link = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(share_link)
 
@@ -40,7 +40,7 @@ class Share(unittest.TestCase):
         try:
             share_link.BASE_URL = f"http://localhost:{server.server_port}"
             os.environ["VAKYN_API_KEY"] = "vk_test"
-            request = json.loads((ROOT / "skills/share/examples/vakyn-request.sample.json").read_text())
+            request = json.loads((ROOT / "skills/vakyn-share/examples/vakyn-request.sample.json").read_text())
             self.assertEqual(share_link.share(request), "https://vakyn.com/p/k3x9m2pa")
             self.assertEqual(Server.seen, [("/v1/playground-links", "Bearer vk_test", request)])
         finally:

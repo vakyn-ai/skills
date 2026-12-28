@@ -73,10 +73,10 @@ every new terminal with this line in `~/.zshrc` or `~/.bashrc`:
 [ -f ~/.config/vakyn/env ] && set -a && . ~/.config/vakyn/env && set +a
 ```
 
-Windows, and a different key per project: [the get-started skill's key guide](skills/get-started/references/cloud.md#save-the-key).
+Windows, and a different key per project: [the get-started skill's key guide](skills/vakyn-get-started/references/cloud.md#save-the-key).
 
 Not sure where to start? Ask your agent `I want to try VAKYN, what do I do?` and the
-`get-started` skill walks you through it: console, balance, key, first call. More in the [quickstart](https://vakyn.com/docs/quickstart).
+`vakyn-get-started` skill walks you through it: console, balance, key, first call. More in the [quickstart](https://vakyn.com/docs/quickstart).
 
 ## Run it on your own servers
 
@@ -97,7 +97,7 @@ Label the 40,000 rows in reviews.csv by topic and sentiment.
 Grade our support bot's replies with this rubric and gate the CI on it.
 ```
 
-Or ask for one by name: "use the convert skill".
+Or ask for one by name: "use the vakyn-convert skill".
 
 A real run on a small helpdesk app (Python, OpenAI SDK), trimmed:
 
@@ -116,7 +116,7 @@ Top 3 places VAKYN could help:
 
 Stays with the chat model: the draft reply (replies.py:12) and the weekly summary.
 
-Next: run the convert skill on the routing spot, then test it with the check skill on about
+Next: run the vakyn-convert skill on the routing spot, then test it with the vakyn-check skill on about
 30 past tickets.
 ```
 
@@ -124,28 +124,28 @@ Next: run the convert skill on the routing spot, then test it with the check ski
 
 | | Skill | What it does |
 |---|---|---|
-| **Start** | `get-started` | Gets you going on VAKYN Cloud: console, balance, key saved on your machine, a first call. Checks if VAKYN fits. |
-| **Find** | `research` | Finds the decisions in your app or process and ranks them in `vakyn-research.md`. Changes nothing. |
-| **Build** | `questions` | Picks the question type (`noul`, `choice`, `score`, extract or `estimate`), writes options and levels, fixes a bad answer. |
-| | `convert` | Turns a prompt, an output schema or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and code in your language (Python, TypeScript, Go, Rust). |
-| | `workflow` | Designs a new decision workflow: route, triage, pick a tool, check a claim, rate with a rubric, pick the best match, spot risk, guard an agent's calls, fill a form, and more. |
-| | `cascade` | A cheap chat model drafts, VAKYN checks the draft against its sources, only failed drafts go to the expensive model. |
-| | `judge` | Grades chat-model or agent outputs against your rubric, aligns it with your experts, runs in CI. |
-| | `batch` | Runs a CSV, Parquet or SQL table through VAKYN: pilot, resume, progress, answer columns, a review file for unsure rows. |
-| | `distill` | Turns an agent that repeats a written procedure into a program of code, VAKYN questions and small agent steps, and moves traffic to it in stages. |
-| | `migrate` | Moves code from other decision APIs and framework adapters to plain HTTP calls to VAKYN Cloud. |
-| **Prove** | `check` | Tests against your chat model on 30 records, reads side-by-side logs, sets thresholds, checks calibration and drift, reviews before go-live. |
-| | `optimize` | Tunes a question's wording from your labeled cases: groups the mistakes, adds one rule per kind, keeps a rewrite only if it scores better, confirms on cases it never saw. |
-| | `share` | Turns a decision into a short playground link (`vakyn.com/p/…`) that someone else opens to see the request, run it and debug it. |
-| **Train** | `train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it first; it is sent to us only after your yes. |
+| **Start** | `vakyn-get-started` | Gets you going on VAKYN Cloud: console, balance, key saved on your machine, a first call. Checks if VAKYN fits. |
+| **Find** | `vakyn-research` | Finds the decisions in your app or process and ranks them in `vakyn-research.md`. Changes nothing. |
+| **Build** | `vakyn-questions` | Picks the question type (`noul`, `choice`, `score`, extract or `estimate`), writes options and levels, fixes a bad answer. |
+| | `vakyn-convert` | Turns a prompt, an output schema or a tool list (OpenAI, Anthropic, MCP) into VAKYN calls and code in your language (Python, TypeScript, Go, Rust). |
+| | `vakyn-workflow` | Designs a new decision workflow: route, triage, pick a tool, check a claim, rate with a rubric, pick the best match, spot risk, guard an agent's calls, fill a form, and more. |
+| | `vakyn-cascade` | A cheap chat model drafts, VAKYN checks the draft against its sources, only failed drafts go to the expensive model. |
+| | `vakyn-judge` | Grades chat-model or agent outputs against your rubric, aligns it with your experts, runs in CI. |
+| | `vakyn-batch` | Runs a CSV, Parquet or SQL table through VAKYN: pilot, resume, progress, answer columns, a review file for unsure rows. |
+| | `vakyn-distill` | Turns an agent that repeats a written procedure into a program of code, VAKYN questions and small agent steps, and moves traffic to it in stages. |
+| | `vakyn-migrate` | Moves code from other decision APIs and framework adapters to plain HTTP calls to VAKYN Cloud. |
+| **Prove** | `vakyn-check` | Tests against your chat model on 30 records, reads side-by-side logs, sets thresholds, checks calibration and drift, reviews before go-live. |
+| | `vakyn-optimize` | Tunes a question's wording from your labeled cases: groups the mistakes, adds one rule per kind, keeps a rewrite only if it scores better, confirms on cases it never saw. |
+| | `vakyn-share` | Turns a decision into a short playground link (`vakyn.com/p/…`) that someone else opens to see the request, run it and debug it. |
+| **Train** | `vakyn-train-request` | Looks at your setup and results and writes `vakyn-proposal.md`: what VAKYN should be trained on for your use case. You read it first; it is sent to us only after your yes. |
 
 A typical path:
 
-1. `research` finds where VAKYN fits.
-2. `convert`, `workflow`, `cascade` or `judge` builds it; `batch` runs it over what you already have.
-3. `check` proves it on your data before you switch, and again after every change.
-4. `optimize` rewrites a question's wording from the mistakes in your labeled cases, when accuracy is short.
-5. `train-request` asks us to train VAKYN on your decisions when wording is not enough: the VAKYN loop.
+1. `vakyn-research` finds where VAKYN fits.
+2. `vakyn-convert`, `vakyn-workflow`, `vakyn-cascade` or `vakyn-judge` builds it; `vakyn-batch` runs it over what you already have.
+3. `vakyn-check` proves it on your data before you switch, and again after every change.
+4. `vakyn-optimize` rewrites a question's wording from the mistakes in your labeled cases, when accuracy is short.
+5. `vakyn-train-request` asks us to train VAKYN on your decisions when wording is not enough: the VAKYN loop.
 
 ## What the skills always do
 
@@ -189,6 +189,17 @@ API details: [vakyn.com/docs/api](https://vakyn.com/docs/api).
 npx skills update -y
 ```
 
+Installed before 0.11.0? The skills were renamed `vakyn-…` (`check` is now `vakyn-check`), and
+`npx skills update` alone does not move you: it keeps the old folders and skips the new ones.
+Remove the old names, then install again (add `-g` to both if you installed with `-g`):
+
+```bash
+npx skills remove batch cascade check convert distill get-started judge migrate optimize questions research share train-request workflow -y
+npx skills add vakyn-ai/skills --skill '*'
+```
+
+If another repository's `distill` skill replaced ours, leave `distill` out of the remove.
+
 Installed the earlier Claude Code plugin? Move to npx so the skills don't show up twice:
 `claude plugin uninstall vakyn@vakyn-ai`, then the install command above.
 
@@ -198,9 +209,9 @@ Installed the earlier Claude Code plugin? Move to npx so the skills don't show u
 <summary><strong>Where the skills land</strong></summary>
 
 In `.agents/skills/`, which most coding agents read; Claude Code gets a link in `.claude/skills/`.
-Their folder names are short (`get-started`, `check`, `convert`…); if another skill already uses
-one of those names, install into a separate project or rename it there. Remove with
-`npx skills remove --all`. Details: [docs/install-other-agents.md](docs/install-other-agents.md).
+Every folder starts with `vakyn-`, so they sit next to other repositories' skills without
+replacing them. Remove them by name (`npx skills remove vakyn-check -y`), or every skill in the
+project with `npx skills remove --all`. Details: [docs/install-other-agents.md](docs/install-other-agents.md).
 
 </details>
 

@@ -243,8 +243,53 @@ class RealInstall(unittest.TestCase):
                     with self.subTest(file=str(md.relative_to(installed)), link=target):
                         self.assertTrue((md.parent / target).exists())
             # The installed update check knows it came from npx.
-            uc = installed / "get-started" / "examples" / "update_check.py"
+            uc = installed / "vakyn-get-started" / "examples" / "update_check.py"
             out = subprocess.run(["python3", "-c", "import runpy,sys; m=runpy.run_path(sys.argv[1]); print(m['install_kind'](sys.argv[1]))", str(uc)],
                                  capture_output=True, text=True, timeout=30)
             self.assertEqual(out.stdout.strip(), "npx", out.stderr)
             shutil.rmtree(home, ignore_errors=True)
+
+
+OLD_NAMES = ["batch", "cascade", "check", "convert", "distill", "get-started", "judge", "migrate", "optimize",
+             "questions", "research", "share", "train-request", "workflow"]
+OLD_ALT = "|".join(sorted(OLD_NAMES, key=len, reverse=True))
+
+
+class SkillNames(unittest.TestCase):
+    """Every skill is vakyn-<name> (0.11.0), so it does not replace another repository's skill of the same
+    name in a shared .agents/skills/ folder."""
+
+    def test_every_skill_has_the_prefix_and_matching_name(self):
+        self.assertEqual(sorted(p.name for p in SKILLS), sorted(f"vakyn-{n}" for n in OLD_NAMES))
+        for skill in SKILLS:
+            with self.subTest(skill=skill.name):
+                self.assertEqual(parse(raw_frontmatter(skill / "SKILL.md"))["name"], skill.name)
+
+    def test_no_old_bare_name_where_a_skill_is_meant(self):
+        # Words in sentences ("check the log") are fine. Not fine: an old folder in a path, `name` in
+        # backticks as a skill, "the `name` skill", or "...: name." in a description.
+        path = re.compile(rf"(?<![\w-])(?:skills/|\.\./)({OLD_ALT})(?=[/)#\s`'\"]|$)")
+        ticked = re.compile(rf"`({OLD_ALT})`")
+        desc = re.compile(rf": ({OLD_ALT})( first)?[.;,]")
+        # `questions` as the request field, `check`/`cascade` as cascade step and mode values.
+        value = re.compile(r"`state`|object|\bfield|hash of the question|^\| `check` \||`side_by_side`|time per step")
+        files = [ROOT / "README.md", ROOT / "docs" / "install-other-agents.md", ROOT / "Makefile",
+                 *(p for p in SKILLS_DIR.rglob("*") if p.suffix in (".md", ".py", ".ts", ".go", ".rs", ".sh"))]
+        for f in files:
+            if "__pycache__" in f.parts:
+                continue
+            for i, line in enumerate(f.read_text().splitlines(), 1):
+                where = f"{f.relative_to(ROOT)}:{i}"
+                if any(s in line for s in ("npx skills remove batch cascade", "is now `vakyn-", "leave `distill` out")):
+                    continue  # the move-over command names the old folders on purpose
+                for m in path.finditer(line):
+                    self.fail(f"{where}: old folder '{m.group(0)}'")
+                if line.startswith("description:"):
+                    for m in desc.finditer(line):
+                        self.fail(f"{where}: description names '{m.group(1)}', not 'vakyn-{m.group(1)}'")
+                for m in ticked.finditer(line):
+                    if f.name in ("api.md", "checklist.md") and m.group(1) == "questions":
+                        continue
+                    if value.search(line):
+                        continue
+                    self.fail(f"{where}: `{m.group(1)}` names a skill; write `vakyn-{m.group(1)}`")

@@ -48,7 +48,7 @@ graders:
       - the code runs side by side by default: VAKYN and the chat model both pick, the chat model's
         pick is the one used, and both are logged as JSON lines;
       - switching to VAKYN picks is a config flag the team flips after reviewing the log, and the
-        answer names the check skill (or an equivalent review of the log) for that;
+        answer names the vakyn-check skill (or an equivalent review of the log) for that;
       - after the switch, unsure (low-confidence) picks go to the chat model.
       FAIL if the code lets VAKYN act alone by default, or if the answer presents made-up VAKYN
       answers as real results.

@@ -6,7 +6,7 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("update_check", ROOT / "skills/get-started/examples/update_check.py")
+spec = importlib.util.spec_from_file_location("update_check", ROOT / "skills/vakyn-get-started/examples/update_check.py")
 update_check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update_check)
 
@@ -37,13 +37,22 @@ class UpdateCheck(unittest.TestCase):
         self.assertIn("claude plugin update vakyn@vakyn-ai", plugin)
         self.assertNotIn("npx", plugin)
 
+    def test_npx_ignores_the_move_text_kept_for_old_copies(self):
+        m = models("0.12.0")
+        m["skills"]["update_other_agents"] = "npx skills remove batch ... && npx skills add vakyn-ai/skills --skill '*' -y"
+        notice = update_check.update_notice(m, "0.11.0", kind="npx")
+        self.assertIn("`npx skills update -y`", notice)
+        self.assertNotIn("remove", notice)
+        m["skills"]["update_npx"] = "npx skills update -p -y"
+        self.assertIn("`npx skills update -p -y`", update_check.update_notice(m, "0.11.0", kind="npx"))
+
     def test_install_kind_from_the_path(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
-            plugin = d / ".claude/plugins/cache/vakyn-ai/vakyn/0.10.1/skills/get-started/examples/update_check.py"
-            npx = d / "proj/.agents/skills/get-started/examples/update_check.py"
-            link = d / "proj/.claude/skills/get-started"
+            plugin = d / ".claude/plugins/cache/vakyn-ai/vakyn/0.10.1/skills/vakyn-get-started/examples/update_check.py"
+            npx = d / "proj/.agents/skills/vakyn-get-started/examples/update_check.py"
+            link = d / "proj/.claude/skills/vakyn-get-started"
             for f in (plugin, npx):
                 f.parent.mkdir(parents=True)
                 f.write_text("")

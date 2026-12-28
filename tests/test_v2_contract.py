@@ -19,7 +19,7 @@ import unittest
 from checklist import check, check_task
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-API_MD = ROOT / "skills" / "get-started" / "references" / "api.md"
+API_MD = ROOT / "skills" / "vakyn-get-started" / "references" / "api.md"
 SERVER = pathlib.Path(os.environ.get("VAKYN_SERVER_DIR", ROOT.parent / "server"))
 DOCS_EXAMPLES = pathlib.Path(os.environ.get("VAKYN_DOCS_EXAMPLES",
                                             ROOT.parent / "website" / "content" / "docs-examples.json"))

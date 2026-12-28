@@ -60,7 +60,7 @@ class FakeServer:
 
 class CalibrationTests(unittest.TestCase):
     def test_uses_p_top_instead_of_rescaled_confidence(self):
-        cal = load_module("calibration_test", "skills/check/examples/calibration.py")
+        cal = load_module("calibration_test", "skills/vakyn-check/examples/calibration.py")
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
             # Perfectly calibrated 2-option choice: p_top=0.75 (confidence=0.50), accuracy=3/4=0.75
             for i in range(4):
@@ -87,7 +87,7 @@ class CalibrationTests(unittest.TestCase):
 
 class SmokeTestTests(unittest.TestCase):
     def test_noul_boolean_and_v2_types(self):
-        smoke = load_module("smoke_test_mod", "skills/check/examples/smoke_test.py")
+        smoke = load_module("smoke_test_mod", "skills/vakyn-check/examples/smoke_test.py")
 
         def handler(_path, body):
             qid, q = next(iter(body["questions"].items()))
@@ -128,7 +128,7 @@ class SmokeTestTests(unittest.TestCase):
 
 class DriftTests(unittest.TestCase):
     def test_v2_types_and_429_retry(self):
-        drift = load_module("drift_mod", "skills/check/examples/drift.py")
+        drift = load_module("drift_mod", "skills/vakyn-check/examples/drift.py")
         hits = [0]
 
         def handler(_path, body):
@@ -177,10 +177,10 @@ class DriftTests(unittest.TestCase):
 
 class BatchTests(unittest.TestCase):
     def test_batch_csv_and_sql_fail_fast_on_401_402(self):
-        bcsv = load_module("batch_csv_mod", "skills/batch/examples/batch_csv.py")
+        bcsv = load_module("batch_csv_mod", "skills/vakyn-batch/examples/batch_csv.py")
         sys.modules["batch_csv"] = bcsv
         try:
-            bsql = load_module("batch_sql_mod", "skills/batch/examples/batch_sql.py")
+            bsql = load_module("batch_sql_mod", "skills/vakyn-batch/examples/batch_sql.py")
         finally:
             sys.modules.pop("batch_csv", None)
         self.assertIn("input_tokens", bsql.COLUMNS)
@@ -223,10 +223,10 @@ class BatchTests(unittest.TestCase):
         db.close()
 
     def test_batch_csv_and_sql_v2_extract_and_estimate(self):
-        bcsv = load_module("batch_csv_v2_mod", "skills/batch/examples/batch_csv.py")
+        bcsv = load_module("batch_csv_v2_mod", "skills/vakyn-batch/examples/batch_csv.py")
         sys.modules["batch_csv"] = bcsv
         try:
-            bsql = load_module("batch_sql_v2_mod", "skills/batch/examples/batch_sql.py")
+            bsql = load_module("batch_sql_v2_mod", "skills/vakyn-batch/examples/batch_sql.py")
         finally:
             sys.modules.pop("batch_csv", None)
 
@@ -312,7 +312,7 @@ class BatchTests(unittest.TestCase):
             bcsv.REQUIRED_EXTRACT, bcsv.ESTIMATE_LIMITS = old_req, old_limits
 
     def test_batch_classify_single_multi_retry_and_fail_fast(self):
-        bcls = load_module("batch_classify_mod", "skills/batch/examples/batch_classify.py")
+        bcls = load_module("batch_classify_mod", "skills/vakyn-batch/examples/batch_classify.py")
         with self.assertRaises(ValueError):
             bcls.classify_batch(["hi"], multi_label=True, none_label=True)
 
@@ -401,7 +401,7 @@ class BatchTests(unittest.TestCase):
 
 class MigrateCompareTests(unittest.TestCase):
     def test_check_row_and_compare_extract_and_estimate(self):
-        cmp_mod = load_module("compare_mod", "skills/migrate/examples/compare.py")
+        cmp_mod = load_module("compare_mod", "skills/vakyn-migrate/examples/compare.py")
         req = {"id": "r1", "request": {"state": "x", "questions": {
             "s": {"type": "span"}, "n": {"type": "number"}, "i": {"type": "integer"},
             "d": {"type": "datetime"}, "dur": {"type": "duration"}, "l": {"type": "list", "item_type": "number"},

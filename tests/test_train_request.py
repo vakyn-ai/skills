@@ -1,4 +1,4 @@
-"""Offline tests for skills/train-request/examples/send_request.py against a fake training-requests API.
+"""Offline tests for skills/vakyn-train-request/examples/send_request.py against a fake training-requests API.
 
 Checks the contract rules before sending (strict fields at every level, made_up examples, counts),
 that nothing is sent without --yes or a key, and how each answer of the API is reported.
@@ -18,7 +18,7 @@ import threading
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EXAMPLES = ROOT / "skills" / "train-request" / "examples"
+EXAMPLES = ROOT / "skills" / "vakyn-train-request" / "examples"
 sys.path.insert(0, str(EXAMPLES))
 
 import send_request  # noqa: E402

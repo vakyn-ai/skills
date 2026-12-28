@@ -1,7 +1,7 @@
 .PHONY: help test test-live eval validate release version
 
 PLUGIN_JSON := .claude-plugin/plugin.json
-UPDATE_CHECK := skills/get-started/examples/update_check.py
+UPDATE_CHECK := skills/vakyn-get-started/examples/update_check.py
 REMOTE      := origin
 BRANCH      := main
 

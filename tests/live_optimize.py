@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "skills" / "optimize" / "examples"))
+sys.path.insert(0, str(ROOT / "skills" / "vakyn-optimize" / "examples"))
 import optimize  # noqa: E402
 
 BASE = os.environ.get("VAKYN_BASE_URL", "https://api.vakyn.com").rstrip("/")
