@@ -1,4 +1,4 @@
-<img alt="VAKYN skills for any coding agent" src="docs/media/header.png">
+<img alt="VAKYN skills for any coding agent" src="docs/media/header-any-agent.png">
 
 # VAKYN skills
 
