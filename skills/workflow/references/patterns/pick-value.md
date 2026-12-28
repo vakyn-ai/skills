@@ -4,7 +4,9 @@
 amount due, the due date, the sentence that states the cancellation term, the order number. Or
 when pasted text lost its formatting and each line needs a role (heading, list item, paragraph).
 **Not when** the value is not in the text and must be computed (code does that) or written (a
-chat model or a person does that).
+chat model or a person does that). A value the text states, with no candidates in hand, is an
+extract question: [read and check](read-and-check.md). Picking fits when code already has the
+candidates (a fixed list, matches of a pattern) or for line roles.
 
 The idea: **code finds the candidates, VAKYN picks one, code copies it exactly.** Nothing is
 generated, so nothing can be misspelled, rounded or invented.

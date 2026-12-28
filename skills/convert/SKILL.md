@@ -47,8 +47,10 @@ Field shapes and limits: [API reference](../get-started/references/api.md). Code
    `generateObject({schema})`). Read every field with its description.
 2. Map each field ([how](references/output-schema.md#2-map-each-field)): enum → `choice` (+ an
    escape option); boolean → `noul`; ordered enum or rating → `score` with levels in words; list of
-   enum values → one `noul` per value; nested object → flattened, named questions; free text,
-   numbers, dates and IDs → keep, code, or pick instead of generate. Show the field table.
+   enum values → one `noul` per value; nested object → flattened, named questions; names, IDs,
+   amounts, dates and durations copied from the text → extract questions with citations; free text
+   → keep; computed values → code. Show the field table. Mostly copied fields (an invoice, a
+   form) → the whole schema to `/v1/extract` ([how](references/output-schema.md#5-a-whole-schema-in-one-call-v1extract)).
 3. Field descriptions become the criteria; the question text carries the meaning (question names
    are not sent). Missing descriptions: write them and ask the person to confirm.
 4. Write one request for a sample record and save it as a `.json` file. Run the checklist.
@@ -92,6 +94,7 @@ Field shapes and limits: [API reference](../get-started/references/api.md). Code
 | [ticket-triage.prompt.txt](examples/ticket-triage.prompt.txt) → [ticket-triage.md](examples/ticket-triage.md) | A triage prompt, its sort table, [request](examples/ticket-triage.request.json) and code |
 | [schema-pydantic-before.py](examples/schema-pydantic-before.py) → [schema_pydantic_after.py](examples/schema_pydantic_after.py) | OpenAI structured output with Pydantic → [request](examples/schema-pydantic.request.json); blank labels with 40 parcels due: `shipping_label` 0.96, urgent (0.98), sentiment unsure (0.59), left to the chat model |
 | [schema-zod-before.ts](examples/schema-zod-before.ts) → [schema_zod_after.ts](examples/schema_zod_after.ts) | Zod + `generateObject` → [request](examples/schema-zod.request.json); a phone number spelled in words: `needs_edit` 0.81, `contact_details` |
+| [schema_extract.py](examples/schema_extract.py) | A Pydantic invoice model sent whole to `/v1/extract`: the subset it writes ([body](examples/invoice-schema.extract.json)), the rebuild and the sum check |
 | [tool_pick_openai.py](examples/tool_pick_openai.py) | Python + OpenAI SDK template, side by side, `--dry` runs VAKYN alone |
 | [tool_pick_anthropic.ts](examples/tool_pick_anthropic.ts) | TypeScript + Anthropic SDK template, same shape |
 

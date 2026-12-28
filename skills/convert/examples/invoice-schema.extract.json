@@ -1,0 +1,59 @@
+{
+  "document": "INVOICE 2026-0417\nNorthwind Joinery Ltd, VAT GB 284 1193 07\nBill to: Alder Street Bakery\nDate: 3 December 2026\nOak counter top, fitted: 1,840.00\nShelving, 4 units: 360.00\nDelivery: 45.00\nTotal due: GBP 2,245.00 (no VAT charged, supplier below threshold)\nPayment within 14 days of the invoice date.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "invoice_number": {
+        "type": "string",
+        "description": "The invoice number"
+      },
+      "issued": {
+        "type": "string",
+        "description": "The date the invoice was issued",
+        "format": "date"
+      },
+      "total": {
+        "type": "number",
+        "description": "The total amount due"
+      },
+      "currency": {
+        "type": "string",
+        "description": "The currency of the total",
+        "enum": [
+          "USD",
+          "EUR",
+          "GBP"
+        ]
+      },
+      "tax_charged": {
+        "type": "boolean",
+        "description": "Does the invoice charge VAT or sales tax?"
+      },
+      "payment_terms": {
+        "type": "string",
+        "description": "How long the customer has to pay",
+        "format": "duration"
+      },
+      "supplier": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the supplier"
+          },
+          "vat_id": {
+            "type": "string",
+            "description": "The supplier's VAT number"
+          }
+        }
+      },
+      "line_amounts": {
+        "type": "array",
+        "description": "The amount of every line item, in order",
+        "items": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

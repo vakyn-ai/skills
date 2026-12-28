@@ -44,6 +44,14 @@ evidence fits in the request, and a careful reader could decide it.
 - `tools=` / `tool_choice` / `bind_tools` / `handoffs`: the model picks a tool or agent.
 - Prompts like "answer only yes or no", "return one of", "reply with the number only", "rate from
   1 to 5", "which of the following", "APPROVE or REJECT".
+- Prompts or schemas that copy values out of a document: "extract the invoice number, total and
+  due date", an output schema of names, IDs, amounts and dates read from the input.
+- Prompts that guess a quantity the text implies: "estimate how many hours", "how many users are
+  affected", "how long until".
+- Prompts over many items at once: "rerank these results", "sort by relevance", "which of these
+  match", "reconcile the payments with the invoices", "tag each review".
+- A chat model that shortens context before another call: "summarize the relevant parts of this
+  document", a pre-pass that trims retrieved chunks.
 - Small `max_tokens` (1 to 20).
 - Code compares the output to fixed strings: `== "yes"`, `startswith`, `in TEAMS`, a `switch` on
   the answer, `int(answer)`.
@@ -56,8 +64,13 @@ evidence fits in the request, and a careful reader could decide it.
 | rate, score, grade, urgency, severity | `score` with described levels, lowest first |
 | pick a tool or next step | `choice` over tool names plus `none` and `ask_user`; the chat model fills the arguments |
 | pick the best match from a short list | `choice` over the candidates plus `none` |
-| extract by choosing (date, amount, name) | code finds candidates, `choice` picks one |
-| tag with all that apply | one `noul` per tag, in one request |
+| read a value the text states (a name, an ID, an amount, a date, a duration, every line item) | extract question (`span`, `number`, `integer`, `datetime`, `duration`, `list`), with the text it came from; a whole output schema of such fields → `/v1/extract` |
+| guess a quantity the text implies but does not state (hours of work, people affected) | `estimate` with a unit: a value and an 80% range |
+| tag with all that apply | one `noul` per tag in one request; many texts with the same labels → `/v1/classify` with `multi_label` (and `none_label` when none may fit) |
+| sort many texts into one label each | `/v1/classify` (up to 128 texts a call) |
+| pair items across two lists (payments to invoices, records to records) | `/v1/match`; `amount` when totals must agree |
+| order many items by one instruction (rerank search results, a queue) | `/v1/rank`; `k` for the best few |
+| cut a long document down before a chat-model call | `/v1/compress` with the query: the chat call stays, on fewer input tokens |
 
 **Signs of writing** (mark **keep**): the output is shown to a person or stored as text, the
 prompt asks to write, reply, summarize, draft, translate, rewrite or explain, `temperature` above
@@ -76,6 +89,7 @@ List these with the reason, not as spots:
 - **Output is free text**: writing (keep).
 - **Evidence too long**: the state plus the question would pass 32,768 tokens (see
   [api.md](../../get-started/references/api.md#limits)), for example a whole week of tickets or a
-  long contract. Note whether code could cut it to the relevant part first.
+  long contract. Note whether code could cut it to the relevant part first, or `/v1/compress`
+  could keep the sentences that matter for the question.
 - **More than 255 options**: still fits with a two-step pick; note it as larger effort.
 - **Arithmetic, counting, dates, thresholds**: code, not a question.

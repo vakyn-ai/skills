@@ -29,7 +29,7 @@ writing each question.
 | Allow, hold or block an agent's call before it goes out | [guardrails](references/patterns/guardrails.md) | `choice` + one question per deciding fact |
 | Choose the next field or question in a form | [fill a form step](references/patterns/form-step.md) | `choice` over empty fields + endings |
 | Ask every branch's follow-up at once, read only the branch taken | [fan out](references/patterns/fan-out.md) | `choice` + branch questions with stated premises |
-| Get a value, date or sentence out of text, or rebuild headings and lists | [pick instead of generate](references/patterns/pick-value.md) | `choice` over candidates code found + `none_of_these` |
+| Pick a value among candidates code already found, or rebuild headings and lists | [pick instead of generate](references/patterns/pick-value.md) | `choice` over candidates code found + `none_of_these` |
 | Rank or filter items many ways without asking again | [judgments as data](references/patterns/reusable-judgments.md) | one `score` or `noul` per dimension, stored |
 | Investigate a list of items (search hits, alerts) and open only what could change the outcome | [triage first, stop early](references/patterns/triage-first.md) | one `noul` per item in one request, then code |
 | Check a structured output field by field against the evidence it cites | [check each field](references/patterns/check-fields.md) | one `choice` per field: supported / contradicted / not in evidence |

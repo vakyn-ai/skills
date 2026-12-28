@@ -41,7 +41,9 @@ You are the person's guide. This skill reads and estimates; the person picks wha
    [references/find-spots.md](references/find-spots.md#2-decision-or-writing) and the test in
    [fit-check.md](../get-started/references/fit-check.md). A call that does both (picks a tool, then
    writes the answer) is listed twice: the pick as a spot, the writing as keep. For each
-   decision, name the question type: `choice`, `noul` or `score`.
+   decision, name what does it: `choice`, `noul`, `score`, an extract type, `estimate`, or a task
+   endpoint (`/v1/extract`, `/v1/classify`, `/v1/match`, `/v1/rank`); a long context in front of a
+   kept chat call can be cut with `/v1/compress`.
 4. **Rate and rank** each spot: gain (calls a day, current model, cost, wait time), risk of a
    wrong answer downstream, and effort. Method and scales:
    [references/ranking.md](references/ranking.md). Check the limits in

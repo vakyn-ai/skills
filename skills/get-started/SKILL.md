@@ -97,7 +97,7 @@ When someone asks what VAKYN could make possible in their app and has no step in
    model reads text and picks from a few outcomes.
 2. Offer 2–3 concrete directions tied to their app, one line each: the decision, the questions'
    types, what code does with the answer. Mix one easy win with one new capability, such as
-   asking all branch questions up front, picking a value instead of generating it, or storing
+   asking all branch questions up front, reading values with the text they came from, or storing
    scores that users re-weigh (see the `workflow` patterns).
 3. Recommend one and say why (volume, cost of a mistake, how easy it is to check).
 4. Hand off: `research` to search their code for more spots, or `workflow` /

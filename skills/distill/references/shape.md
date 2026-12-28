@@ -29,8 +29,9 @@ Writing (a reply, a summary, an email) is none of these: it stays with a chat mo
 | **sift** | the same yes or no for every item of a list, keep the ones that pass | one `noul` per item, one request, item named by its key | [spot risk](../../workflow/references/patterns/spot-risk.md), [judgments as data](../../workflow/references/patterns/reusable-judgments.md) |
 | **pick** | one item of a short list, or none | `choice` over item ids + `none_of_these` (+ `cannot_tell`) | [best match](../../workflow/references/patterns/best-match.md) |
 
-Values the agent copied out of text (an amount, a date) are a pick too:
-[pick instead of generate](../../workflow/references/patterns/pick-value.md). Several branch
+Values the agent copied out of text (an amount, a date) are extract questions, with the text
+they came from: [read and check](../../workflow/references/patterns/read-and-check.md); when code
+already finds the candidates, [pick instead of generate](../../workflow/references/patterns/pick-value.md). Several branch
 follow-ups in one request: [fan out](../../workflow/references/patterns/fan-out.md).
 
 ## Triage and early stop
